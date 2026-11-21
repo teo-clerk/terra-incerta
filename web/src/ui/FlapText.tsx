@@ -2,7 +2,8 @@
 // through a few characters before landing, staggered left to right, the way a Solari board settles. The motion
 // is short (under half a second) and happens only on change; with reduced motion the new value appears at once.
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState } from "react";
+import { usePrefersReducedMotion } from "./motion";
 
 const SEQUENCE = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789:·.-+/%°";
 const STEP_MS = 38;
@@ -12,13 +13,6 @@ const STAGGER_MS = 14;
 const RIFFLE_MIN_INTERVAL_MS = 1_500;
 
 const fit = (text: string, cells: number): string => text.toUpperCase().slice(0, cells).padEnd(cells, " ");
-
-const reducedQuery = typeof window !== "undefined" ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
-const subscribe = (cb: () => void) => {
-  reducedQuery?.addEventListener("change", cb);
-  return () => reducedQuery?.removeEventListener("change", cb);
-};
-export const usePrefersReducedMotion = (): boolean => useSyncExternalStore(subscribe, () => reducedQuery?.matches ?? false, () => false);
 
 function riffle(from: string, to: string, elapsed: number): { text: string; done: boolean } {
   let done = true;

@@ -26,17 +26,21 @@ function when(e: EarthEvent, at: number): string {
 
 export const agoText = (at: number, now: number): string => `${ageText(daysBetween(new Date(at), new Date(now)))} ago`;
 
+/** A fire set on purpose: EONET lists prescribed burns among its wildfires, by title. */
+export const isPlannedBurn = (e: EarthEvent): boolean => e.kind === "fire" && /^prescribed/i.test(e.title);
+
 export function kindWord(e: EarthEvent): string {
   switch (e.kind) {
     case "storm": return "Storm";
-    case "fire": return /^prescribed/i.test(e.title) ? "Planned burn" : "Wildfire";
+    case "fire": return isPlannedBurn(e) ? "Planned burn" : "Wildfire";
     case "ice": return /iceberg/i.test(e.title) ? "Iceberg" : "Sea and lake ice";
     case "volcano": return "Eruption";
     case "quake": return "Earthquake";
   }
 }
 
-function hectares(e: EarthEvent): number | null {
+/** A fire's latest reported area in hectares; null when the feed gave none (or 0, which means none). */
+export function hectares(e: EarthEvent): number | null {
   const m = latestReport(e).magnitude;
   if (!m) return null;
   // An area of 0 is a report without one, not a fire of no size.

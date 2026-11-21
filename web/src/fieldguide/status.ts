@@ -8,6 +8,12 @@ import { solarElevationDeg } from "../satellites/sun";
 export type SatelliteWord = "IMAGING" | "NIGHT SIDE" | "RETIRED" | "TESTING" | "TRACK ONLY" | "WITHDRAWN" | "NO DATA";
 export type SatelliteTone = "go" | "normal" | "muted" | "cancel";
 
+/** Each status as the page shows it, in sentence case. The code (``SatelliteWord``) stays what the code compares. */
+export const SATELLITE_WORD_TEXT: Readonly<Record<SatelliteWord, string>> = {
+  IMAGING: "Imaging", "NIGHT SIDE": "Night side", RETIRED: "Retired", TESTING: "Testing",
+  "TRACK ONLY": "Track only", WITHDRAWN: "Withdrawn", "NO DATA": "No data",
+};
+
 export interface SatelliteStatus {
   word: SatelliteWord;
   tone: SatelliteTone;

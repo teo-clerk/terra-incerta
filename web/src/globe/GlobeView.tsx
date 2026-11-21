@@ -31,7 +31,7 @@ import { SceneKey } from "../sentinel2/SceneKey";
 import { SplitHandle } from "../sentinel2/SplitHandle";
 import { usePair, type FireTarget } from "../sentinel2/usePair";
 import { useScene } from "../sentinel2/useScene";
-import { usePrefersReducedMotion } from "../ui/FlapText";
+import { usePrefersReducedMotion } from "../ui/motion";
 import { Icon } from "../ui/Icon";
 import { TimeDock } from "../ui/TimeDock";
 import { EventSlot, PointSlot, SatelliteSlot } from "./CardSlot";
@@ -51,10 +51,10 @@ import { useFontsReady, useMapLayer, usePicking, usePlaceSign, useSatelliteLayer
 import { useImagery } from "./useImagery";
 import { useLayerKey } from "./useLayerKey";
 import { useRideAlong } from "./useRideAlong";
+import type { Drawer } from "./reveal";
 import { useTestHook } from "./useTestHook";
 
 type Props = { registry: Loaded<LayerRegistry>; elements: Loaded<ElementsFile> };
-type Drawer = "layers" | "events" | "satellites" | "places";
 type ChooserState = { hits: ScreenPoint[]; x: number; y: number };
 
 const FLY_HEIGHT_M = 2.4e6;

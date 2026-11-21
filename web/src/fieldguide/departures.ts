@@ -36,11 +36,26 @@ const TONE: Record<Status, Tone> = {
   "NO PASS 72H": "muted", RETIRED: "muted", TESTING: "muted",
 };
 
-const SEES_WORD: Record<SatelliteRecord["swath"]["sees"], string> = { optical: "OPTICAL", radar: "RADAR", atmosphere: "ATMOS.", altimetry: "ALTIM." };
+/** Each status as the page shows it, in sentence case. The code (``Status``) stays what the code compares. */
+export const STATUS_TEXT: Readonly<Record<Status, string>> = {
+  "IMAGING NOW": "Imaging now", SCHEDULED: "Scheduled", "MAY MISS": "May miss", CANCELLED: "Cancelled",
+  "NO PASS 72H": "No pass in 72 h", RETIRED: "Retired", TESTING: "Testing",
+};
 
-/** "MSI OPTICAL", "C-SAR RADAR", "TROPOMI ATMOS.": the instrument and what it measures, as the fleet file states. */
+const SEES_WORD: Record<SatelliteRecord["swath"]["sees"], string> = { optical: "OPTICAL", radar: "RADAR", atmosphere: "ATMOS.", altimetry: "ALTIM." };
+const SEES_TEXT: Record<SatelliteRecord["swath"]["sees"], string> = { optical: "optical", radar: "radar", atmosphere: "atmosphere", altimetry: "altimeter" };
+
+/** The instrument's own name, as the fleet file states it: "MSI", "C-SAR", "Poseidon-4". */
+const instrumentName = (record: SatelliteRecord): string => record.swath.instrument.split(/[\s(]/)[0];
+
+/** "MSI OPTICAL", "C-SAR RADAR", "TROPOMI ATMOS.": the instrument and what it measures, for the split-flap tiles. */
 export function instrumentLabel(record: SatelliteRecord): string {
-  return `${record.swath.instrument.split(/[\s(]/)[0].toUpperCase()} ${SEES_WORD[record.swath.sees]}`;
+  return `${instrumentName(record).toUpperCase()} ${SEES_WORD[record.swath.sees]}`;
+}
+
+/** "MSI, optical", "C-SAR, radar", "Poseidon-4, altimeter": the same in sentence case, keeping the name's capitals. */
+export function instrumentText(record: SatelliteRecord): string {
+  return `${instrumentName(record)}, ${SEES_TEXT[record.swath.sees]}`;
 }
 
 const displayName = (r: SatelliteRecord) => r.name.replace(" Michael Freilich", "");

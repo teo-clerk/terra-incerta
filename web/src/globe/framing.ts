@@ -52,6 +52,26 @@ export function groundAngle(height: number, angle: number, radius = EARTH_RADIUS
   return Math.asin(s) - angle;
 }
 
+/** The landing view's Earth spans this share of a landscape window's height… */
+export const HOME_SHARE_OF_HEIGHT = 0.8;
+/** …and this share of a portrait window's width: a little wider than a phone, so it still reads as large. */
+export const HOME_SHARE_OF_WIDTH = 1.15;
+
+/**
+ * The camera height, looking at the Earth's centre, at which the whole Earth fills the landing view: its diameter is
+ * ``HOME_SHARE_OF_HEIGHT`` of a landscape window's height, or ``HOME_SHARE_OF_WIDTH`` of a portrait window's width.
+ * A sphere's silhouette is the cone of half-angle α = asin(R / d) around the line to its centre, so its diameter on
+ * screen is that share of the side when tan α is that share of the half field of view's tangent across the side.
+ * Cesium's ``fov`` spans the longer side. Null for a window with no size or a field of view that is not one.
+ */
+export function homeHeight(width: number, height: number, fov: number, radius = EARTH_RADIUS_M): number | null {
+  if (!(width > 0) || !(height > 0) || !(fov > 0) || !(fov < Math.PI)) return null;
+  const aspect = width / height;
+  const halfTan = Math.tan(fov / 2);
+  const tanAlpha = aspect >= 1 ? HOME_SHARE_OF_HEIGHT * (halfTan / aspect) : HOME_SHARE_OF_WIDTH * (halfTan * aspect);
+  return radius / Math.sin(Math.atan(tanAlpha)) - radius;
+}
+
 /** The camera height, looking straight down, at which a strip ``widthM`` wide fills the view's width (with a
  * margin). Cesium's ``fov`` is horizontal on a wide view and vertical on a tall one, where the width sees less. */
 export function heightToFit(widthM: number, fov: number, aspect: number, margin = 1.15): number {

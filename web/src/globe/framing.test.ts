@@ -1,9 +1,48 @@
 import { describe, expect, it } from "vitest";
-import { bandLift, groundAngle, heightToFit, liftAngle, obliqueView, type Vec3 } from "./framing";
+import { bandLift, EARTH_RADIUS_M, groundAngle, heightToFit, HOME_SHARE_OF_HEIGHT, HOME_SHARE_OF_WIDTH, homeHeight, liftAngle, obliqueView, type Vec3 } from "./framing";
 
 const RAD = Math.PI / 180;
 const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const len = (a: Vec3) => Math.sqrt(dot(a, a));
+
+/** The Earth's diameter on screen, in pixels, seen from ``heightM`` with Cesium's field of view (which spans the
+ * longer side): the silhouette of a sphere is the cone of half-angle asin(R / d) around the line to its centre. */
+function globeDiameterPx(heightM: number, width: number, height: number, fov: number): number {
+  const aspect = width / height;
+  const halfTanY = aspect >= 1 ? Math.tan(fov / 2) / aspect : Math.tan(fov / 2);
+  const focal = height / 2 / halfTanY;
+  const alpha = Math.asin(EARTH_RADIUS_M / (EARTH_RADIUS_M + heightM));
+  return 2 * focal * Math.tan(alpha);
+}
+
+describe("the landing view's height", () => {
+  it("makes the Earth's diameter a fixed share of a landscape window's height", () => {
+    for (const [w, h] of [[1440, 900], [1232, 640], [2560, 1080], [1024, 1024]]) {
+      const m = homeHeight(w, h, 60 * RAD)!;
+      expect(globeDiameterPx(m, w, h, 60 * RAD)).toBeCloseTo(HOME_SHARE_OF_HEIGHT * h, 6);
+    }
+  });
+
+  it("sizes the Earth to a portrait window's width instead, a little wider than the screen", () => {
+    const m = homeHeight(390, 844, 60 * RAD)!;
+    expect(globeDiameterPx(m, 390, 844, 60 * RAD)).toBeCloseTo(HOME_SHARE_OF_WIDTH * 390, 6);
+    expect(HOME_SHARE_OF_WIDTH).toBeGreaterThan(1);
+  });
+
+  it("comes closer than the old fixed landing height of 24,500 km on a desktop window", () => {
+    const km = homeHeight(1440, 900, 60 * RAD)! / 1000;
+    expect(km).toBeGreaterThan(14_000);
+    expect(km).toBeLessThan(19_000);
+  });
+
+  it("gives no height for a window with no size or a field of view that is not one", () => {
+    expect(homeHeight(0, 900, 60 * RAD)).toBeNull();
+    expect(homeHeight(1440, 0, 60 * RAD)).toBeNull();
+    expect(homeHeight(1440, 900, 0)).toBeNull();
+    expect(homeHeight(1440, 900, Math.PI)).toBeNull();
+    expect(homeHeight(Number.NaN, 900, 60 * RAD)).toBeNull();
+  });
+});
 
 describe("the uncovered band of the canvas", () => {
   it("lifts nothing when the band is the whole canvas", () => {

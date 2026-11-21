@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { ElementsFile } from "../lib/types";
 import { track, type Tracked } from "../satellites/orbit";
-import { departures, instrumentLabel, issuedFrom } from "./departures";
+import { departures, instrumentLabel, instrumentText, issuedFrom, STATUS_TEXT, type Status } from "./departures";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const elements: ElementsFile = JSON.parse(readFileSync(join(here, "..", "..", "public", "data", "elements.json"), "utf8"));
@@ -67,5 +67,22 @@ describe("what the board says as the clock runs", () => {
     const limits = sats.filter((t) => t.record.draws_footprint).map((t) => t.epoch.getTime() + t.record.age_limit_days * 86_400_000);
     expect(next).toBe(Math.min(...limits.filter((ms) => ms > issued.getTime())));
     expect(nextGateChange(sats, new Date(issued.getTime() + 400 * 86_400_000))).toBe(Number.POSITIVE_INFINITY);
+  });
+});
+
+describe("a pass row as shown", () => {
+  it("has a sentence-case word for every status code, while the codes stay the same", () => {
+    const codes: Status[] = ["IMAGING NOW", "SCHEDULED", "MAY MISS", "CANCELLED", "NO PASS 72H", "RETIRED", "TESTING"];
+    expect(Object.keys(STATUS_TEXT).sort()).toEqual([...codes].sort());
+    expect(STATUS_TEXT["NO PASS 72H"]).toBe("No pass in 72 h");
+    for (const code of codes) expect(STATUS_TEXT[code]).toMatch(/^[A-Z][a-z0-9 ]+$/);
+    expect(departures(sats, frascati, new Date(), elements.error_model).every((d) => d.status in STATUS_TEXT)).toBe(true);
+  });
+
+  it("names the instrument and what it measures in sentence case, keeping the instrument's own capitals", () => {
+    const record = (name: string) => elements.satellites.find((s) => s.name.startsWith(name))!;
+    expect(instrumentLabel(record("Sentinel-2C"))).toBe("MSI OPTICAL");
+    expect(instrumentText(record("Sentinel-2C"))).toBe("MSI, optical");
+    expect(instrumentText(record("Sentinel-1C"))).toMatch(/^C-SAR, radar$/);
   });
 });
