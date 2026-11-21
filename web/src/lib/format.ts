@@ -67,25 +67,27 @@ export function layerAge(layer: Dated, today: Date = new Date()): { ageDays: num
   return { ageDays, stale: pastValid || overdue };
 }
 
-const WEEKDAYS = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
-const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-/** "09:05", UTC: a departures board shows one clock, and this page's is UTC. */
-export const boardTime = (d: Date): string => d.toISOString().slice(11, 16);
+/** "09:05", UTC: the page keeps one clock, and it is UTC. */
+export const formatTime = (d: Date): string => d.toISOString().slice(11, 16);
 
-export function boardDay(d: Date, now: Date): string {
-  return isoDay(d) === isoDay(now) ? "TODAY" : `${WEEKDAYS[d.getUTCDay()]} ${d.getUTCDate()}`;
+/** "Today", or the weekday and the date: "Sat 14". */
+export function formatDay(d: Date, now: Date): string {
+  return isoDay(d) === isoDay(now) ? "Today" : `${WEEKDAYS[d.getUTCDay()]} ${d.getUTCDate()}`;
 }
 
-export const boardDate = (d: Date): string => `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+/** "1 Feb 2025", in UTC. */
+export const formatDate = (d: Date): string => `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
 
-/** A countdown short enough for a flap cell: NOW, 45 MIN, 2H 14, 3D 2H; GONE once it has passed. */
-export function boardCountdown(from: Date, to: Date): string {
+/** How long until ``to``: "now", "45 min", "2 h 14 min", "3 d 2 h"; "gone" once it has passed by over a minute. */
+export function formatCountdown(from: Date, to: Date): string {
   const minutes = Math.floor((to.getTime() - from.getTime()) / 60_000);
-  if (to.getTime() < from.getTime() - 60_000) return "GONE";
-  if (minutes < 1) return "NOW";
-  if (minutes < 60) return `${minutes} MIN`;
+  if (to.getTime() < from.getTime() - 60_000) return "gone";
+  if (minutes < 1) return "now";
+  if (minutes < 60) return `${minutes} min`;
   const hours = Math.floor(minutes / 60);
-  if (hours < 48) return `${hours}H ${String(minutes % 60).padStart(2, "0")}`;
-  return `${Math.floor(hours / 24)}D ${hours % 24}H`;
+  if (hours < 48) return `${hours} h ${minutes % 60} min`;
+  return `${Math.floor(hours / 24)} d ${hours % 24} h`;
 }

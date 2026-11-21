@@ -1,4 +1,4 @@
-// The Places drawer: the yellow sign that finds when a satellite next photographs you (your location stays in this
+// The Places drawer: the main button that finds when a satellite next photographs you (your location stays in this
 // browser), places worth a look (sights.ts) with the reason to look, and typed coordinates.
 
 import { useEffect, useRef, useState, type FormEvent } from "react";

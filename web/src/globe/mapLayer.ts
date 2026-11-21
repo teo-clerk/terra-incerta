@@ -18,13 +18,13 @@ import {
 import type { PlaceIndex } from "../place/search";
 import { chooseLabels, decodeLine, eligible, type Basemap, type Box, type LabelCandidate, type LabelKind } from "./basemap";
 import { FONT, INK } from "./ink";
+import { textWidth } from "./measure";
 
 const LAYOUT_MS = 250;
 /** The 1:110 million coastline is kilometres off once you zoom in, where the imagery shows the real coast. */
 const COASTS_ABOVE_KM = 3_000;
 const LINE_HEIGHT_M = 200;
 const R_KM = 6_371;
-const CHAR_PX: Record<LabelKind, number> = { sea: 7, country: 7.6, city: 6.6 };
 const LABEL_H = 16;
 /** Names and town dots are pulled toward the camera so border lines near the ground pass under them. */
 const NAME_EYE_OFFSET = new Cartesian3(0, 0, -30_000);
@@ -55,8 +55,8 @@ const source = (id: string, text: string, kind: LabelKind, value: number, lon: n
 
 function staticSources(b: Basemap): Source[] {
   return [
-    ...b.seas.map(([name, lon, lat, rank], i) => source(`s${i}`, name.toUpperCase(), "sea", rank, lon, lat)),
-    ...b.countries.map(([name, lon, lat, rank], i) => source(`c${i}`, name.toUpperCase(), "country", rank, lon, lat)),
+    ...b.seas.map(([name, lon, lat, rank], i) => source(`s${i}`, name, "sea", rank, lon, lat)),
+    ...b.countries.map(([name, lon, lat, rank], i) => source(`c${i}`, name, "country", rank, lon, lat)),
   ];
 }
 
@@ -130,7 +130,7 @@ export function addMapLayer(viewer: CesiumWidget, basemap: Basemap, taken: () =>
       if (!occluder.isPointVisible(s.position) || facing(s.position) < MIN_FACING) continue;
       const win = SceneTransforms.worldToWindowCoordinates(scene, s.position);
       if (!win) continue;
-      const w = s.text.length * CHAR_PX[s.kind] + 8;
+      const w = textWidth(s.text, FONT[s.kind]) + 8;
       // A town's name sits to the right of its dot: centre the box on where the text is.
       const x = s.kind === "city" ? win.x + 7 + w / 2 : win.x;
       byId.set(s.id, s);

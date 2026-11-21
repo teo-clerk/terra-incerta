@@ -2,7 +2,7 @@
 // plainly (loading, how many, or why it failed). The keyboard path to every event pin.
 
 import { memo, useMemo } from "react";
-import { boardDate, boardTime } from "../lib/format";
+import { formatDate, formatTime } from "../lib/format";
 import { agoText } from "./describe";
 import { EVENT_INK } from "../globe/ink";
 import { RECENT_DAYS } from "./eonet";
@@ -48,14 +48,14 @@ function order(kind: EventKind): (a: EarthEvent, b: EarthEvent) => number {
 
 /** A row changes only when its event, its selection or its "later" state does, not on every tick of the clock. */
 const Row = memo(function Row({ event, later, selected, onSelect }: { event: EarthEvent; later: boolean; selected: boolean; onSelect: (e: EarthEvent) => void }) {
-  const when = event.kind === "volcano" ? `since ${boardDate(new Date(event.reports[0].at))}` : agoText(latestReport(event).at, Date.now());
+  const when = event.kind === "volcano" ? `since ${formatDate(new Date(event.reports[0].at))}` : agoText(latestReport(event).at, Date.now());
   return (
     <li>
       <button type="button" className={selected ? "sat-row selected" : "sat-row"} aria-current={selected || undefined} onClick={() => onSelect(event)}>
         <span className={`event-glyph glyph-${event.kind}`} style={{ color: EVENT_INK[event.kind] }} aria-hidden="true" />
         <span className="sat-name">{event.title}</span>
         <span className="sat-kind">{when}</span>
-        {later && <span className="sat-status tone-muted" title="The clock is set before its first report">LATER</span>}
+        {later && <span className="sat-status tone-muted" title="The clock is set before its first report">Later</span>}
       </button>
     </li>
   );
@@ -71,7 +71,7 @@ function FeedLine({ id, state, onRetry }: { id: FeedId; state: FeedState; onRetr
       </li>
     );
   }
-  const updated = state.updated ? `, list made ${boardDate(new Date(state.updated))} ${boardTime(new Date(state.updated))} UTC` : "";
+  const updated = state.updated ? `, list made ${formatDate(new Date(state.updated))} ${formatTime(new Date(state.updated))} UTC` : "";
   return <li>{FEED_NAME[id]}: {state.count} {state.count === 1 ? "event" : "events"}{updated}</li>;
 }
 

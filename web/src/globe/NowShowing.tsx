@@ -3,15 +3,15 @@
 
 import type { ReactNode } from "react";
 import { dayWords, type Shown } from "../layers/days";
-import { boardDate } from "../lib/format";
+import { formatDate } from "../lib/format";
 import type { Layer } from "../lib/types";
 import { OriginBadge } from "../ui/OriginBadge";
 
 type Props = { layer: Layer | null; shown: Shown | null; loading: string | null; onOpenLayers: () => void; children?: ReactNode };
 
-/** "12 NOV 2026", "Loading 5 NOV 2026…" or "From 2016": the day a picture shows, said as plainly as it can be. */
+/** "12 Nov 2026", "Loading 5 Nov 2026…" or "From 2016": the day a picture shows, said as plainly as it can be. */
 export function whenText(layer: Layer, shown: Shown | null, loading: string | null): string {
-  if (loading) return `Loading ${boardDate(new Date(`${loading}T00:00:00Z`))}…`;
+  if (loading) return `Loading ${formatDate(new Date(`${loading}T00:00:00Z`))}…`;
   if (layer.tiles.temporal === "daily") return shown ? dayWords(shown) : "";
   return `From ${(layer.data_date ?? "").slice(0, 4)}`;
 }

@@ -3,20 +3,21 @@
 .app { display: grid; grid-template-rows: auto 1fr; height: 100%; }
 .topbar {
   display: flex; align-items: center; justify-content: space-between; gap: var(--s4); flex-wrap: wrap;
-  padding: 8px var(--s4); background: var(--surface); border-bottom: 1px solid var(--separator); z-index: 5;
+  padding: 8px var(--s4); background: var(--backdrop); border-bottom: 1px solid var(--separator); z-index: 5;
 }
-.brand { display: flex; align-items: center; gap: var(--s3); color: var(--label); text-decoration: none; }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--label); text-decoration: none; }
 .brand:hover { color: var(--label); }
 .brand-mark { flex: none; }
-.brand-name { font-weight: 800; font-size: 1.08rem; letter-spacing: 0.08em; text-transform: uppercase; }
-.brand-sub { color: var(--label-2); font-size: 0.86rem; }
+.brand-name { font-weight: 650; font-size: 17px; line-height: 22px; letter-spacing: -0.015em; }
+.brand-sub { color: var(--label-2); font-size: 13px; line-height: 18px; }
 nav { display: flex; gap: 2px; flex-wrap: wrap; }
 nav a {
-  color: var(--label-2); text-decoration: none; padding: 6px 12px; border-radius: var(--radius);
-  font-weight: 700; font-size: 0.9rem; letter-spacing: 0.02em; transition: color 120ms var(--ease-out);
+  color: var(--label-2); text-decoration: none; padding: 6px 12px; border-radius: var(--radius-pill);
+  font-weight: 560; font-size: 14px; line-height: 18px; transition: color 160ms var(--ease-out), background-color 160ms var(--ease-out);
 }
 nav a:hover { color: var(--label); }
-nav a[aria-current="page"] { color: var(--accent-text); border-radius: 0; box-shadow: inset 0 -2px 0 var(--accent-text); }
+/* The page you are on: a filled pill, so the state is a shape and not only a colour. */
+nav a[aria-current="page"] { color: var(--label); background: var(--fill); }
 
 .main { min-height: 0; position: relative; }
 .main-page { overflow-y: auto; }

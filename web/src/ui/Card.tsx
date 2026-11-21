@@ -8,6 +8,7 @@ import { Icon } from "./Icon";
 type CardProps = {
   /** Changes whenever the card shows something else: focus moves to the heading again. */
   cardKey: string;
+  /** What kind of thing this is ("Worth a look", "Wildfire · NASA EONET"), said under the title. */
   kicker: string;
   title: string;
   sub?: ReactNode;
@@ -58,8 +59,8 @@ export function Card({ cardKey, kicker, title, sub, onBack, onClose, children }:
           </button>
         )}
         <div className="card-titles">
-          <p className="card-kicker">{kicker}</p>
           <h2 id={headingId} ref={heading} tabIndex={-1} className="card-title">{title}</h2>
+          <p className="card-kind">{kicker}</p>
           {sub && <p className="card-sub">{sub}</p>}
         </div>
         <button type="button" className="tile-button icon-only" onClick={onClose} aria-label="Close the card">

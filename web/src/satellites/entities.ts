@@ -15,6 +15,7 @@ import {
   type Entity,
 } from "@cesium/engine";
 import { FONT, INK } from "../globe/ink";
+import { textWidth } from "../globe/measure";
 import { clusters, tandemLabel, type ScreenPoint } from "../globe/picking";
 import { positionUnreliable, subPoint, gate, type GroundPoint, type Tracked } from "./orbit";
 import { CoveragePainter, inkFor } from "./paint";
@@ -24,10 +25,9 @@ const TRACK_REFRESH_MS = 60_000;
 /** At ×600 and faster a simulated minute passes every frame: rebuild a track at most this often in wall time. */
 const TRACK_MIN_WALL_MS = 250;
 const LABEL_LAYOUT_MS = 200;
-/** Advance of one Martian Mono 600 character at 12 px, plus the label's padding and its offset from the glyph. */
-const LABEL_CHAR_PX = 7.6;
-const LABEL_PAD_PX = 12;
-const LABEL_OFFSET_PX = 14;
+/** Room kept round a label's measured text, and its offset from the dot. */
+const LABEL_PAD_PX = 8;
+const LABEL_OFFSET_PX = 12;
 const RIGHT_OFFSET = new Cartesian2(LABEL_OFFSET_PX, 0);
 const LEFT_OFFSET = new Cartesian2(-LABEL_OFFSET_PX, 0);
 /** The place sign is pulled up to this far toward the camera so lines drawn near the ground never cross it; still far
@@ -155,7 +155,7 @@ class LabelLayout {
     for (const { head, text, members } of [...heads].sort((a, b) => order(a.head, b.head))) {
       const norad = head.slot.t.record.norad;
       const owners = new Set(members.map((m) => m.slot.t.record.norad));
-      const w = text.length * LABEL_CHAR_PX + LABEL_PAD_PX;
+      const w = textWidth(text, FONT.label) + LABEL_PAD_PX;
       const right = { x: head.x + LABEL_OFFSET_PX - LABEL_PAD_PX / 2, y: head.y - LABEL_H_PX / 2, w, h: LABEL_H_PX };
       const left = { ...right, x: head.x - LABEL_OFFSET_PX + LABEL_PAD_PX / 2 - w };
       const fits = (box: Box) => box.x >= 0 && box.x + box.w <= width && box.y >= 0 && box.y + box.h <= height &&
@@ -177,10 +177,9 @@ class LabelLayout {
 const labelRank = (t: Tracked): number =>
   t.record.draws_footprint ? 0 : t.record.status === "commissioning" ? 1 : t.record.status === "ended" ? 3 : 2;
 
-/** Yellow: optical, needs daylight. White: radar, day and night. Grey: not imaging. Hollow: a track only. */
+/** White: imaging (the strip it paints says camera or radar). Grey: not imaging. Hollow: a track only. */
 export function glyphColour(t: Tracked): string {
-  if (!t.record.draws_footprint) return INK.idle;
-  return t.record.swath.daylight_only ? INK.optical : INK.label;
+  return t.record.draws_footprint ? INK.label : INK.idle;
 }
 
 function glyph(colour: string, hollow: boolean): HTMLCanvasElement {
@@ -188,9 +187,10 @@ function glyph(colour: string, hollow: boolean): HTMLCanvasElement {
   c.width = c.height = GLYPH_PX;
   const g = c.getContext("2d");
   if (!g) return c;
+  // A dot with a dark rim, so it reads over cloud as well as over the night side.
   const m = GLYPH_PX / 2;
   g.beginPath();
-  g.moveTo(m, 1.5); g.lineTo(GLYPH_PX - 1.5, m); g.lineTo(m, GLYPH_PX - 1.5); g.lineTo(1.5, m); g.closePath();
+  g.arc(m, m, GLYPH_PX / 2 - 4, 0, Math.PI * 2);
   g.lineWidth = 3;
   g.strokeStyle = INK.halo;
   g.stroke();
@@ -206,9 +206,9 @@ function glyph(colour: string, hollow: boolean): HTMLCanvasElement {
 }
 
 function label(t: Tracked): string {
-  const name = t.record.name.replace(" Michael Freilich", "").toUpperCase();
+  const name = t.record.name.replace(" Michael Freilich", "");
   // A satellite still being tested is drawn grey (not imaging) and its card says so; the label stays short.
-  return t.record.status === "ended" ? `${name} · RETIRED` : name;
+  return t.record.status === "ended" ? `${name} · retired` : name;
 }
 
 function groundTrack(t: Tracked, d: Date): Cartesian3[] {
@@ -249,10 +249,10 @@ function addSatellite(viewer: CesiumWidget, slot: LabelSlot, layout: LabelLayout
       text: new CallbackProperty(() => layout.text.get(norad) ?? slot.text, false),
       font: FONT.label,
       fillColor: Color.fromCssColorString(t.record.draws_footprint ? INK.label : INK.idle),
-      showBackground: true,
-      backgroundColor: Color.fromCssColorString(INK.halo).withAlpha(0.82),
-      backgroundPadding: new Cartesian2(6, 4),
-      style: LabelStyle.FILL,
+      // No box: a dark outline keeps the name readable over bright ground.
+      outlineColor: Color.fromCssColorString(INK.halo).withAlpha(0.85),
+      outlineWidth: 3,
+      style: LabelStyle.FILL_AND_OUTLINE,
       horizontalOrigin: new CallbackProperty(() => (layout.left.has(norad) ? HorizontalOrigin.RIGHT : HorizontalOrigin.LEFT), false),
       pixelOffset: new CallbackProperty(() => (layout.left.has(norad) ? LEFT_OFFSET : RIGHT_OFFSET), false),
       scaleByDistance: new NearFarScalar(1.5e6, 1.0, 4.0e7, 0.7),
@@ -335,7 +335,7 @@ export function addSatellites(viewer: CesiumWidget, sats: Tracked[]): SatelliteL
   };
 }
 
-/** The yellow wayfinding sign planted at the chosen place, with a pointer drawn down to the spot. */
+/** The chosen place's name on a dark pill, with a pointer drawn down to the spot. */
 function signImage(text: string): HTMLCanvasElement {
   const c = document.createElement("canvas");
   const g = c.getContext("2d");
@@ -346,12 +346,12 @@ function signImage(text: string): HTMLCanvasElement {
   c.width = w;
   c.height = h + pointer + 2;
   g.font = FONT.sign;
-  g.fillStyle = INK.optical;
+  g.fillStyle = SIGN_FILL;
   g.beginPath();
-  g.roundRect(0, 0, w, h, 3);
+  g.roundRect(0, 0, w, h, h / 2);
   g.moveTo(w / 2 - pointer, h - 0.5); g.lineTo(w / 2, h + pointer); g.lineTo(w / 2 + pointer, h - 0.5);
   g.fill();
-  g.fillStyle = INK.halo;
+  g.fillStyle = INK.label;
   g.textBaseline = "middle";
   g.fillText(text, padX, h / 2 + 1);
   return c;
@@ -359,8 +359,10 @@ function signImage(text: string): HTMLCanvasElement {
 
 /** A long place name would make a sign wider than a phone: it is cut with an ellipsis (the card has it whole). */
 const SIGN_MAX_CHARS = 30;
+/** The pill behind the place's name: the card's own thick material, solid here since the canvas cannot blur. */
+const SIGN_FILL = "rgba(28, 28, 30, 0.92)";
 const signText = (text: string): string => {
-  const chars = Array.from(text.toUpperCase());
+  const chars = Array.from(text);
   return chars.length > SIGN_MAX_CHARS ? `${chars.slice(0, SIGN_MAX_CHARS - 1).join("").trimEnd()}…` : chars.join("");
 };
 

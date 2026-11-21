@@ -6,7 +6,7 @@ import { INK } from "../globe/ink";
 import { glyphColour } from "../satellites/entities";
 import type { Tracked } from "../satellites/orbit";
 import { missionFor } from "./missions";
-import { satelliteStatus } from "./status";
+import { SATELLITE_WORD_TEXT, satelliteStatus } from "./status";
 
 type Props = { tracked: Tracked[]; missing: SatelliteRecord[]; at: Date; selected: number | null; onSelect: (norad: number) => void };
 
@@ -20,7 +20,7 @@ function Row({ t, record, at, selected, onSelect }: { t: Tracked | null; record:
         <span className="sat-glyph" style={{ background: colour }} aria-hidden="true" />
         <span className="sat-name">{record.name.replace(" Michael Freilich", "")}</span>
         <span className="sat-kind">{mission?.kindWord ?? record.swath.instrument}</span>
-        <span className={`sat-status tone-${status.tone}`}>{status.word}</span>
+        <span className={`sat-status tone-${status.tone}`}>{SATELLITE_WORD_TEXT[status.word]}</span>
       </button>
     </li>
   );
@@ -30,7 +30,7 @@ const GROUPS: { group: SatelliteRecord["group"]; title: string; note: string }[]
   {
     group: "copernicus",
     title: "Copernicus Sentinels",
-    note: "Europe's Earth-observation fleet. Yellow markers are cameras that need daylight; white ones are radars that work day and night; grey ones are not imaging.",
+    note: "Europe's Earth-observation fleet. White markers are imaging, grey ones are not. Each paints the strip it images: white for a camera, which needs daylight; violet for a radar, which works day and night.",
   },
   {
     group: "partner",

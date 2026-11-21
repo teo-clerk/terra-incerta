@@ -35,7 +35,7 @@ describe("day arithmetic and words", () => {
     expect(isoDay(new Date("2026-11-13T23:59:59Z"))).toBe("2026-11-13");
   });
   it("says the day, and why it is not the clock's", () => {
-    expect(dayWords({ day: "2026-11-11", latest: true })).toBe("11 NOV 2026 · latest published");
-    expect(dayWords({ day: "2026-11-05", latest: false })).toBe("5 NOV 2026");
+    expect(dayWords({ day: "2026-11-11", latest: true })).toBe("11 Nov 2026 · latest published");
+    expect(dayWords({ day: "2026-11-05", latest: false })).toBe("5 Nov 2026");
   });
 });

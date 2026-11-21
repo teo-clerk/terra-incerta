@@ -5,7 +5,7 @@
 
 import type { CesiumWidget } from "@cesium/engine";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type RefObject } from "react";
-import { boardDate } from "../lib/format";
+import { formatDate } from "../lib/format";
 import { shareOf, SPLIT_STEPS, stepped, valueOf } from "./split";
 import type { PairView } from "./usePair";
 
@@ -54,7 +54,7 @@ function Divider({ viewer, view, before, after, onLeave }: Props) {
     move(next);
   };
   const style: CSSProperties = { ["--split-x" as string]: `${share * 100}%`, ["--split-h" as string]: `${height}px` };
-  const side = (word: string, d: Date, hidden: boolean) => `${word} ${boardDate(d)}${hidden ? " (not shown yet: the clock is before it)" : ""}`;
+  const side = (word: string, d: Date, hidden: boolean) => `${word} ${formatDate(d)}${hidden ? " (not shown yet: the clock is before it)" : ""}`;
   const valueText = `${Math.round(share * 100)} %: ${side("before", before, view.hidden.before)} to the left, ${side("after", after, view.hidden.after)} to the right`;
   const note = (hidden: boolean) => (hidden ? " · not yet" : "");
   return (
@@ -62,8 +62,8 @@ function Divider({ viewer, view, before, after, onLeave }: Props) {
       <input ref={input} id={SPLIT_INPUT_ID} type="range" className="split-input" min={0} max={SPLIT_STEPS} step={1} value={value}
         aria-label="Before and after divider" aria-valuetext={valueText}
         onChange={(e) => move(Number(e.target.value))} onKeyDown={onKey} />
-      <span className="split-label split-before" aria-hidden="true">Before · {boardDate(before)}{note(view.hidden.before)}</span>
-      <span className="split-label split-after" aria-hidden="true">After · {boardDate(after)}{note(view.hidden.after)}</span>
+      <span className="split-label split-before" aria-hidden="true">Before · {formatDate(before)}{note(view.hidden.before)}</span>
+      <span className="split-label split-after" aria-hidden="true">After · {formatDate(after)}{note(view.hidden.after)}</span>
     </div>
   );
 }

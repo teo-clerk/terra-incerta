@@ -3,9 +3,10 @@
 
 import { useId } from "react";
 
-/** The Lab's chart inks, from the page's tokens (styles/tokens.css): the data in Flap White; the value the slider is on in
- * Signal Yellow, because it is the selection; the line below or beyond which a method stops working in Cancellation
- * Orange; secondary marks (histogram bars, guides) in Faded Flap. Two-series charts use their own data colours. */
+/** The Lab's chart inks, from the page's tokens (styles/tokens.css): the data in the primary label colour; the value the
+ * slider is on in the accent blue, because it is the selection; the line below or beyond which a method stops working in
+ * the failure red; secondary marks (histogram bars, guides) in the quietest label. Two-series charts use their own data
+ * colours. */
 export const INK = { data: "var(--label)", now: "var(--accent-text)", fails: "var(--bad)", quiet: "var(--label-3)" } as const;
 
 export type Series = { label: string; colour: string; points: [number, number][]; dashed?: boolean; dots?: boolean };

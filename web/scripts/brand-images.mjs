@@ -1,6 +1,7 @@
 // The site's share preview (public/og.png, 1200 × 630) and home-screen icon (public/apple-touch-icon.png, 180 × 180),
-// drawn from the Departure Board tokens in DESIGN.md with the page's own fonts, and no imagery of anyone else's, so a
-// shared link carries no licence of its own. Rendered by Chromium; run again after a change to the identity.
+// drawn from the calm shell's tokens (src/styles/tokens.css) with the page's own face, Inter, and no imagery of anyone
+// else's, so a shared link carries no licence of its own. Rendered by Chromium; run again after a change to the
+// identity. Stage 6 of the calm shell replaces the preview with a screenshot of the landing globe.
 //
 // Usage (from web/): node scripts/brand-images.mjs
 
@@ -10,54 +11,47 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const WEB = join(dirname(fileURLToPath(import.meta.url)), "..");
-const font = (pkg, file) => readFileSync(join(WEB, "node_modules", "@fontsource-variable", pkg, "files", file)).toString("base64");
-const MONO = font("martian-mono", "martian-mono-latin-wdth-normal.woff2");
-const SANS = font("atkinson-hyperlegible-next", "atkinson-hyperlegible-next-latin-wght-normal.woff2");
+const INTER = readFileSync(join(WEB, "node_modules", "@fontsource-variable", "inter", "files", "inter-latin-opsz-normal.woff2")).toString("base64");
 
-const T = { space: "#05070a", board: "#0d0e10", board2: "#121417", tile: "#1c1f23", seam: "#060708", rule: "#2a2e33",
-  flap: "#f3f0e7", flapDim: "#b9b5aa", flapFaint: "#8f8b82", sign: "#ffc72c", ink: "#0d0e10", cancel: "#ff6a3d" };
+const T = { space: "#000000", surface: "#1c1c1e", label: "#f5f5f7", label2: "rgba(255, 255, 255, 0.68)", rim: "rgba(255, 255, 255, 0.09)",
+  good: "#30d158", warn: "#ff9f0a", bad: "#ff8a80", radar: "#bfb4ff" };
 
-const LOGO = (size) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="2" fill="${T.sign}"/><path d="M12 4.5L19.5 12 12 19.5 4.5 12z" fill="${T.ink}"/></svg>`;
+/** The mark: the Earth half in sunlight and half in night, as the globe is drawn. */
+const MARK = (size, colour = T.label) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.25" fill="none" stroke="${colour}" stroke-width="1.5"/><path d="M12 2.75a9.25 9.25 0 0 1 0 18.5z" fill="${colour}"/></svg>`;
 
-/** A word as split-flap tiles, one character each, with the hinge seam across the middle. */
-const flaps = (text, colour = T.flap) => [...text].map((ch) => `<span class="flap" style="color:${colour}">${ch === " " ? "&nbsp;" : ch}</span>`).join("");
-
+/** Rows as the card shows them: a satellite, when it next images the place, and the word for how sure. */
 const ROWS = [
-  ["SENTINEL-2C", "41.83N 12.67E", "SCHEDULED", T.flap],
-  ["SENTINEL-1D", "41.83N 12.67E", "NO PASS", T.flapDim],
-  ["LANDSAT 9", "41.83N 12.67E", "CANCELLED", T.cancel],
+  ["Sentinel-2C", "Today 10:09 UTC · in 2 h 14 min", "Scheduled", T.label2],
+  ["Sentinel-1D", "Radar, day and night", "No pass in 72 h", T.label2],
+  ["Landsat 9", "Orbit data 22.4 d old", "Cancelled", T.bad],
 ];
 
 const page = (body, w, h) => `<!doctype html><html><head><style>
-@font-face { font-family: "Mono"; src: url(data:font/woff2;base64,${MONO}) format("woff2"); font-weight: 100 900; font-stretch: 50% 100%; }
-@font-face { font-family: "Sans"; src: url(data:font/woff2;base64,${SANS}) format("woff2"); font-weight: 200 800; }
+@font-face { font-family: "Inter"; src: url(data:font/woff2;base64,${INTER}) format("woff2"); font-weight: 100 900; }
 * { box-sizing: border-box; margin: 0; }
-html, body { width: ${w}px; height: ${h}px; overflow: hidden; background: ${T.board}; }
-.card { position: relative; width: ${w}px; height: ${h}px; padding: 56px 64px; display: flex; flex-direction: column; gap: 34px;
-  background: radial-gradient(120% 90% at 85% -10%, #1a1d22 0%, ${T.board} 55%), ${T.board}; font-family: "Sans", sans-serif; color: ${T.flap}; }
-.brand { display: flex; align-items: center; gap: 18px; font-weight: 800; font-size: 30px; letter-spacing: 0.16em; }
-.brand small { font-weight: 400; letter-spacing: 0.01em; font-size: 22px; color: ${T.flapDim}; margin-left: 10px; }
-.sign { align-self: flex-start; background: ${T.sign}; color: ${T.ink}; font-weight: 800; font-size: 54px; line-height: 1.08;
-  padding: 22px 30px 24px; border-radius: 4px; max-width: 900px; letter-spacing: -0.005em; box-shadow: 0 2px 0 #b38a12; }
-.board { margin-top: auto; display: flex; flex-direction: column; gap: 10px; padding: 18px 20px; background: ${T.board2};
-  border: 1px solid ${T.rule}; border-radius: 6px; }
-.row { display: flex; align-items: center; gap: 22px; }
-.who { width: 300px; font-weight: 800; font-size: 24px; color: ${T.sign}; }
-.where { flex: 1; font-family: "Mono"; font-stretch: 78%; font-size: 20px; color: ${T.flapFaint}; letter-spacing: 0.04em; }
-.flaps { display: flex; gap: 4px; }
-.flap { position: relative; width: 30px; height: 42px; display: grid; place-items: center; background: ${T.tile}; border-radius: 3px;
-  font-family: "Mono"; font-stretch: 78%; font-weight: 600; font-size: 26px; }
-.flap::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px; background: ${T.seam}; }
+html, body { width: ${w}px; height: ${h}px; overflow: hidden; background: ${T.space}; -webkit-font-smoothing: antialiased; }
+.card { position: relative; width: ${w}px; height: ${h}px; padding: 60px 68px; display: flex; flex-direction: column; gap: 30px;
+  background: radial-gradient(70% 90% at 92% 110%, #10233d 0%, ${T.space} 62%), ${T.space}; font-family: "Inter", sans-serif;
+  font-optical-sizing: auto; color: ${T.label}; }
+.brand { display: flex; align-items: center; gap: 14px; font-weight: 650; font-size: 30px; letter-spacing: -0.015em; }
+.brand small { font-weight: 400; font-size: 22px; letter-spacing: -0.005em; color: ${T.label2}; margin-left: 8px; }
+h1 { font-weight: 700; font-size: 62px; line-height: 1.06; letter-spacing: -0.035em; max-width: 900px; text-wrap: balance; }
+.rows { margin-top: auto; display: flex; flex-direction: column; gap: 8px; padding: 14px; width: 760px; background: ${T.surface};
+  border-radius: 22px; box-shadow: inset 0 1px 0 ${T.rim}; }
+.row { display: grid; grid-template-columns: 200px 1fr auto; align-items: baseline; gap: 18px; padding: 12px 16px;
+  background: rgba(255, 255, 255, 0.05); border-radius: 12px; font-size: 21px; }
+.who { font-weight: 600; }
+.when { color: ${T.label2}; font-variant-numeric: tabular-nums; }
+.what { font-weight: 590; font-size: 19px; }
 </style></head><body>${body}</body></html>`;
 
 const og = page(`<div class="card">
-  <div class="brand">${LOGO(48)}<span>TERRA INCERTA</span><small>an observatory that says how sure it is</small></div>
-  <div class="sign">When will a satellite photograph this place, and how sure is the answer?</div>
-  <div class="board">${ROWS.map(([who, where, what, colour]) => `<div class="row"><span class="who">${who}</span><span class="where">${where}</span><span class="flaps">${flaps(what.padEnd(9), colour)}</span></div>`).join("")}</div>
+  <div class="brand">${MARK(40)}<span>Terra Incerta</span><small>an observatory that says how sure it is</small></div>
+  <h1>Everything that watches the Earth, and how sure each answer is.</h1>
+  <div class="rows">${ROWS.map(([who, when, what, colour]) => `<div class="row"><span class="who">${who}</span><span class="when">${when}</span><span class="what" style="color:${colour}">${what}</span></div>`).join("")}</div>
 </div>`, 1200, 630);
 
-const icon = page(`<div style="width:180px;height:180px;display:grid;place-items:center;background:${T.sign}">
-  <svg width="124" height="124" viewBox="0 0 24 24"><path d="M12 2.5L21.5 12 12 21.5 2.5 12z" fill="${T.ink}"/></svg></div>`, 180, 180);
+const icon = page(`<div style="width:180px;height:180px;display:grid;place-items:center;background:${T.space}">${MARK(112)}</div>`, 180, 180);
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM ?? "/usr/bin/chromium" });
 try {

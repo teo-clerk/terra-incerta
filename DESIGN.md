@@ -1,415 +1,308 @@
 ---
 name: Terra Incerta
-description: A field guide to the satellites that watch the Earth, on a globe lit by today's sun, built from the signs and split-flap tiles of a concourse departures board.
+description: A calm window on the Earth and everything that watches it: black space, dark glass with a hairline rim, one typeface, one blue, and a word beside every colour.
 colors:
-  space: "#05070a"
-  board: "#0d0e10"
-  board-2: "#121417"
-  tile: "#1c1f23"
-  tile-hi: "#23272c"
-  seam: "#060708"
-  rule: "#2a2e33"
-  flap: "#f3f0e7"
-  flap-dim: "#b9b5aa"
-  flap-faint: "#8f8b82"
-  ink-grey: "#7d8086"
-  sign: "#ffc72c"
-  sign-hover: "#ffd75c"
-  sign-ink: "#0d0e10"
-  cancel: "#ff6a3d"
+  backdrop: "#000000"
+  surface: "#1c1c1e"
+  surface-2: "rgba(255, 255, 255, 0.05)"
+  fill: "rgba(120, 120, 128, 0.24)"
+  fill-hi: "rgba(120, 120, 128, 0.4)"
+  separator: "rgba(255, 255, 255, 0.1)"
+  glass: "rgba(22, 22, 24, 0.8)"
+  glass-thick: "rgba(28, 28, 30, 0.9)"
+  label: "#f5f5f7"
+  label-2: "rgba(255, 255, 255, 0.68)"
+  label-3: "rgba(255, 255, 255, 0.5)"
+  accent: "#0071e3"
+  accent-hover: "#0a7cf0"
+  on-accent: "#ffffff"
+  accent-text: "#7cc0ff"
+  accent-text-hover: "#a4d3ff"
+  focus: "#ffffff"
+  good: "#30d158"
+  warn: "#ff9f0a"
+  bad: "#ff453a"
+  bad-text: "#ff8a80"
+  on-status: "#000000"
+  ink-optical: "#ffffff"
+  ink-radar: "#bfb4ff"
 typography:
-  display:
-    fontFamily: "Martian Mono Variable, Martian Mono, ui-monospace, monospace"
-    fontSize: "1.45rem"
-    fontWeight: 600
-    lineHeight: 1
-    fontVariation: "'wdth' 78"
-  headline:
-    fontFamily: "Atkinson Hyperlegible Next Variable, Atkinson Hyperlegible Next, system-ui, sans-serif"
-    fontSize: "1.35rem"
-    fontWeight: 800
-    lineHeight: 1.15
-  sign:
-    fontFamily: "Atkinson Hyperlegible Next Variable, Atkinson Hyperlegible Next, system-ui, sans-serif"
-    fontSize: "1.12rem"
-    fontWeight: 800
-    lineHeight: 1.15
-    letterSpacing: "0.005em"
-  title:
-    fontFamily: "Atkinson Hyperlegible Next Variable, Atkinson Hyperlegible Next, system-ui, sans-serif"
-    fontSize: "1rem"
-    fontWeight: 800
-    lineHeight: 1.15
-  plate:
-    fontFamily: "Atkinson Hyperlegible Next Variable, Atkinson Hyperlegible Next, system-ui, sans-serif"
-    fontSize: "0.86rem"
-    fontWeight: 800
-    lineHeight: 1.5
+  page-title:
+    fontFamily: "Inter Variable, Inter, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontSize: "clamp(2.2rem, 1.4rem + 2.6vw, 3.6rem)"
+    fontWeight: 700
+    lineHeight: 1.05
+    letterSpacing: "-0.03em"
+  card-title:
+    fontFamily: "Inter Variable, Inter, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontSize: "22px"
+    fontWeight: 700
+    lineHeight: "27px"
+    letterSpacing: "-0.02em"
+  section-title:
+    fontFamily: "Inter Variable, Inter, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontSize: "15px"
+    fontWeight: 650
+    lineHeight: "20px"
+    letterSpacing: "-0.01em"
   body:
-    fontFamily: "Atkinson Hyperlegible Next Variable, Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontFamily: "Inter Variable, Inter, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: "15px"
     fontWeight: 400
-    lineHeight: 1.5
-  body-small:
-    fontFamily: "Atkinson Hyperlegible Next Variable, Atkinson Hyperlegible Next, system-ui, sans-serif"
-    fontSize: "0.82rem"
+    lineHeight: "22px"
+  card-plain:
+    fontFamily: "Inter Variable, Inter, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontSize: "16px"
     fontWeight: 400
-    lineHeight: 1.5
-  flap:
-    fontFamily: "Martian Mono Variable, Martian Mono, ui-monospace, monospace"
-    fontSize: "0.95rem"
-    fontWeight: 600
-    lineHeight: 1
-    fontVariation: "'wdth' 78"
-  label:
-    fontFamily: "Martian Mono Variable, Martian Mono, ui-monospace, monospace"
-    fontSize: "0.82rem"
-    fontWeight: 600
-    lineHeight: 1.5
-    letterSpacing: "0.04em"
-    fontVariation: "'wdth' 78"
+    lineHeight: "23px"
+  control:
+    fontFamily: "Inter Variable, Inter, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontSize: "14px"
+    fontWeight: 590
+    lineHeight: "18px"
+  caption:
+    fontFamily: "Inter Variable, Inter, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontSize: "13px"
+    fontWeight: 400
+    lineHeight: "18px"
   badge:
-    fontFamily: "Martian Mono Variable, Martian Mono, ui-monospace, monospace"
-    fontSize: "0.68rem"
-    fontWeight: 700
-    lineHeight: 1.3
-    letterSpacing: "0.06em"
-    fontVariation: "'wdth' 78"
-  column-head:
-    fontFamily: "Martian Mono Variable, Martian Mono, ui-monospace, monospace"
-    fontSize: "0.66rem"
-    fontWeight: 700
-    lineHeight: 1.5
-    letterSpacing: "0.12em"
-    fontVariation: "'wdth' 78"
+    fontFamily: "Inter Variable, Inter, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontSize: "12px"
+    fontWeight: 600
+    lineHeight: "16px"
 rounded:
-  radius: "3px"
-  tile: "2px"
-  ink: "1px"
+  panel: "22px"
+  control: "14px"
+  row: "10px"
+  pill: "999px"
 spacing:
-  seam: "2px"
   s2: "8px"
   s3: "12px"
   s4: "16px"
   s5: "24px"
+  s6: "40px"
 components:
-  sign-button:
-    backgroundColor: "{colors.sign}"
-    textColor: "{colors.sign-ink}"
-    typography: "{typography.sign}"
-    rounded: "{rounded.radius}"
-    padding: "14px 18px 14px 14px"
-  sign-button-hover:
-    backgroundColor: "{colors.sign-hover}"
-  sign-button-small:
-    padding: "10px 14px 10px 10px"
-  tile-button:
-    backgroundColor: "{colors.tile}"
-    textColor: "{colors.flap}"
-    typography: "{typography.label}"
-    rounded: "{rounded.radius}"
-    padding: "6px 10px"
-  tile-button-hover:
-    textColor: "{colors.sign}"
-  tile-button-pressed:
-    backgroundColor: "{colors.sign}"
-    textColor: "{colors.sign-ink}"
-  plate-button:
-    backgroundColor: "{colors.board}"
-    textColor: "{colors.flap}"
-    typography: "{typography.plate}"
-    rounded: "{rounded.radius}"
-    padding: "5px 10px"
-  plate-button-hover:
-    textColor: "{colors.sign}"
-  plate:
-    backgroundColor: "{colors.board}"
-    textColor: "{colors.flap}"
-    rounded: "{rounded.radius}"
-    padding: "7px 10px"
-  card:
-    backgroundColor: "{colors.board}"
-    textColor: "{colors.flap}"
-    rounded: "{rounded.radius}"
-    padding: "{spacing.s4}"
-    width: "min(410px, calc(100% - 32px))"
-  drawer:
-    backgroundColor: "{colors.board}"
-    textColor: "{colors.flap}"
-    rounded: "{rounded.radius}"
-    width: "min(380px, calc(100% - 32px))"
-  globe-tab:
-    backgroundColor: "{colors.board}"
-    textColor: "{colors.flap-dim}"
-    typography: "{typography.plate}"
-    height: "40px"
-  globe-tab-selected:
-    backgroundColor: "{colors.board-2}"
-    textColor: "{colors.sign}"
-  nav-link:
-    textColor: "{colors.flap-dim}"
+  button-secondary:
+    backgroundColor: "{colors.fill}"
+    textColor: "{colors.label}"
+    typography: "{typography.control}"
+    rounded: "{rounded.control}"
+    padding: "7px 12px"
+    height: "34px"
+  button-secondary-hover:
+    backgroundColor: "{colors.fill-hi}"
+  button-secondary-pressed:
+    backgroundColor: "{colors.accent}"
+    textColor: "{colors.on-accent}"
+  button-primary:
+    backgroundColor: "{colors.accent}"
+    textColor: "{colors.on-accent}"
+    rounded: "{rounded.control}"
+    padding: "12px 18px 12px 14px"
+  button-primary-hover:
+    backgroundColor: "{colors.accent-hover}"
+  chip:
+    backgroundColor: "{colors.fill}"
+    textColor: "{colors.label}"
+    rounded: "{rounded.pill}"
     padding: "6px 12px"
-  nav-link-current:
-    textColor: "{colors.sign}"
-  flap-cell:
-    backgroundColor: "{colors.tile}"
-    textColor: "{colors.flap}"
-    typography: "{typography.flap}"
-    rounded: "{rounded.tile}"
-    width: "1.02em"
-    height: "1.5em"
-  flap-cell-imaging-now:
-    backgroundColor: "{colors.sign}"
-    textColor: "{colors.sign-ink}"
-  flap-cell-may-miss:
-    textColor: "{colors.sign}"
-  flap-cell-cancelled:
-    textColor: "{colors.cancel}"
-  flap-cell-muted:
-    textColor: "{colors.flap-faint}"
-  badge:
-    typography: "{typography.badge}"
-    rounded: "{rounded.tile}"
-    padding: "2px 6px"
-  badge-official:
-    textColor: "{colors.flap-faint}"
-  badge-own-model:
-    textColor: "{colors.flap-dim}"
-  badge-forecast:
-    textColor: "{colors.sign}"
-  badge-stale:
-    textColor: "{colors.cancel}"
-  badge-abstain:
-    textColor: "{colors.flap-faint}"
-  input:
-    backgroundColor: "{colors.space}"
-    textColor: "{colors.flap}"
-    rounded: "{rounded.radius}"
-    padding: "5px 8px"
-  switch:
-    backgroundColor: "{colors.tile}"
-    rounded: "{rounded.tile}"
-    width: "34px"
-    height: "18px"
-  switch-on:
-    backgroundColor: "{colors.sign}"
-  place-sign:
-    backgroundColor: "{colors.sign}"
-    textColor: "{colors.sign-ink}"
-    rounded: "{rounded.radius}"
-    height: "32px"
-    padding: "0 12px"
-  satellite-label:
-    backgroundColor: "{colors.board}"
-    textColor: "{colors.flap}"
-    padding: "4px 6px"
-  satellite-label-idle:
-    textColor: "{colors.ink-grey}"
+  search:
+    backgroundColor: "{colors.glass}"
+    textColor: "{colors.label}"
+    rounded: "{rounded.pill}"
+    height: "44px"
+  tab-bar:
+    backgroundColor: "{colors.glass}"
+    rounded: "{rounded.pill}"
+    padding: "4px"
+  tab-open:
+    backgroundColor: "{colors.fill-hi}"
+    textColor: "{colors.label}"
+    rounded: "{rounded.pill}"
+    height: "36px"
+  card:
+    backgroundColor: "{colors.glass-thick}"
+    textColor: "{colors.label}"
+    rounded: "{rounded.panel}"
+  drawer:
+    backgroundColor: "{colors.glass-thick}"
+    textColor: "{colors.label}"
+    rounded: "{rounded.panel}"
+    padding: "16px"
+  plate:
+    backgroundColor: "{colors.glass}"
+    textColor: "{colors.label}"
+    rounded: "18px"
+    padding: "10px 14px"
+  row:
+    backgroundColor: "{colors.surface-2}"
+    rounded: "{rounded.row}"
+    padding: "10px 12px"
+  status-word-go:
+    backgroundColor: "{colors.good}"
+    textColor: "{colors.on-status}"
+    rounded: "{rounded.pill}"
+    padding: "1px 8px"
+  status-word-bad:
+    backgroundColor: "{colors.bad}"
+    textColor: "{colors.on-status}"
+    rounded: "{rounded.pill}"
+    padding: "1px 8px"
 ---
 
 # Design System: Terra Incerta
 
 ## Overview
 
-**Creative North Star: "The Concourse Departure Board", folded into a field guide**
+**Creative North Star: "The Calm Window"**
 
-The globe fills the window and everything on it can be clicked and explained: a satellite, a storm, a fire, a quake, any point on Earth, a place worth a look. What used to be a full-width departures board under the globe is now folded into the cards that answer those clicks, and the board's materials stay as the system's voice: a board-black housing, graphite split-flap tiles divided by a hinge seam, flap-white condensed mono characters, signal-yellow signs and selections in a hyperlegible sans, and one cancellation orange. The tone is civic and mechanical. It should read like public infrastructure that tells you the truth, including when the truth is "cancelled", "last reported three days ago" or "no evidence yet".
+Terra Incerta is a window onto the Earth and everything that watches it. The globe is the content; the interface is a few pieces of dark glass that recede around it and step forward only when something is opened. Black space behind, white type, sentence case, one typeface, one blue. Nothing shouts: a mark is tapped, a card explains it in two plain sentences, and one step deeper it says how it works and how sure it is. That last line is the product's whole position: nothing is shown as more certain, recent or official than its evidence, so the interface may never be more confident-looking than the data.
 
-Every card reads first in two plain sentences for a stranger, then opens one tap deeper into "How it works" and "How sure" for someone who wants the numbers. Everything over the globe is mounted on board material, never floated on glass. Motion is mechanical: pass-strip tiles riffle when a value changes, IMAGING NOW flashes in steps the way BOARDING does, cards slide in once, and nothing fades for decoration.
+Depth comes from translucency and a hairline rim, not from decoration. Panels are the same dark glass at two thicknesses, with the same corner logic and the same inner rim, so a search pill, a tab bar, a card and a drawer read as one family. The look is Apple-like in discipline (restraint, spring-soft presses, optical type), and is the author's pinned direction of 2026-11-18 and 2026-11-21. It refuses the dashboard of labelled clutter and the neon console as a default; a console mode is reserved for later and is only a token seam today.
 
-Stated refusal, from the direction contract: floating dark-glass panels with neon edges. No backdrop blur, no glowing borders, no translucent cards.
+Text must stay readable over anything the globe can put behind it, snow, cloud and desert included. That single constraint explains the unusually dark glass tints, the white focus ring with a dark halo, and the rule that status is never colour alone.
 
 **Key Characteristics:**
-- Dark by use, not by default: a board in a dim hall, warm off-white characters on near-black graphite.
-- Two voices: Martian Mono at 78% width for what the board prints, Atkinson Hyperlegible Next for what a sign or a person says.
-- One wayfinding yellow, one cancellation orange; every status is written as a word, never only tinted.
-- Split-flap tiles are the signature: fixed cell counts, a 1px hinge seam, stepped riffles on change.
-- Flat, hard-stop surfaces; the only blurred shadow is the lift under what is mounted over the globe (search, tabs, drawer, card, sign).
-- Data colours are not accents: event inks and layer colour ramps appear only on the globe, in keys and in glyphs that also carry a shape and a word.
+- Black space, dark translucent glass (80 % and 90 %) with a 1 px inner rim and a soft drop shadow.
+- Inter Variable only, in sentence case, at optical sizes; no monospace, no uppercase labels.
+- One accent blue, split by job: fill (#0071e3) with white text, text (#7cc0ff) for links and the open state.
+- Status green, amber and red always carry a word or a shape.
+- Press feedback on the press itself: a 96-97 % scale in 100 ms.
+- Three concentric corner radii (22, 14, 10) plus pills.
+
+### Not yet built
+
+This is the system as of stage 2 of the calm shell. These are planned (docs/plans/2026-11-fusion.md, Phase 1) and are not rules yet; do not treat today's interim chrome as the system: the full-bleed canvas under a fixed glass header (today the header is a solid black bar and the time strip a solid bottom strip), the clock as a pill with a popover, the clean landing globe that hides labels until asked, the invitation that replaces the first-run sign, calmer cards and enter/exit motion.
 
 ## Colors
 
-A near-neutral graphite housing with warm flap-white type, one signal yellow that directs, and one orange that cancels.
+A near-monochrome palette of black, graphite and white-alpha, with one cool blue and a status triad used only as marks beside words. Every neutral is chosen against the worst case: white cloud under a translucent panel.
 
 ### Primary
-- **Signal Yellow** (#ffc72c): the wayfinding voice. Fills the primary sign ("When will a satellite photograph me?"), the place sign planted on the globe, every pressed state (speed tile, 3D, switch), and the IMAGING NOW tiles. The current page and the open globe tab are marked with yellow text over a 2px yellow underline, not a fill, so a screen has one yellow block to press. Prints as text for board column heads, the forecast badge, the next-pass time on the now-showing plate, MAY MISS statuses, layer caveats and links. Also the optical paint on the globe and the optical ink swatch: yellow means "needs daylight". Focus ring, caret, selection and accent colour are this yellow.
-- **Lit Signal Yellow** (#ffd75c): hover on yellow-filled controls and on links. Never a resting colour.
-- **Sign Ink** (#0d0e10): the only text colour allowed on a yellow fill; equal to the housing black so a yellow plate reads as a cut-out of the board (12.4:1).
-
-### Secondary
-- **Cancellation Orange** (#ff6a3d): withdrawn, too old, or failed. CANCELLED and WITHDRAWN statuses, the STALE badge, the withdrawn orbit-age gauge, the hatched stretch of the clock scrubber past the orbit-data limit with its "Orbit data too old" caption, and the 1px border or text of error messages (6.8:1 on the housing).
+- **Fill Blue** (#0071e3): the main action, a pressed toggle, a chosen view, a selected result, a switch that is on. Always carries white (#ffffff) text or a white knob. Hover is #0a7cf0.
+- **Link Blue** (#7cc0ff): links, the open-state text, the caret. A little lighter than a stock iOS blue so it passes 4.5:1 over white cloud under glass. Hover is #a4d3ff.
 
 ### Neutral
-- **Deep Space Black** (#05070a): the globe window behind the Earth and the inset of text inputs. The darkest surface; nothing sits darker.
-- **Board Housing Black** (#0d0e10): the page, top bar, board, plates, sheet, plate buttons. The housing every panel is cut from.
-- **Housing Recess** (#121417): the time strip, drawer list rows and the evidence rows in cards: a step down inside the housing.
-- **Graphite Tile** (#1c1f23) and **Graphite Tile, Upper Flap** (#23272c): the two halves of every split-flap tile and tile button, split hard at 50%. Tile alone also fills the switch track and gauges.
-- **Hinge Seam** (#060708): the 1px line across the middle of every flap tile and the border of tile buttons and switches.
-- **Housing Rule** (#2a2e33): 1px borders on plates, sheet, inputs, board dividers and layer rows. Structure, not decoration.
-- **Flap White** (#f3f0e7): the characters on the tiles, headings and body text (17:1). Radar paint and the radar ink swatch: white means "day and night".
-- **Worn Flap** (#b9b5aa): secondary text: remarks, notes, coordinates, idle tabs and nav links, the own-model badge (9.4:1).
-- **Faded Flap** (#8f8b82): tertiary text and muted board rows (NO PASS, RETIRED, TESTING), placeholders, the official and abstain badges (5.7:1).
-- **Standby Grey** (#7d8086): globe canvas only. The diamond glyph and label of a satellite that is not imaging (4.9:1 on the label plate). A retired satellite keeps its grey diamond but is labelled only when hovered or selected, and a satellite still being tested is labelled by name alone; its card says the rest. Unselected ground tracks are dashed at a third of their colour's strength, borders at 38 % white and sea names at 55 %, so the live satellites and events lead.
+- **Open Space** (#000000): the page and the globe's backdrop; also the dark outline drawn round marks and names on the canvas.
+- **Graphite Panel** (#1c1c1e): the opaque panel and the solid fallback for every glass.
+- **Smoked Glass** (rgba(22, 22, 24, 0.8)): small chrome over the globe: search, tabs, plates, zoom.
+- **Thick Smoked Glass** (rgba(28, 28, 30, 0.9)): the card and the drawers.
+- **Quiet Fill** (rgba(120, 120, 128, 0.24); 0.4 on hover or open): controls at rest and under the pointer.
+- **Row Lift** (rgba(255, 255, 255, 0.05)): a row inside a panel, see-through so it lightens what it sits on.
+- **Hairline** (rgba(255, 255, 255, 0.1)): separators.
+- **Paper White** (#f5f5f7): primary text. **Secondary** (rgba(255, 255, 255, 0.68)): supporting text. **Tertiary** (rgba(255, 255, 255, 0.5)): large text and marks only.
+
+### Status and data inks
+- **Go Green** (#30d158), **Caution Amber** (#ff9f0a), **Failure Red** (#ff453a): marks and fills. Text on a status fill is black (#000000). Red as text is **Soft Red** (#ff8a80), never on glass.
+- **Optical White** (#ffffff) for camera strips and satellites; **Radar Violet** (#bfb4ff) for radar strips. Event kinds (storm, volcano, fire, ice, quake) each have an ink in the canvas file, each paired with its own glyph shape; they are data, not chrome.
+
+The globe's canvas draws the same colours as solid hex twins (web/src/globe/ink.ts), because CSS cannot reach it; a test holds the two together.
 
 ### Named Rules
-**The Word With Every Colour Rule.** A status is never only tinted. Every colour on the board, the badges and the globe arrives with a word (SCHEDULED, MAY MISS, CANCELLED, STALE, No evidence yet) or a legend line, and badges add a shape. Test: switch to greyscale and every state must still be readable.
-
-**The One Cancellation Orange Rule.** Orange means withdrawn, too old, or failed, and nothing else. It is never decorative, never a hover, never a highlight.
-
-**The Yellow Directs Rule.** Yellow marks what points the way or what is selected. When yellow fills a shape, its text is Sign Ink; when yellow is text, it sits on the housing black.
-
-**The Data Ink Rule.** Colours that come from the data are not part of the interface palette. Event pins have their own inks (storm #6fd3ff, eruption #ff5a36, fire #ff9a2e, ice #d4f1ff, quake #f07ad8), each with its own glyph shape (ringed disc, cone, flame, square, open ring), and science layers use the producer's colour ramp (NASA GIBS colormaps, ESA WorldCover classes) drawn in their key with the producer's labels. These colours appear only on the globe, in a layer key and in an event glyph beside its word; never on a control, a border or a heading. The fire ink sits near Cancellation Orange, so a fire glyph is always a flame and always comes with the word.
+**The One Blue Rule.** Blue is the only chromatic accent in the chrome. Fill blue takes white text; link blue is text. Never swap them: white on #7cc0ff and #7cc0ff as a button fill both fail.
+**The Word Beside the Colour Rule.** Green, amber, red and every event ink are always paired with a word or a distinct shape. A status that is only a hue does not ship.
+**The 4.5 Rule.** Every text colour holds 4.5:1 over each material laid on white (enforced in styles/materials.test.ts). Tertiary label is 3:1 and only for large text and marks. Red marks and fills use --bad; red text uses --bad-text and never sits on glass.
+**The Tint Is Earned Rule.** The glass tints are darker than a stock 70 % on purpose. Do not lighten them for looks; the contrast test is the author of that number.
 
 ## Typography
 
-**Display / Board Font:** Martian Mono Variable at font-stretch 78% (wdth axis), with ui-monospace fallback
-**Body / Sign Font:** Atkinson Hyperlegible Next Variable, with system-ui fallback
-Both are self-hosted through fontsource (`@fontsource-variable/martian-mono/wdth.css`, `@fontsource-variable/atkinson-hyperlegible-next`). The root size is 15px, so 1rem is 15px throughout.
+**Display, body and data font:** Inter Variable (with Inter, system-ui, -apple-system, Segoe UI, sans-serif). Data inherits the same face; numbers use tabular figures where they must align.
 
-**Character:** A condensed, square-shouldered mono that prints like a Solari board, beside a sans designed for low-vision legibility that reads like airport signage. The mono is the machine; the sans is the human voice.
+**Character:** One quiet humanist grotesque at optical sizes, in sentence case. Weight and size carry hierarchy; there is no second family and no capital-letter labelling. Headings tighten slightly (-0.01 to -0.02em), body stays at 0.
 
 ### Hierarchy
-- **Display** (Martian Mono 600, 1.3rem, line-height 1, 78% width): the clock in the time strip.
-- **Headline** (Atkinson 800, 1.45rem ≈ 22px, 1.1; 1.25rem on phones): the card title (a satellite, an event, a place).
-- **Sign** (Atkinson 800, 1.12rem ≈ 17px, 1.15, +0.005em): the yellow primary sign. Its sub-line drops to 0.74rem 600 at 82% opacity. On phones the sign is 1rem.
-- **Title** (Atkinson 800, 0.95 to 1rem, 1.15): drawer group headings ("Places worth a look", "Storms") and card section headings ("Who photographs it next"). Sentence case.
-- **Plain** (Atkinson 400, 1.02rem, 1.45): the two plain sentences that open a card.
-- **Plate** (Atkinson 800, 0.86rem): plate labels ("Now showing", "Painted in the last 12 hours", "On top"). Plate buttons use it at 700. Globe tabs use it in sentence case at 700.
-- **Body** (Atkinson 400, 15px, 1.5): sentences.
-- **Body small** (Atkinson 400, 0.8 to 0.86rem): drawer notes, list-row explanations, legend rows, captions, privacy lines.
-- **Flap** (Martian Mono 600, 0.95rem, line-height 1, 78% width, uppercase by construction): every character on a pass-strip tile.
-- **Label** (Martian Mono 600, 0.82rem, +0.04em, uppercase): tile buttons on the housing (×60, NOW, FOLLOW). Inline data in mono (coordinates, the next-pass time, the live picture's satellite, timestamp and byte meter) runs 0.72 to 0.82rem at 500 to 600 without the caps.
-- **Badge** (Martian Mono 700, 0.68rem, +0.06em, uppercase): origin and status badges.
-- **Kicker** (Martian Mono 700, 0.7rem, +0.1em, uppercase, Signal Yellow): the line above a card title that says what kind of thing the card is (A POINT ON EARTH, WORTH A LOOK, YOUR LOCATION, an event's kind and its feed). The only label that stands above a heading.
-
-On the globe canvas, satellite and event labels are Martian Mono 600 at 12px (the canvas font shorthand carries no stretch, so they draw at the face's default width) and the place sign is Atkinson 700 at 15px in capitals.
+- **Page title** (700, clamp(2.2rem, 1.4rem + 2.6vw, 3.6rem), 1.15): Field Guide, Lab and Arena pages.
+- **Lede** (400, 19px): the one sentence under a page title.
+- **Card title** (700, 22px/27px, -0.02em): the opened thing's name; takes focus on open.
+- **Section title** (650, 15px/20px, -0.01em): drawer and page sub-heads (20px on pages).
+- **Body** (400, 15px/22px): default text. The plain sentence on a card is 16px/23px.
+- **Control** (590, 14px/18px): buttons, tabs. The main action is 600, 16px/20px.
+- **Caption** (400, 13px/18px): notes, subtitles, secondary lines; 12px for badges, table heads and legends.
+- **Brand name** (650, 17px/22px, -0.015em).
 
 ### Named Rules
-**The Board Prints, the Sign Speaks Rule.** Martian Mono is for what a board would print: times, countdowns, satellite and instrument names, statuses, coordinates, the clock, badges, kickers, and the controls mounted on the housing. Atkinson is for what a sign or a person says: the sign, headings, plate labels and every sentence. Prose is never set in mono.
-
-**The Standing Heading Rule.** Plate, drawer and card headings stand in sentence-case Atkinson 800. The one label allowed above a heading is a card's kicker, and it must name what kind of thing the card is; a kicker that only decorates is cut.
-
-**The Ten Pixel Floor Rule.** No text goes below 0.66rem (about 10px). Smaller labels are cut, not shrunk.
+**The Sentence Case Rule.** Every label, tab, button and heading is sentence case. No uppercase, no letter-spaced small caps.
+**The Subtitle Rule.** A card's kind ("Camera satellite") is a quiet line beneath the title in secondary white. Nothing sits above a heading as a kicker or eyebrow.
+**The Weight Does the Work Rule.** Hierarchy is size and weight in one face; do not add a second family for emphasis or for numbers.
 
 ## Layout
 
-The globe page is a fixed-height grid: a top bar, then the globe window. The globe fills the window down to the time strip (58px; 52px on phones), and everything else is mounted over it in fixed places, 16px in (10px on phones).
+The globe is the layout: a canvas edge to edge, with chrome pinned to its corners on a 16 px gutter (10 px on narrow screens). Top left holds the search pill and the four-tab bar with its drawer (380 px wide at most). Bottom left holds the now-showing plates and legend, bottom right the zoom. A card opens at the right (410 px at most) and a bottom strip holds the clock (58 px; 52 px narrow). The stylesheet loads in cascade order tokens, base, controls, shell, globe, card, pages, narrow.
 
-- **Top left, the HUD column** (`min(380px, 100% - 32px)` wide, 8px gaps): the search box (44px) with the four globe tabs joined beneath it as one block (Layers, Events, Satellites, Places; 40px, split by 1px rules), and under them the open tab's drawer, which scrolls inside itself and stops 150px above the strip.
-- **Right edge, the card** (`min(410px, 100% - 32px)` wide, from the top gutter down to the strip): one card at a time, a Back button through what was opened before, a tile close button. The card's head (kicker, title, a sub-line, mono coordinates) sits over a 1px rule; the body scrolls with 16px between sections.
-- **Bottom left, the plates:** the layer key (when an overlay is on), the now-showing plate and the paint legend, as sections of one panel split by 1px rules.
-- **Bottom right:** the zoom plates and the 3D tile (40px squares joined in one column).
-- **Bottom, the time strip:** play, speeds, Now, the day steps, a flexible scrubber and the clock pushed right.
-- **First run:** one yellow sign low in the middle of the window, pointing at a live event or saying "click any satellite".
-- **Rhythm:** a 2px seam separates sibling tiles, speed tiles and list rows; joined controls (the tabs, the zoom column, the plates) are split by a 1px rule; 8, 12, 16 and 24px carry structure. Spacing tokens are `--s2` to `--s5`; the 2px seam is a literal used throughout.
+Spacing steps are 8, 12, 16, 24 and 40 px; panel padding is 16 px (20 px inside the card). Content pages (Field Guide, Lab, Arena) scroll normally on a black page with the same type and panels. Breakpoints are 1100 px, 760 px and 520 px: at 760 px the card and drawers become bottom sheets (56 % height, with a drag handle) above the strip, and the tab and clock sizes tighten.
 
-**Responsive behaviour.** At 760px and below the drawer and the card become one bottom sheet that rises from the time strip, with a drag handle and three snaps (peek 30%, half 56%, full to 128px below the top); a card opens at half and replaces the drawer. The tabs stay in one row of four, the speeds, now-showing plate, zoom plates and credits hide, and the plates hide while the sheet is up or the first-run sign is showing (one thing at a time on a first visit). Every camera flight frames its target in the band between the tabs and the sheet, not in the middle of the canvas. At 520px the brand name hides behind its mark.
-
-**The Clear Middle Rule.** Drawers keep to the left, cards to the right, keys and plates to the bottom corners, so the middle of the Earth stays clear for what was clicked. On a phone, where the sheet takes the bottom half, the middle moves up with it.
-
-The Lab, Arena and About pages inherit these tokens inside a 1120px reading column. They were not redesigned and set no layout rules for this system.
+### Named Rules
+**The Chrome Recedes Rule.** Chrome sits in the corners at its content width; the middle of the globe stays clear. Add a control only if it earns a corner place.
+**The Keyboard Path Rule.** Every mark on the globe is also reachable from a drawer list; the drawers are the keyboard route, not an extra.
 
 ## Elevation & Depth
 
-The system is flat at rest, built from hard-stop fills and 1px rules. Depth comes from two places only: a lift under what is mounted over the globe, and the bevel of the tiles themselves. There is no glass: no backdrop blur and no translucent cards. The plates over the globe are housing black at 90% so imagery does not punch through, and they carry no shadow.
+Depth is layered glass over a live image, with a hybrid of rim and shadow. A panel is a translucent fill plus a blur (24 px, 170 % saturation), a 1 px inner rim (top highlight rgba(255, 255, 255, 0.09) and a full inset ring at 0.07) and a two-part shadow. Rows inside a panel are a 5 % white lift, not another shadow. Blur on the card and drawers was measured on an integrated Intel GPU at 1440 x 900: 360 of 360 frames with blur and with solid at 1x, 322 against 326 at 2x, median frame 16.7 ms unchanged, so thick panels keep the blur.
 
 ### Shadow Vocabulary
-- **Lift** (`box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.5)`, `--lift`): the search box, the globe tabs, the drawer, the card and the yellow sign. Nothing else.
-- **Tile bevel** (`box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 1px 0 rgba(0, 0, 0, 0.6)`): tile buttons. Flap cells use the same with a 1px blur on the lower edge (`0 1px 1px rgba(0, 0, 0, 0.7)`). This is the physical edge of a tile, not a drop shadow.
+- **Rim** (`inset 0 1px 0 rgba(255,255,255,0.09), inset 0 0 0 1px rgba(255,255,255,0.07)`): on every glass panel; this is the edge.
+- **Lift** (`0 10px 30px rgba(0,0,0,0.35), 0 2px 8px rgba(0,0,0,0.25)`): panels and the main action button.
+- **Focus** (a 2 px white outline, 2 px offset, with a 2 px rgba(0,0,0,0.75) halo): any focused control; reads over black and white.
 
 ### Named Rules
-**The Mounted, Not Floating Rule.** Anything over the globe is opaque board material with a 1px Housing Rule border and a 3px corner (10px at the top of the phone sheet). What the visitor works in (search, tabs, drawer, card, sign) carries the lift; plates sit flat on their border.
+**The Solid Fallback Rule.** Reduced transparency, more contrast, forced colours and a browser that cannot blur all replace glass with the opaque graphite panel and drop the blur. Every glass surface must work as solid.
+**The Two Thicknesses Rule.** Glass is 80 % for small chrome and 90 % for the card and drawers. No third tint.
+**The Rim Is the Edge Rule.** Edges are a lit inner rim, never a coloured or hard outline, and never a hard offset shadow.
 
 ## Shapes
 
-Three radii and a small set of marks. Containers and controls (plates, sheet, sign, tile buttons, inputs, tabs, nav links) take a 3px corner, the slight softening of an enamel plate. Split-flap cells, badges, the switch and the scrubber thumb take 2px. Ink swatches, gauges and the switch knob take 1px. Container and control borders are 1px and solid; the exceptions are the housing's 3px top lip, the 2px Sign Ink keyline on the scrubber thumb, and the dashed border of the "Type coordinates" disclosure.
+Soft and concentric. Panels are 22 px, controls inside them 14 px, rows inside panels 10 px (the panel radius less its padding), and anything that is a choice or a field of search is a pill (999 px). Small plates and the results list sit at 18 px. The close button on a card is a circle. The brand mark and tab icons are round-capped lines; the badge marker is the one square (7 px) because shape is how it says its status.
 
-The diamond is the recurring mark: the brand mark (a yellow tile with a board-black diamond), every satellite on the globe (an 18px diamond with a 3px board-black keyline, filled when it paints, hollow when it only tracks), and the own-model badge marker. Circles are reserved for marks, never for containers: the official badge dot, the live-clock dot, the place marker on the globe. The place sign is a 32px yellow plate with a 3px corner and a pointer dropped to the spot.
+Icons live on a 24-unit grid with a 1.75 stroke and round caps and joins, one stroke weight everywhere; only play is a filled glyph. The brand mark is a half-lit globe: a 1.5 stroke ring with its right half filled.
 
-**The Three Radii Rule.** 3px for containers and controls, 2px for tiles and badges, 1px for swatches and gauges. Nothing is rounder; nothing is pill-shaped.
-
-**The Hatch Rule.** Hatching marks a region that is not solid fact: the wide optical swath painted only for its last hours (yellow, 135°), the scrubber past the orbit-data limit (orange and housing black, 135°, 3px/7px), the live picture's search strip while it looks for a clear scene (vertical tile and housing stripes, 2px/6px), and the vegetation and burn severity views where a scene's own mask saw cloud, shadow or cirrus (light grey stripes, 135°, 2px every 8px, over a dimmed gap, continuous across tiles). Solid fill means known.
+### Named Rules
+**The Concentric Rule.** Inner radius equals outer radius minus padding. A new nested element takes the next step down (22, 14, 10), not a new number.
+**The One Stroke Rule.** Icons are 24-unit, 1.75 stroke, round caps and joins, outline only. No glyph icons, no icon fonts, no mixed weights.
 
 ## Components
 
+Quiet and tactile: soft grey fills that brighten, one blue for the thing to press, a small scale on the press itself.
+
 ### Buttons
-Three kinds, each with one job.
-- **Sign button** (the page's one primary action): Signal Yellow fill, Sign Ink text in the Sign role, 3px corner, `14px 18px 14px 14px` padding with a 22px wayfinding arrow leading, the lift shadow. A sub-line under the label says what happens to your data. Hover warms to Lit Signal Yellow; press drops it 1px. A small variant (padding `10px 14px 10px 10px`, no lift) asks for the live 10 m picture in the point card.
-- **Tile button** (controls on the housing: play, speeds, Now, the day steps, Back, close, zoom, 3D): a split-flap tile, upper half Graphite Tile Upper Flap and lower half Graphite Tile, 1px Hinge Seam border, tile bevel, Label type in capitals, `6px 10px` (6px square when icon-only). Hover turns the characters yellow; pressed (`aria-pressed`) fills yellow with Sign Ink text. Zoom tiles sit on housing black with a Housing Rule border.
-- **Plate button** (coordinate submit, "Try again" on a failed feed, card actions such as "See it from orbit"): housing black, 1px Housing Rule border, Atkinson 700 at 0.86rem, `5px 10px`. Hover turns border and text yellow.
-- **Link button:** Signal Yellow underlined text (3px offset), hover Lit Signal Yellow. Used for in-sentence actions ("Jump 25 days ahead to see it happen", "Stop sending places").
-- **List row** (drawer rows: a satellite, an event, a place worth a look): Housing Recess fill, a 1px transparent border, 2px corner, `7px 10px` (`8px 10px` for places), a bold name over a Body-small line (a satellite's kind and status, an event's latest report, a place's reason to look); satellites and events lead with their 12px glyph. Hover turns the border to Housing Rule; the open item's border is Signal Yellow.
-- **Disabled:** 45% opacity and a not-allowed cursor.
+- **Shape:** 14 px radius (pill for chips), minimum height 34 px.
+- **Secondary:** Quiet Fill, Paper White text, 14px/590, padding 7 x 12. Hover goes to the stronger fill; pressed (toggled on) becomes Fill Blue with white text.
+- **Primary (the main action):** Fill Blue, white text, 16px/600, Lift shadow, hover #0a7cf0. It may carry a second line in 13px saying what happens ("a press that says so" for the 10 m picture fetch).
+- **Chip:** pill on Quiet Fill, 13px/590, padding 6 x 12.
+- **Press:** transform scale(0.96) on a secondary, 0.97 on a primary, 100 ms on the ease-out curve; colour changes 160 ms. Disabled is 45 % opacity.
 
-### Badges
-- **Style:** Martian Mono 700 capitals at 0.68rem, `2px 6px`, 2px corner, a 1px border in the current colour, and a 7px marker before the word.
-- **Shape and word:** official, the usual case, is Faded Flap with a filled circle and no frame; own-model is Worn Flap with a diamond; forecast is Signal Yellow with a triangle; stale is Cancellation Orange with a square; abstain ("No evidence yet") is Faded Flap with a hollow circle. Each badge says its class in words; the shape is the second channel.
+### Search and tabs
+- **Search:** a 44 px glass pill with a leading icon. Results are a thick-glass list at 18 px radius whose selected row fills blue.
+- **Tabs:** four segments on one glass pill (4 px padding, 36 px segments); the open tab is a Quiet Fill (hi) segment, so state is a shape, not only a colour. Page navigation uses the same grammar: the current page is a filled pill.
 
-### Plates, drawers and cards
-- **Plates** (now showing, paint legend, layer key): sections of one panel in housing black at 90%, with a 1px Housing Rule border, a 3px corner and no shadow; each section is `8px 10px` and the sections are split by 1px rules. A sentence-case Plate-role label, then content. The now-showing plate and the key's head are buttons that open the Layers drawer: hover turns their words yellow. Legend rows pair an 18×9px ink swatch with a sentence ("Optical: only in daylight"). The layer key shows the producer's ramp or class swatches with their labels, the date shown ("12 NOV 2026 · latest published"), a failing-tiles line in orange when tiles did not load, and, under the cursor, the value with its date.
-- **Drawer:** opaque housing black, 1px Housing Rule border, 3px corner, the lift, `12px 16px 16px`. Group heads pair an event glyph or nothing with a Title-role heading, a count and a switch; a Body-small note under each says what the group is and how it was chosen. Long groups fold behind "List all N". A failed feed is a line with the reason in an alert and a plate button to try again.
-- **Card:** opaque housing black, 1px Housing Rule border, 3px corner, the lift. It slides in 14px from the right over 320ms on `--ease-out` (rises 24px on phones). The head carries the kicker, the Headline title, a sub-line ("111 km from Ramechhap, Nepal") and mono coordinates; the body opens with the two plain sentences, then the card's own facts, then "Deeper" disclosures ("How it works", "How sure") behind a 1px rule, then the pass strip and the privacy line.
-- **Live picture block:** no frame of its own, because the picture is on the globe. The card holds its timestamp in mono (satellite · date · time UTC), its age and local clear share in body text (with "Joined from the 2 neighbouring tiles of this pass" when it is), a Fly in tile button beside a "Wider view (60 km)" / "Back to 20 km" tile button, the view switch, one line on what the view shows, the value at the point ("At the point" in the Plate role, then the reading), the byte meter in mono (0.78rem, tabular figures) and the How sure drawer. While it searches, a 72px hatched strip.
-- **View switch** (True colour · Vegetation · Infrared): a radio group drawn as a row of tile buttons; the chosen one fills yellow with Sign Ink text like a pressed tile, a view the scene lacks bands for is drawn in Faint Flap and cannot be chosen. Arrow keys move along it, as in any radio group.
-- **Before and after (a fire's card):** the same block as the live picture, with a two-row list (Before, After: satellite · date · clear share in mono), the days between them against the first report, the view switch (True colour · Infrared · Burn severity), and in severity the burned area: "Burned, at any severity" in the Plate role with the total in Signal Yellow mono, then one row per class with its swatch and square kilometres, worst first.
-- **Split divider:** while the two pictures lie side by side, a full-height 3px Signal Yellow line edged in housing black, with a 28 × 44px yellow grip carrying two chevrons, at mid-height on a desktop and 28 % down on a phone (above the card's sheet). "Before · date" and "After · date" flaps in mono caps hug the grip on either side. It is a real slider: only a 44px strip round the line takes the pointer (a touch target), arrow keys move it a hundredth, Page keys a tenth, Home and End to the edges; focus draws a yellow-and-black inset ring round that strip, not round the globe, and the card's "Move it with the keys" sends focus there.
-- **Live picture plate:** a plate above the layer key while the picture is on screen: "Live picture" and the view, the satellite and date in Signal Yellow, the view's key (the NDVI ramp with the producer-style labels and a hatch swatch for "no evidence"; the infrared swatches marked "Typical colours, not exact ones"), and under the cursor the reading with its pixel size. The picture's colours are data inks (see the Data Ink Rule). While it is on screen the globe's ground atmosphere is not drawn, so the picture shows the data's own colours.
+### Card and drawers
+- **Style:** Thick glass, 22 px radius, rim and lift. Header: a circular close button, a 22 px title, a quiet kind line, then a hairline. Body: the plain two-sentence answer (16px), the status word, readouts, actions, then "How it works" and "How sure" as disclosures with a turning chevron.
+- **Drawers:** the same thick glass under the tab bar; they grow from where they were opened (scale 0.96 to 1, 300 ms).
+- **Rows:** a 5 % white lift at 10 px radius, 10 x 12 padding.
 
-### Inputs / Fields
-- **Text and number inputs:** Martian Mono at 78% width, Flap White on Deep Space Black, 1px Housing Rule border, 3px corner, `5px 8px`. Placeholder in Faded Flap; caret in Signal Yellow.
-- **Focus:** every focusable element shows a 2px Signal Yellow outline at 2px offset (inset on the globe canvas).
-- **Switch:** a 34×18px Graphite Tile track with a Hinge Seam border and a 12px square knob in Faded Flap; on, the track fills yellow and the knob turns Sign Ink and slides 16px.
-- **Clock scrubber:** a 6px track, Graphite Tile Upper Flap up to the orbit-data limit and orange hatching beyond it; a 12×20px yellow thumb with a 2px Sign Ink border.
-- **Errors:** a housing-black message with a 1px Cancellation Orange border, Flap White text that names the problem and the recovery.
+### Switches and fields
+- **Switch:** 38 x 22 pill track, round white knob; on is Fill Blue with the knob to the right (the fill blue, not link blue, for knob contrast).
+- **Field:** a Quiet Fill at 10 px radius, no border, tabular figures; placeholder in secondary white. Focus is the global white ring.
 
-### Navigation
-- **Top bar:** housing black with a 1px rule beneath. The brand mark and the wordmark (Atkinson 800, 1.08rem, capitals, +0.08em) with a Worn Flap tagline. Nav links are Atkinson 700 at 0.9rem in Worn Flap, `6px 12px`; hover goes Flap White; the current page is yellow text over a 2px yellow underline. On phones the tagline hides, then the wordmark.
-- **Globe tabs** (Layers, Events, Satellites, Places): one housing-black strip joined under the search box, with the lift; each tab is a pictogram and an Atkinson 700 word at 0.88rem in Worn Flap, split from the next by a 1px rule; hover goes Flap White; the open tab (`aria-expanded`) is yellow on Board Inset over a 2px yellow underline. When a live feed fails, the Events tab carries a 16px orange "!" disc, hidden from screen readers, and the failure is described to them instead.
-
-### Split-flap tiles (signature)
-The pass strip in satellite and point cards ("Who photographs it next") is printed in them, one row per satellite. Each value is uppercased and padded to a fixed cell count (time 5, in 6, status 9), and each character sits in its own cell: 1.02em × 1.5em, a 2px corner, upper half Graphite Tile Upper Flap and lower half Graphite Tile split hard at 50%, a 1px Hinge Seam across the middle, the tile bevel, 2px between cells. Screen readers get the plain value; the cells are hidden from them.
-- **Tones:** SCHEDULED prints Flap White. IMAGING NOW fills the status cells yellow with Sign Ink and flashes them every 1.2s in hard steps, like BOARDING. MAY MISS prints yellow. CANCELLED prints the status in orange and dims the rest of the row to Worn Flap. NO PASS, RETIRED and TESTING print Faded Flap.
-- **Remarks:** under each row, plain Atkinson, not tiles ("Orbit data 0.3 d old"): Worn Flap, orange for cancelled rows, yellow for may-miss rows.
-
-**The Riffle on Change Rule.** A tile moves only when its value changes. Changed cells riffle forward through the character sequence in 38ms steps, 3 to 6 steps each, staggered 14ms per cell and 45ms per row so the strip settles top to bottom; the whole riffle stays under half a second. A value that changes more often than every 1.5s just lands, and under reduced motion every value lands at once.
-
-### Globe marks (canvas)
-- **Satellites:** 18px diamonds with a 3px housing-black keyline. Yellow for optical (needs daylight), Flap White for radar (day and night), Standby Grey when not imaging; hollow when the instrument tracks without painting. Labels are Martian Mono 600 at 12px on housing black at 82%, `4px 6px` padding, placed so none overlap; retired or testing satellites carry the word after a middle dot.
-- **Ground tracks:** 1.5px dashed lines (14px dashes) in the satellite's ink at 60%, 45 minutes ahead.
-- **Paint:** the last 12 hours of imaging draped over the Earth. Optical yellow at 90%, radar Flap White at 80%, the wide optical swath hatched yellow at 50% over its last 3 hours only. Strips fade with age; the whole layer is strong from far away (62%) and a light wash close in (22%).
-- **Place sign:** the chosen place's name in Atkinson 700 15px capitals on a 32px Signal Yellow plate with a pointer, above a 9px yellow point with a 3px housing-black outline. It is pulled toward the camera so lines near the ground never cross it, by at most half the camera's distance so it never vanishes close up.
-- **Event pins:** the kind's glyph in its data ink (see the Data Ink Rule) with a housing-black keyline, 10 to 30px: quakes scale with magnitude. A pin appears only once the clock reaches the event's first report. Storm and iceberg tracks are 2px lines in the ink, drawn only up to the clock. Storm names are always labelled; other events are labelled when hovered or selected.
-
-### Icons
-Authored SVG pictograms in the grammar of airport wayfinding: one 24-unit grid, a single 2.4 stroke, square caps and miter joins, drawn in the current colour. Only play is filled. Set: arrow, back, locate, play, pause, close, camera, chevron, now, satellite, plus, minus, search, layers, pin, eye, follow, pulse.
+### Badges and status words
+A badge is a 7 px square mark plus a word in 12px/600, with no tinted capsule behind it (a tint would cost the word its 4.5:1). A status word on a card is a pill: green or red fill with black text, or a neutral fill with white text, and always says what the state is ("Imaging now").
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** print every pass-strip value (times, countdowns, statuses) and the clock as split-flap tiles: Martian Mono 600 at 78% width, Flap White on graphite halves with the 1px Hinge Seam, padded to the column's fixed cell count.
-- **Do** write every status as a word and pair every badge with a shape: circle official, diamond own-model, triangle forecast, square stale, hollow circle abstain.
-- **Do** give each surface one Signal Yellow sign for its primary action, with a wayfinding arrow, Sign Ink text, Atkinson 800 and the lift shadow.
-- **Do** mount everything over the globe on housing black (plates at 90%) with a 1px Housing Rule border and a 3px corner; answer hover by turning the border or characters yellow.
-- **Do** show selection by filling yellow with Sign Ink text: the open globe tab, the current nav link, pressed speed tiles and the 3D tile, a switch that is on. The open item in a drawer list gets a yellow border.
-- **Do** open every card with two plain sentences a stranger can read, and keep the numbers one tap deeper under "How it works" and "How sure".
-- **Do** frame what was clicked in the visible part of the globe: beside the card on a wide screen, above the sheet on a phone.
-- **Do** keep plate, drawer and card headings in sentence-case Atkinson 800; only a card's kicker may stand above its title.
-- **Do** reserve tracked yellow Martian Mono capitals for the card kicker.
-- **Do** hatch anything that is not solid fact, and fill solid only what is known.
-- **Do** move the tiles in steps: riffles on change, the 1.2s stepped flash for IMAGING NOW, the stepped live-clock blink. Ease (`cubic-bezier(0.16, 1, 0.3, 1)`) only the card's and drawer's slide-in, camera flights and 120 to 160ms colour changes on controls, and switch all of it off under reduced motion.
-- **Do** hide controls before shrinking characters on a phone.
-- **Do** draw icons from the 24-unit wayfinding set (2.4 stroke, square caps, miter joins), and wait for both faces to load before baking text into canvas labels or signs.
+- **Do** pair every colour that carries meaning with a word or a distinct shape.
+- **Do** use Fill Blue (#0071e3) for fills and white text on it, and Link Blue (#7cc0ff) for text.
+- **Do** build a new panel from Smoked Glass or Thick Smoked Glass plus the Rim and Lift, with a Graphite solid fallback.
+- **Do** take the next radius down for nested elements (22, 14, 10) and a pill for choices.
+- **Do** write labels, tabs and headings in sentence case, and put a kind or subtitle line beneath a title.
+- **Do** keep icons to the 24-unit, 1.75-stroke, round-capped set.
+- **Do** run the contrast test (styles/materials.test.ts) whenever a text colour or a material changes.
+- **Do** give feedback on the press itself, and keep reduced motion to short cross-fades.
 
 ### Don't:
-- **Don't** build floating dark-glass panels: no backdrop blur, no translucent cards, no glowing or neon borders.
-- **Don't** add a second accent hue to the interface. Yellow directs, orange cancels, everything else is housing neutral or Flap White; data inks stay on the globe, in keys and in glyphs.
-- **Don't** use Cancellation Orange for anything that is not withdrawn, too old or failed.
-- **Don't** tint a row, badge or mark without the word that says what the tint means.
-- **Don't** put a decorative label or eyebrow above a heading. A card's kicker is allowed because it says what kind of thing the card is; nothing else gets one.
-- **Don't** mark an active row or card with a coloured side stripe; the yellow switch and its word already say it is on.
-- **Don't** set sentences in Martian Mono, and don't set tile values (times, names, instruments, statuses) in Atkinson.
-- **Don't** use smooth decorative gradients. Fills are flat or hard-stop: tile halves and hatching.
-- **Don't** use zero-blur offset block shadows; the tile bevel's 1px edge is the only hard edge, and the lift belongs to what is mounted over the globe for the visitor to work in.
-- **Don't** round anything past 3px or make pills; circles are marks, not containers.
-- **Don't** crossfade or ease a changing tile value; it riffles or it lands.
-- **Don't** set text below 0.66rem.
+- **Don't** put a kicker, eyebrow, or small uppercase line above a heading.
+- **Don't** use colour alone for status, and don't put --bad-text on glass or use --label-3 for body text.
+- **Don't** add a second accent hue, a gradient, a glow, or a hard offset shadow to chrome.
+- **Don't** tint a badge behind its word, or lighten the glass tints below their tested values.
+- **Don't** introduce a monospace or display face; the console mode, when built, may change readouts, but today it only repeats the calm values.
+- **Don't** use glyph or emoji icons, or mix stroke weights.
+- **Don't** treat the interim solid header bar and bottom strip as the system; they are scheduled to become glass over a full-bleed canvas.

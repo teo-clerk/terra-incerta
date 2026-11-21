@@ -7,7 +7,7 @@ import { keyLayerOf } from "../layers/choice";
 import { legendViews, paletteOf, type LegendView, type PaletteEntry } from "../layers/legend";
 import { useValueAt } from "../layers/useValueAt";
 import { isLegends, useJson } from "../lib/data";
-import { boardDate } from "../lib/format";
+import { formatDate } from "../lib/format";
 import { tileKmAt } from "../lib/tileSize";
 import type { Layer } from "../lib/types";
 import type { OverlayHere } from "../place/PointCard";
@@ -47,7 +47,7 @@ export function useLayerKey(layers: Layer[] | null, imagery: ImageryState, heigh
   const atPoint = useValueAt(layer, day, palette, point);
   if (!layer) return null;
   const here = atPoint && day && point
-    ? { title: layer.title, day: boardDate(new Date(`${day}T00:00:00Z`)), text: atPoint.text, tileKm: tileKmAt(point.lat, layer.tiles.max_zoom), producer: tileHost(layer) }
+    ? { title: layer.title, day: formatDate(new Date(`${day}T00:00:00Z`)), text: atPoint.text, tileKm: tileKmAt(point.lat, layer.tiles.max_zoom), producer: tileHost(layer) }
     : null;
   return {
     layer, views, keyLoading: legends.status === "loading", palette, day, dayText: whenText(layer, shown, loading),

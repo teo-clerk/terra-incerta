@@ -30,35 +30,35 @@ describe("what an event is called", () => {
 describe("an event's card in plain words", () => {
   it("gives a storm's winds in knots and km/h, and how far its track runs", () => {
     const [first, second] = plainWords(storm);
-    expect(first).toBe("Typhoon Cempaka was last reported on 11 NOV 2026, 12:00 UTC, with sustained winds of 65 knots (120 km/h).");
-    expect(second).toMatch(/^Its track holds 2 reports since 7 NOV 2026, about \d{3} km: drag the clock to watch it move\.$/);
+    expect(first).toBe("Typhoon Cempaka was last reported on 11 Nov 2026, 12:00 UTC, with sustained winds of 65 knots (120 km/h).");
+    expect(second).toMatch(/^Its track holds 2 reports since 7 Nov 2026, about \d{3} km: drag the clock to watch it move\.$/);
   });
   it("keeps the hour of a storm fix made at midnight UTC: only eruption starts and ice charts are plain dates", () => {
     const midnight = { ...storm, reports: [report("2026-11-08T00:00:00Z", 10, 140, 40, "kts")] };
-    expect(plainWords(midnight)[0]).toBe("Typhoon Cempaka was last reported on 8 NOV 2026, 00:00 UTC, with sustained winds of 40 knots (74 km/h).");
+    expect(plainWords(midnight)[0]).toBe("Typhoon Cempaka was last reported on 8 Nov 2026, 00:00 UTC, with sustained winds of 40 knots (74 km/h).");
   });
   it("treats a fire area of 0 as no area given", () => {
     const zero = { ...fire, reports: [report("2026-11-12T00:22:00Z", 31.1, -89.1, 0, "acres")] };
-    expect(plainWords(zero)[0]).toBe("A wildfire reported on 12 NOV 2026, 00:22 UTC.");
+    expect(plainWords(zero)[0]).toBe("A wildfire reported on 12 Nov 2026, 00:22 UTC.");
   });
   it("gives a fire's area and how many 375 m pixels of the fire layer it spans", () => {
     expect(plainWords(fire)).toEqual([
-      "A wildfire reported on 12 NOV 2026, 00:22 UTC, covering 519 acres (210 ha).",
+      "A wildfire reported on 12 Nov 2026, 00:22 UTC, covering 519 acres (210 ha).",
       "If it is burning when NOAA-20 passes, the Active fires layer marks the pixels still alight; the whole area is about 15 pixels' worth of ground, each at least 375 m across.",
     ]);
     expect(plainWords(burn)[0]).toMatch(/^A planned burn, set on purpose to clear dead undergrowth, reported/);
   });
   it("says how far an iceberg has drifted, and what its letter means", () => {
     const words = plainWords(berg);
-    expect(words[0]).toBe("Iceberg B22A was last reported on 6 NOV 2026.");
-    expect(words[1]).toMatch(/^It has drifted about 111 km in 2 reports since 30 OCT 2026\. Antarctic icebergs are named for the quarter of the continent they broke from/);
+    expect(words[0]).toBe("Iceberg B22A was last reported on 6 Nov 2026.");
+    expect(words[1]).toMatch(/^It has drifted about 111 km in 2 reports since 30 Oct 2026\. Antarctic icebergs are named for the quarter of the continent they broke from/);
   });
   it("names the list an eruption comes from and how long it has gone on", () => {
-    expect(plainWords(volcano)[0]).toBe("The Smithsonian Global Volcanism Program lists Stromboli Volcano (Italy) as erupting since 7 AUG 2022.");
+    expect(plainWords(volcano)[0]).toBe("The Smithsonian Global Volcanism Program lists Stromboli Volcano (Italy) as erupting since 7 Aug 2022.");
   });
   it("gives a quake's magnitude and depth, explains the tsunami flag, and says why a photo shows nothing", () => {
     const [first, second] = plainWords(quake);
-    expect(first).toBe("A magnitude 6.4 earthquake 35 km deep, 80 km S of Somewhere, on 12 NOV 2026, 22:10 UTC. USGS flags it as a large quake in an ocean region, which is not a tsunami warning.");
+    expect(first).toBe("A magnitude 6.4 earthquake 35 km deep, 80 km S of Somewhere, on 12 Nov 2026, 22:10 UTC. USGS flags it as a large quake in an ocean region, which is not a tsunami warning.");
     expect(second).toMatch(/Sentinel-1/);
   });
 });
@@ -85,8 +85,8 @@ describe("seeing an event from orbit", () => {
     expect(orbitPlan(storm, new Set(["viirs_true_colour"]), NOW).layers).toEqual(["viirs_true_colour"]);
   });
   it("says what it will do before it is pressed", () => {
-    expect(seeSentence(storm, orbitPlan(storm, all, NOW))).toBe("Flies there, switches on true colour and rain, and sets the clock to 11 NOV 2026, 04:26 UTC, early afternoon there, when the daily pictures are taken (paused).");
-    expect(seeSentence(volcano, orbitPlan(volcano, all, NOW))).toMatch(/12 NOV 2026, 12:29 UTC/);
+    expect(seeSentence(storm, orbitPlan(storm, all, NOW))).toBe("Flies there, switches on true colour and rain, and sets the clock to 11 Nov 2026, 04:26 UTC, early afternoon there, when the daily pictures are taken (paused).");
+    expect(seeSentence(volcano, orbitPlan(volcano, all, NOW))).toMatch(/12 Nov 2026, 12:29 UTC/);
     expect(seeSentence(quake, orbitPlan(quake, all, NOW))).toBe("Flies there and sets the clock to the moment it struck.");
   });
   it("switches no picture on for a quake: there is nothing to see in one", () => {

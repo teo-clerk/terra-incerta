@@ -1,7 +1,7 @@
 // Each event in two plain sentences, from the feed's own numbers and nothing more; and what "See it from orbit"
 // switches on to show it. A stranger reads what is happening; the numbers are there for whoever wants them.
 
-import { ageText, boardDate, boardTime, daysBetween } from "../lib/format";
+import { ageText, formatDate, formatTime, daysBetween } from "../lib/format";
 import { driftKm, latestReport } from "./track";
 import type { EarthEvent } from "./types";
 
@@ -21,7 +21,7 @@ const number = (n: number): string => Math.round(n).toLocaleString("en-GB");
 function when(e: EarthEvent, at: number): string {
   const d = new Date(at);
   const dateOnly = (e.kind === "volcano" || e.kind === "ice") && at % DAY_MS === 0;
-  return dateOnly ? `on ${boardDate(d)}` : `on ${boardDate(d)}, ${boardTime(d)} UTC`;
+  return dateOnly ? `on ${formatDate(d)}` : `on ${formatDate(d)}, ${formatTime(d)} UTC`;
 }
 
 export const agoText = (at: number, now: number): string => `${ageText(daysBetween(new Date(at), new Date(now)))} ago`;
@@ -54,7 +54,7 @@ function stormWords(e: EarthEvent): string[] {
   const winds = last.magnitude?.unit === "kts"
     ? `, with sustained winds of ${number(last.magnitude.value)} knots (${number(last.magnitude.value * KNOT_KMH)} km/h)` : "";
   const track = e.reports.length > 1
-    ? `Its track holds ${e.reports.length} reports since ${boardDate(new Date(e.reports[0].at))}, about ${number(driftKm(e.reports))} km: drag the clock to watch it move.`
+    ? `Its track holds ${e.reports.length} reports since ${formatDate(new Date(e.reports[0].at))}, about ${number(driftKm(e.reports))} km: drag the clock to watch it move.`
     : "One report so far, so no track yet.";
   return [`${e.title} was last reported ${when(e, last.at)}${winds}.`, track];
 }
@@ -73,7 +73,7 @@ function fireWords(e: EarthEvent): string[] {
 
 function iceWords(e: EarthEvent): string[] {
   const drift = e.reports.length > 1
-    ? `It has drifted about ${number(driftKm(e.reports))} km in ${e.reports.length} reports since ${boardDate(new Date(e.reports[0].at))}.`
+    ? `It has drifted about ${number(driftKm(e.reports))} km in ${e.reports.length} reports since ${formatDate(new Date(e.reports[0].at))}.`
     : "One report so far, so no drift yet.";
   const named = /^Iceberg [A-D]\d/.test(e.title)
     ? " Antarctic icebergs are named for the quarter of the continent they broke from (A to D), then numbered." : "";
@@ -86,7 +86,7 @@ function volcanoWords(e: EarthEvent): string[] {
   const lister = e.sources.some((s) => s.name.startsWith("Smithsonian")) || e.sources.length === 0
     ? "The Smithsonian Global Volcanism Program lists" : `${e.sources[0].name} lists`;
   return [
-    `${lister} ${place} as erupting since ${boardDate(new Date(e.reports[0].at))}.`,
+    `${lister} ${place} as erupting since ${formatDate(new Date(e.reports[0].at))}.`,
     "An eruption can be lava, ash or gas: hot lava shows on the Active fires layer, an ash plume in true colour when the sky is clear.",
   ];
 }
@@ -140,7 +140,7 @@ export function seeSentence(e: EarthEvent, plan: OrbitPlan): string {
   const words = plan.layers.map((id) => LAYER_WORDS[id] ?? id);
   const layers = words.length ? `switches on ${words.join(" and ")}, ` : "";
   const at = new Date(plan.at);
-  return `Flies there, ${layers}and sets the clock to ${boardDate(at)}, ${boardTime(at)} UTC, early afternoon there, when the daily pictures are taken (paused).`;
+  return `Flies there, ${layers}and sets the clock to ${formatDate(at)}, ${formatTime(at)} UTC, early afternoon there, when the daily pictures are taken (paused).`;
 }
 
 export function orbitPlan(e: EarthEvent, available: ReadonlySet<string>, now: number): OrbitPlan {

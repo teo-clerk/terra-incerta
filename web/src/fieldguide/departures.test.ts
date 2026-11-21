@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { ElementsFile } from "../lib/types";
 import { track, type Tracked } from "../satellites/orbit";
-import { departures, instrumentLabel, instrumentText, issuedFrom, STATUS_TEXT, type Status } from "./departures";
+import { departures, instrumentText, issuedFrom, STATUS_TEXT, type Status } from "./departures";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const elements: ElementsFile = JSON.parse(readFileSync(join(here, "..", "..", "public", "data", "elements.json"), "utf8"));
@@ -18,8 +18,8 @@ describe("the departures board for one place", () => {
     const timed = rows.filter((r) => r.at);
     expect(timed.length).toBeGreaterThan(3);
     for (let i = 1; i < timed.length; i++) expect(timed[i].at!.getTime()).toBeGreaterThanOrEqual(timed[i - 1].at!.getTime());
-    expect(rows.find((r) => r.satellite === "SENTINEL-1A")?.status).toBe("RETIRED");
-    expect(rows.some((r) => r.satellite.startsWith("SENTINEL-6"))).toBe(false);
+    expect(rows.find((r) => r.name === "Sentinel-1A")?.status).toBe("RETIRED");
+    expect(rows.some((r) => r.name.startsWith("Sentinel-6"))).toBe(false);
     expect(rows.every((r) => r.status !== "CANCELLED")).toBe(true);
   });
   it("twenty-five days later every flying satellite is cancelled, with the reason (R3)", () => {
@@ -32,12 +32,12 @@ describe("the departures board for one place", () => {
   });
   it("names the instrument and what it sees", () => {
     const byName = (n: string) => elements.satellites.find((s) => s.name === n)!;
-    expect(instrumentLabel(byName("Sentinel-2C"))).toBe("MSI OPTICAL");
-    expect(instrumentLabel(byName("Sentinel-1C"))).toBe("C-SAR RADAR");
-    expect(instrumentLabel(byName("Sentinel-5P"))).toBe("TROPOMI ATMOS.");
+    expect(instrumentText(byName("Sentinel-2C"))).toBe("MSI, optical");
+    expect(instrumentText(byName("Sentinel-1C"))).toBe("C-SAR, radar");
+    expect(instrumentText(byName("Sentinel-5P"))).toBe("TROPOMI, atmosphere");
     // From the fleet file, not guessed from swath width: VIIRS's 3,040 km strip is a camera, not a sounder.
-    expect(instrumentLabel(byName("NOAA-20"))).toBe("VIIRS OPTICAL");
-    expect(instrumentLabel(byName("Sentinel-6A Michael Freilich"))).toBe("POSEIDON-4 ALTIM.");
+    expect(instrumentText(byName("NOAA-20"))).toBe("VIIRS, optical");
+    expect(instrumentText(byName("Sentinel-6A Michael Freilich"))).toBe("Poseidon-4, altimeter");
   });
 });
 
@@ -81,7 +81,6 @@ describe("a pass row as shown", () => {
 
   it("names the instrument and what it measures in sentence case, keeping the instrument's own capitals", () => {
     const record = (name: string) => elements.satellites.find((s) => s.name.startsWith(name))!;
-    expect(instrumentLabel(record("Sentinel-2C"))).toBe("MSI OPTICAL");
     expect(instrumentText(record("Sentinel-2C"))).toBe("MSI, optical");
     expect(instrumentText(record("Sentinel-1C"))).toMatch(/^C-SAR, radar$/);
   });

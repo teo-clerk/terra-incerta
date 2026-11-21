@@ -1,4 +1,4 @@
-// Pictograms in the grammar of airport wayfinding: one 24-unit grid, square caps, a single heavy stroke.
+// The page's icons: one 24-unit grid, one light stroke (1.75), round caps and joins.
 
 type Name = "arrow" | "locate" | "play" | "pause" | "close" | "camera" | "chevron" | "now" | "satellite" | "plus" | "minus"
   | "back" | "search" | "layers" | "pin" | "eye" | "follow" | "pulse";
@@ -30,8 +30,8 @@ export function Icon({ name, size = 20, className }: { name: Name; size?: number
   const filled = FILLED.has(name);
   return (
     <svg className={className} width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" focusable="false"
-      fill={filled ? "currentColor" : "none"} stroke="currentColor" strokeWidth={filled ? 0 : 2.4}
-      strokeLinecap="square" strokeLinejoin="miter">
+      fill={filled ? "currentColor" : "none"} stroke="currentColor" strokeWidth={filled ? 0 : 1.75}
+      strokeLinecap="round" strokeLinejoin="round">
       <path d={PATHS[name]} />
     </svg>
   );

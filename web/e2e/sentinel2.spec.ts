@@ -22,7 +22,7 @@ type Described = { centre: { lat: number; lon: number }; epsg: number; x0: numbe
   seam: Record<"east" | "west", { epsg: number; x0: number; y0: number; rgb: Rgb; edge_m: number; visual: number; scl: number }> };
 const SCENE = JSON.parse(readFileSync("e2e/fixtures/s2/scene.json", "utf8")) as Described;
 const DAY_MS = 86_400_000;
-const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 /** A pass at 10:09 UTC some days ago, as Sentinel-2 passes over Rome. */
 function passDaysAgo(days: number): Date {
@@ -36,7 +36,7 @@ type Kind = "clear" | "cloudy" | "after" | "seam-east" | "seam-west";
 /** The seam's western tile is T32TQM, in the zone west of Rome's; every other scene is T33TTG. */
 const tileOf = (kind: Kind) => (kind === "seam-west" ? "32TQM" : "33TTG");
 const idOf = (d: Date, kind: Kind = "clear") => `S2C_T${tileOf(kind)}_${ymd(d)}T100136_L2A`;
-const boardDate = (d: Date) => `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+const formatDate = (d: Date) => `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
 
 /** The bands each kind of scene has: the clear one all four, the scene after the fire three, the cloudy one none. */
 const bandsOf = (kind: Kind) => Object.entries(SCENE.bands).flatMap(([role, b]) => {
@@ -135,7 +135,7 @@ test("a place's newest clear Sentinel-2 picture streams onto the globe, north up
 
   await point.getByRole("button", { name: "See it at 10 m" }).click();
   // The newest scene is cloudy over Rome by its own mask, so the one before it is chosen.
-  await expect(point.getByText(`Sentinel-2C · ${boardDate(CLEAR)} · 10:09 UTC`)).toBeVisible();
+  await expect(point.getByText(`Sentinel-2C · ${formatDate(CLEAR)} · 10:09 UTC`)).toBeVisible();
   await expect(point.getByText(/[5-7]\.\d days ago · 9[5-7] % of this view clear in the scene's own cloud mask/)).toBeVisible();
   await expect(point.getByText(/each place you open now sends a box about 20 km across/)).toBeVisible();
   expect(served.searches[0]).toMatchObject({ collections: ["sentinel-2-c1-l2a"], bbox: [12.35, 41.8, 12.65, 42] });
@@ -169,7 +169,7 @@ test("two tiles of one pass in two UTM zones are joined at their seam with no ga
   const point = card(page, /^Rome/);
   await point.getByRole("button", { name: "See it at 10 m" }).click();
   // The newest day's pass, though each of its tiles covers only part of the place, not the older whole scene.
-  await expect(point.getByText(`Sentinel-2C · ${boardDate(SEAM_DAY)} · 10:09 UTC`)).toBeVisible();
+  await expect(point.getByText(`Sentinel-2C · ${formatDate(SEAM_DAY)} · 10:09 UTC`)).toBeVisible();
   await expect(point.getByText(/Joined from the 2 neighbouring tiles of this pass that cover it\./)).toBeVisible();
   await expect.poll(() => page.evaluate(() => window.__eoatlas!.cameraHeightKm())).toBeLessThan(60);
 
@@ -226,8 +226,8 @@ function blendOf(got: Rgb, a: readonly number[], b: readonly number[], tol = 32)
   return got.every((v, i) => Math.abs(v - (a[i] + t * d[i])) <= tol);
 }
 
-/** Drawn colours are the data's own (the ground atmosphere is off over the picture), under the translucent yellow of
- * the satellites' painted swaths, which shifts a channel by up to about 10 % of the way to yellow. */
+/** Drawn colours are the data's own (the ground atmosphere is off over the picture), under the translucent white and
+ * violet of the satellites' painted swaths, which shift a channel by up to about 10 % of the way to the paint. */
 const close = (got: Rgb | null, want: readonly number[], tol = 32) => !!got && got.every((v, i) => Math.abs(v - want[i]) <= tol);
 const reflectanceOf = (q: Quadrant, role: Role) => SCENE.reflectance[q][role];
 const ndviOf = (q: Quadrant) => (reflectanceOf(q, "nir") - reflectanceOf(q, "red")) / (reflectanceOf(q, "nir") + reflectanceOf(q, "red"));
@@ -238,7 +238,7 @@ test("the vegetation and infrared views colour the ground by its bands, hatch th
   await searchFor(page, "Rome");
   const point = card(page, /^Rome/);
   await point.getByRole("button", { name: "See it at 10 m" }).click();
-  await expect(point.getByText(`Sentinel-2C · ${boardDate(CLEAR)} · 10:09 UTC`)).toBeVisible();
+  await expect(point.getByText(`Sentinel-2C · ${formatDate(CLEAR)} · 10:09 UTC`)).toBeVisible();
   await expect.poll(() => colourAt(page, 0.03, -0.04), { timeout: 45_000 }).toBe("red");
 
   // Vegetation: each quadrant takes the key's colour for its NDVI.
@@ -255,8 +255,9 @@ test("the vegetation and infrared views colour the ground by its bands, hatch th
   const rowAt = (east: number, north: number) => page.evaluate(([lon, lat]) => window.__eoatlas!.pixelRow(lon, lat, 16),
     [SCENE.centre.lon + east * kmEast, SCENE.centre.lat + north * kmNorth]);
   const stripes = (row: Rgb[] | null) => (row ?? []).filter(([r, g, b]) => Math.min(r, g, b) > 150).length;
+  // Polled: the hatch is drawn at the finest level, which can arrive after the quadrant colours above.
+  await expect.poll(async () => stripes(await rowAt(7, 7)), { timeout: 30_000, message: "the cloud is hatched" }).toBeGreaterThan(0);
   const hatched = await rowAt(7, 7);
-  expect(stripes(hatched), JSON.stringify(hatched)).toBeGreaterThan(0);
   expect(stripes(hatched), JSON.stringify(hatched)).toBeLessThan(12);
   expect(stripes(await rowAt(3, 3))).toBe(0);
 
@@ -296,7 +297,7 @@ test("the picture abstains, naming the service, when the catalogue fails or the 
   // Asked again once the archive is back, the picture is found, and focus stays in the card.
   served.mode = { stac: "ok", s3: "ranges" };
   await point.getByRole("button", { name: "Try again" }).click();
-  await expect(point.getByText(/Sentinel-2C · \d+ [A-Z]{3} \d{4} · 10:09 UTC/)).toBeVisible();
+  await expect(point.getByText(/Sentinel-2C · \d+ [A-Z][a-z]{2} \d{4} · 10:09 UTC/)).toBeVisible();
   await expect(point.getByRole("status").filter({ hasText: "Found a Sentinel-2C picture" })).toBeAttached();
 });
 
@@ -321,8 +322,8 @@ test("a fire's pictures before and after lie side by side under a divider the ke
   expect(served.requests, "nothing is asked before the visitor asks").toEqual([]);
 
   await fire.getByRole("button", { name: "See before and after at 10 m" }).click();
-  await expect(fire.getByText(new RegExp(`^Sentinel-2C · ${boardDate(BEFORE)} · 9\\d % clear$`))).toBeVisible();
-  await expect(fire.getByText(`Sentinel-2C · ${boardDate(AFTER)} · 100 % clear`)).toBeVisible();
+  await expect(fire.getByText(new RegExp(`^Sentinel-2C · ${formatDate(BEFORE)} · 9\\d % clear$`))).toBeVisible();
+  await expect(fire.getByText(`Sentinel-2C · ${formatDate(AFTER)} · 100 % clear`)).toBeVisible();
   await expect(fire.getByText(/^8 days apart: 5 days before the first report and 3 days after it\./)).toBeVisible();
   // Two searches, after and before, each sending the same box and nothing more.
   expect(served.searches.map((b) => (b as { bbox: number[] }).bbox)).toEqual([[12.35, 41.8, 12.65, 42], [12.35, 41.8, 12.65, 42]]);
@@ -336,7 +337,7 @@ test("a fire's pictures before and after lie side by side under a divider the ke
   const divider = page.getByRole("slider", { name: "Before and after divider" });
   await fire.getByRole("button", { name: "Move it with the keys" }).click();
   await expect(divider).toBeFocused();
-  await expect(divider).toHaveAttribute("aria-valuetext", `50 %: before ${boardDate(BEFORE)} to the left, after ${boardDate(AFTER)} to the right`);
+  await expect(divider).toHaveAttribute("aria-valuetext", `50 %: before ${formatDate(BEFORE)} to the left, after ${formatDate(AFTER)} to the right`);
   await page.keyboard.press("Home");
   await expect.poll(() => rgbAtBurn(page).then((c) => close(c, infraredOf(SCENE.after.burnt))), { timeout: 30_000 }).toBe(true);
   await page.keyboard.press("End");
@@ -348,8 +349,10 @@ test("a fire's pictures before and after lie side by side under a divider the ke
   const high = SEVERITY.find((c) => c.label === "High")!;
   await expect.poll(() => rgbAtBurn(page).then((c) => close(c, high.rgb)), { timeout: 30_000 }).toBe(true);
   const kmEast = 1 / (111.32 * Math.cos((SCENE.centre.lat * Math.PI) / 180)), kmNorth = 1 / 111.32;
-  const row = await page.evaluate(([lon, lat]) => window.__eoatlas!.pixelRow(lon, lat, 16), [SCENE.centre.lon + 7 * kmEast, SCENE.centre.lat + 7 * kmNorth]);
-  expect((row ?? []).filter(([r, g, b]) => Math.min(r, g, b) > 150).length, JSON.stringify(row)).toBeGreaterThan(0);
+  const cloudRow = () => page.evaluate(([lon, lat]) => window.__eoatlas!.pixelRow(lon, lat, 16), [SCENE.centre.lon + 7 * kmEast, SCENE.centre.lat + 7 * kmNorth]);
+  // Polled for the same reason as the vegetation view's hatch: the finest tiles can land after the square's colour.
+  await expect.poll(async () => ((await cloudRow()) ?? []).filter(([r, g, b]) => Math.min(r, g, b) > 150).length,
+    { timeout: 30_000, message: "the cloud before is hatched" }).toBeGreaterThan(0);
 
   // The burned area, counted over the whole box: the planted 16 km², all of it high.
   await expect(fire.getByText(/^Burned, at any severity 1[5-7] km² of the 55\d km² box$/)).toBeVisible({ timeout: 30_000 });

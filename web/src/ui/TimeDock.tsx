@@ -1,8 +1,7 @@
-// The board's clock row: play, speed, a scrubber that shows where the orbit data runs out, and the clock itself.
+// The clock row: play, speed, a scrubber that shows where the orbit data runs out, and the clock itself.
 
-import { boardCountdown, boardDate, boardTime } from "../lib/format";
+import { formatCountdown, formatDate, formatTime } from "../lib/format";
 import { Icon } from "./Icon";
-import { FlapText } from "./FlapText";
 
 export const SPEEDS = [1, 60, 600, 3600] as const;
 const LIVE_WITHIN_MS = 120_000;
@@ -22,10 +21,11 @@ type Props = {
   onStepDay: (days: 1 | -1) => void;
 };
 
-function relation(at: Date, now: Date): string {
+/** "Live", "2 h 14 min from now" or "3 d 2 h ago": where the clock stands against the real time. */
+function relation(at: Date, now: Date): { live: boolean; text: string } {
   const d = at.getTime() - now.getTime();
-  if (Math.abs(d) < LIVE_WITHIN_MS) return "LIVE";
-  return d > 0 ? `+${boardCountdown(now, at)}` : `-${boardCountdown(at, now)}`;
+  if (Math.abs(d) < LIVE_WITHIN_MS) return { live: true, text: "Live" };
+  return { live: false, text: d > 0 ? `${formatCountdown(now, at)} from now` : `${formatCountdown(at, now)} ago` };
 }
 
 type ScrubProps = { window: { start: Date; stop: Date }; at: Date; withdrawAt: Date | null; withdrawBefore: Date | null; onScrub: (d: Date) => void };
@@ -71,12 +71,12 @@ export function TimeDock({ at, window: w, withdrawAt, withdrawBefore, speed, pla
       </div>
       {w && <Scrubber window={w} at={at} withdrawAt={withdrawAt} withdrawBefore={withdrawBefore} onScrub={onScrub} />}
       {/* Says the clock's day when it changes (a day step, a drag, or the clock running past midnight). */}
-      <span className="visually-hidden" aria-live="polite">{`Clock date ${boardDate(at)}`}</span>
+      <span className="visually-hidden" aria-live="polite">{`Clock date ${formatDate(at)}`}</span>
       <div className="clock" aria-live="off">
-        <FlapText text={boardTime(at)} cells={5} className="clock-time" label={`${boardTime(at)} UTC`} />
+        <span className="clock-time">{formatTime(at)}</span>
         <span className="clock-side">
-          <span className="clock-date">{boardDate(at)}<span className="clock-utc"> · UTC</span></span>
-          <span className={rel === "LIVE" ? "clock-rel live" : "clock-rel"}>{rel === "LIVE" ? "Live" : `${rel} from now`}</span>
+          <span className="clock-date">{formatDate(at)}<span className="clock-utc"> · UTC</span></span>
+          <span className={rel.live ? "clock-rel live" : "clock-rel"}>{rel.text}</span>
         </span>
       </div>
     </div>

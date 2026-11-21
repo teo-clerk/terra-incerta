@@ -3,7 +3,7 @@
 // cloud mask, how many bytes it has cost, and what it cannot show.
 
 import { useRef } from "react";
-import { ageText, boardDate, boardTime, daysBetween } from "../lib/format";
+import { ageText, formatDate, formatTime, daysBetween } from "../lib/format";
 import { Deeper } from "../ui/Card";
 import { Icon } from "../ui/Icon";
 import { finestM, MODE_ORDER, type Mode } from "./bands";
@@ -74,7 +74,7 @@ function announcement(view: SceneView): string {
   if (state.kind !== "ready") return "";
   const { scene, clear } = state.found;
   const where = hidden ? "It is hidden while the clock is before it." : `It is on the globe, in ${MODE_WORDS[view.mode].label.toLowerCase()}.`;
-  return `Found a ${scene.satellite} picture of ${boardDate(scene.taken)}${wide ? `, ${here}` : ""}, ${percentText(clear)} clear. ${where}`;
+  return `Found a ${scene.satellite} picture of ${formatDate(scene.taken)}${wide ? `, ${here}` : ""}, ${percentText(clear)} clear. ${where}`;
 }
 
 type BodyProps = { view: SceneView; point: { lat: number; lon: number }; boxText: string; ask: () => void; onFly: () => void; moment: () => void;
@@ -123,7 +123,7 @@ function Ready({ view, point, onFly, moment, onMode, widen }: Omit<BodyProps, "b
   return (
     <div className="scene">
       <p className="scene-when">
-        <strong>{scene.satellite} · {boardDate(scene.taken)} · {boardTime(scene.taken)} UTC</strong>
+        <strong>{scene.satellite} · {formatDate(scene.taken)} · {formatTime(scene.taken)} UTC</strong>
         {/* Its age is real time, not the globe's clock, which may be held at the moment it was taken. */}
         <span>{ageText(daysBetween(scene.taken, new Date()))} ago · {percentText(clear)} of this view clear in the scene&apos;s own cloud mask
           {coverage < 0.98 && <>, which covers {percentText(coverage)} of it</>}

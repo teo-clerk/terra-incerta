@@ -110,7 +110,7 @@ test("the satellite list reaches every satellite, and a retired one says when it
   await drawer(page).getByRole("button", { name: /^Sentinel-1A/ }).click();
   const retired = card(page, "Sentinel-1A");
   await expect(retired.getByText("Ended operations 29 June 2026.")).toBeVisible();
-  await expect(retired.locator(".status-word")).toHaveText("RETIRED");
+  await expect(retired.locator(".status-word")).toHaveText("Retired");
 });
 
 test("past the orbit-data age limit, a satellite is withdrawn and its passes cancelled with a reason (R3)", async ({ page }) => {
@@ -119,7 +119,7 @@ test("past the orbit-data age limit, a satellite is withdrawn and its passes can
   await openDrawer(page, "Satellites");
   await drawer(page).getByRole("button", { name: /^Sentinel-2C/ }).click();
   const withdrawn = card(page, "Sentinel-2C");
-  await expect(withdrawn.locator(".status-word")).toHaveText("WITHDRAWN");
+  await expect(withdrawn.locator(".status-word")).toHaveText("Withdrawn");
   await expect(withdrawn.locator(".card-sub")).toContainText(/beyond the .*-day limit/);
   await searchFor(page, "Rome");
   await expect(card(page, /^Rome/).locator(".dep.tone-cancel").first()).toBeVisible();
@@ -154,7 +154,7 @@ test("a place opens a card that abstains where evidence is missing and keeps the
   await expect(point.getByText(/Its height comes from the relief tile around it \(about \d+ km across\) on Amazon's servers/)).toBeVisible();
   await expect(point.getByText(/the point itself is not sent unless you ask for the picture/)).toBeVisible();
   await expect(point.getByRole("button", { name: "See it at 10 m" })).toBeVisible();
-  await expect(point.getByText(/from orbit data of \d+ [A-Z]{3} \d{4}/)).toBeVisible();
+  await expect(point.getByText(/from orbit data of \d+ [A-Z][a-z]{2} \d{4}/)).toBeVisible();
   // Every pass says how sure it is.
   await expect(point.locator(".dep .remark").first()).toHaveText(/Orbit data [\d.]+ d old|Near the swath edge|No .*pass in \d+ h/);
 });
@@ -312,7 +312,7 @@ test("an overlay shows its key and day, and reads the value under the cursor fro
   await page.mouse.move(globe.x + globe.width / 2, globe.y + globe.height / 2);
   await page.mouse.move(globe.x + globe.width / 2 + 4, globe.y + globe.height / 2 + 3);
   // The reading names the day it is for: the day on screen.
-  await expect(key.locator(".key-reading")).toHaveText(/^Under the cursor, \d{1,2} [A-Z]{3} \d{4} 18\.00–18\.15 °C$/);
+  await expect(key.locator(".key-reading")).toHaveText(/^Under the cursor, \d{1,2} [A-Z][a-z]{2} \d{4} 18\.00–18\.15 °C$/);
 });
 
 test("leaving the globe for another page and coming back keeps the site working", async ({ page }) => {
@@ -395,7 +395,7 @@ test("a live event opens from the Events drawer in plain words, and See it from 
 test("a shared link opens an event's card, and its pin on the globe opens it again", async ({ page }) => {
   await openGlobe(page, "/#/?event=eonet-EONET_9003");
   const etna = card(page, "Etna Volcano, Italy");
-  await expect(etna).toContainText("lists Etna Volcano (Italy) as erupting since 1 FEB 2025");
+  await expect(etna).toContainText("lists Etna Volcano (Italy) as erupting since 1 Feb 2025");
   await etna.getByText("How sure").click();
   await expect(etna.getByRole("link", { name: "Smithsonian Global Volcanism Program" })).toHaveAttribute("href", /^https:\/\/volcano\.si\.edu\//);
   await page.keyboard.press("Escape");
@@ -434,9 +434,9 @@ test("an event is on the globe only once the clock reaches its first report", as
   await openGlobe(page);
   await openDrawer(page, "Events");
   const quakeRow = drawer(page).getByRole("button", { name: /M 6\.2, 30 km E of Testville/ });
-  await expect(quakeRow).not.toContainText("LATER");
+  await expect(quakeRow).not.toContainText("Later");
   await page.evaluate(() => window.__eoatlas!.jumpDays(-1));
-  await expect(quakeRow).toContainText("LATER");
+  await expect(quakeRow).toContainText("Later");
 });
 
 test("a place worth a look opens at an angle, with its layer, its time of day and what to look for", async ({ page }) => {

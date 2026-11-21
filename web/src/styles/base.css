@@ -4,31 +4,36 @@
   color-scheme: dark;
   font-family: var(--font-text);
   font-size: 15px;
-  line-height: 1.5;
+  line-height: 22px;
+  font-optical-sizing: auto;
+  font-feature-settings: "cv11";
+  -webkit-font-smoothing: antialiased;
   color: var(--label);
-  background: var(--surface);
+  background: var(--backdrop);
   accent-color: var(--accent);
-  caret-color: var(--accent);
-  scrollbar-color: var(--separator) var(--surface);
+  caret-color: var(--accent-text);
+  scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
   scrollbar-width: thin;
 }
 
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; margin: 0; }
-body { background: var(--surface); }
-::selection { background: var(--accent); color: var(--on-accent); }
+body { background: var(--backdrop); }
+::selection { background: rgba(10, 132, 255, 0.45); color: var(--label); }
 a { color: var(--accent-text); text-underline-offset: 3px; text-decoration-thickness: 1px; }
 a:hover { color: var(--accent-text-hover); }
-:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-h1, h2, h3 { line-height: 1.15; margin: 0 0 0.5em; text-wrap: balance; }
+/* A white ring two pixels out, with a dark halo in the gap: it reads over black space and over white cloud. */
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; box-shadow: 0 0 0 2px var(--focus-halo); }
+h1, h2, h3 { line-height: 1.15; margin: 0 0 0.5em; text-wrap: balance; letter-spacing: -0.015em; }
 p { margin: 0 0 0.75em; }
-code, .mono { font-family: var(--font-data); font-stretch: var(--data-stretch); font-size: 0.9em; }
+code, .mono { font-family: var(--font-data); font-variant-numeric: tabular-nums; }
 .muted { color: var(--label-2); }
-.faint { color: var(--label-3); }
-.small { font-size: 0.85rem; }
+.faint { color: var(--label-2); }
+.small { font-size: 13px; line-height: 18px; }
 .visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 [hidden] { display: none !important; }
 
+/* Reduced motion: no movement, only short cross-fades. */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { transition: none !important; animation: none !important; }
+  *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
 }

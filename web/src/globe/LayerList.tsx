@@ -4,7 +4,7 @@
 
 import { exclusiveGroup } from "../layers/choice";
 import { dayWords, type Shown } from "../layers/days";
-import { ageText, boardDate, layerAge, resolutionText } from "../lib/format";
+import { ageText, formatDate, layerAge, resolutionText } from "../lib/format";
 import type { Category, Layer } from "../lib/types";
 import { OriginBadge, safeHref } from "../ui/OriginBadge";
 
@@ -30,7 +30,7 @@ const GROUPS: { category: Category; title: string; note: string }[] = [
 ];
 
 function dateText(layer: Layer, shown: Shown | undefined, loading: string | undefined): string {
-  if (loading) return `loading ${boardDate(new Date(`${loading}T00:00:00Z`))}…`;
+  if (loading) return `loading ${formatDate(new Date(`${loading}T00:00:00Z`))}…`;
   if (layer.live) return `checked ${layer.data_date}, live service`;
   if (layer.tiles.temporal === "daily") return shown ? `${dayWords(shown)} (UTC)` : "follows the clock";
   return `${layer.data_date} (${ageText(layerAge(layer).ageDays)} old)`;

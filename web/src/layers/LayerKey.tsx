@@ -3,7 +3,7 @@
 
 import type { CesiumWidget } from "@cesium/engine";
 import { useHoverPoint } from "../globe/hooks";
-import { boardDate } from "../lib/format";
+import { formatDate } from "../lib/format";
 import type { Layer } from "../lib/types";
 import type { LegendView, PaletteEntry } from "./legend";
 import { useValueAt } from "./useValueAt";
@@ -16,7 +16,7 @@ type Props = {
   palette: PaletteEntry[] | null;
   /** The day on screen, which the cursor's value is read for. */
   day: string | null;
-  /** "12 NOV 2026", "11 NOV 2026 · latest published" or "Loading 5 NOV 2026…". */
+  /** "12 Nov 2026", "11 Nov 2026 · latest published" or "Loading 5 Nov 2026…". */
   dayText: string;
   failing: boolean;
   /** False while the plate is hidden (a drawer is open): no cursor readings are fetched then. */
@@ -62,7 +62,7 @@ export function LayerKey({ viewer, layer, views, keyLoading, palette, day, dayTe
       {/* Not a live region: it changes with every mouse move. */}
       {reading && day && (
         <p className={`key-reading reading-${reading.kind}`}>
-          <span className="plate-label">Under the cursor, {boardDate(new Date(`${day}T00:00:00Z`))}</span> {reading.text}
+          <span className="plate-label">Under the cursor, {formatDate(new Date(`${day}T00:00:00Z`))}</span> {reading.text}
         </p>
       )}
     </section>

@@ -36,7 +36,7 @@ test("The Lab's charts draw every line, bar and label in a colour that shows on 
   });
   expect(inks.length).toBeGreaterThan(100);
   // Black, nothing, or the colour of the page or the toy behind it all read as missing.
-  const unseen = new Set(["none", "rgb(0, 0, 0)", "rgb(13, 14, 16)", "rgb(18, 20, 23)"]);
+  const unseen = new Set(["none", "rgb(0, 0, 0)", "rgb(28, 28, 30)"]);
   expect(inks.filter((m) => unseen.has(m.paint) || !m.shown)).toEqual([]);
 });
 

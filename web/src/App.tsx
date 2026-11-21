@@ -36,9 +36,10 @@ export function App() {
     <div className="app">
       <header className="topbar">
         <a className="brand" href="#/" aria-label="Terra Incerta, home">
-          <svg className="brand-mark" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
-            <rect width="24" height="24" rx="2" fill="var(--accent)" />
-            <path d="M12 4.5L19.5 12 12 19.5 4.5 12z" fill="var(--on-accent)" />
+          {/* The Earth half in sunlight and half in night, as the globe is drawn. */}
+          <svg className="brand-mark" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9.25" fill="none" stroke="currentColor" strokeWidth="1.5" />
+            <path d="M12 2.75a9.25 9.25 0 0 1 0 18.5z" fill="currentColor" />
           </svg>
           <span className="brand-name">Terra Incerta</span>
           <span className="brand-sub">an observatory that says how sure it is</span>

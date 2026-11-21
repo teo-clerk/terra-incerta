@@ -98,7 +98,7 @@ export default function GlobeView({ registry, elements }: Props) {
   const fleet = useFleet(elements);
   const live = useEvents();
   const [eventKinds, setEventKinds] = useState(ALL_KINDS);
-  const eventLayer = useEventLayer(viewer, live.events, eventKinds);
+  const eventLayer = useEventLayer(viewer, fontsReady, live.events, eventKinds);
   const [link] = useState(() => parseDeepLink(window.location.hash));
   const { open: openSelection, back, close, current, canBack } = useSelection();
   const [lastPlace, setLastPlace] = useState<Place>(initialPlace);
@@ -138,7 +138,7 @@ export default function GlobeView({ registry, elements }: Props) {
   const signText = place.mine ? "You are here" : place.name;
   usePlaceSign(viewer, fontsReady, point, signText);
   const sign = useMemo(() => ({ point, text: signText }), [point, signText]);
-  const namesFailed = useMapLayer(viewer, imagery.enabled[NAMES_LAYER] ?? false, places.index, satLayer, sign);
+  const namesFailed = useMapLayer(viewer, fontsReady, imagery.enabled[NAMES_LAYER] ?? false, places.index, satLayer, sign);
   // A volcano or sea ice is pictured at its last reported place, as a point would be; a fire as a pair.
   const eventPoint = useMemo(() => {
     if (selectedEvent?.kind !== "volcano" && selectedEvent?.kind !== "ice") return null;

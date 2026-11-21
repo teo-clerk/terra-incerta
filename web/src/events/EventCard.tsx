@@ -4,7 +4,7 @@
 import { useId, type ReactNode } from "react";
 import type { Departure } from "../fieldguide/departures";
 import { NextPasses } from "../fieldguide/NextPasses";
-import { boardDate, boardTime } from "../lib/format";
+import { formatDate, formatTime } from "../lib/format";
 import { Card, Deeper } from "../ui/Card";
 import { Icon } from "../ui/Icon";
 import { agoText, kindWord, plainWords } from "./describe";
@@ -52,7 +52,7 @@ function HowSure({ event }: { event: EarthEvent }) {
         </dd>
         <dt>Feed</dt><dd>{event.feed === "USGS" ? "USGS earthquake feed" : "NASA EONET"}, read by your browser when the page loaded</dd>
         <dt>Reports</dt>
-        <dd>{event.reports.length === 1 ? `One, ${boardDate(first)} ${boardTime(first)} UTC` : `${event.reports.length}, ${boardDate(first)} to ${boardDate(last)}`}</dd>
+        <dd>{event.reports.length === 1 ? `One, ${formatDate(first)} ${formatTime(first)} UTC` : `${event.reports.length}, ${formatDate(first)} to ${formatDate(last)}`}</dd>
         <dt>Last position</dt><dd>{coords(where.lat, where.lon)}</dd>
         {event.depthKm !== null && <><dt>Depth</dt><dd>{event.depthKm.toFixed(1)} km</dd></>}
       </dl>
@@ -67,7 +67,7 @@ export function EventCard({ event, now, rows, issued, seeText, onSee, picture, o
   const last = latestReport(event);
   const notYet = !appearsBy(event, now.getTime());
   const feed = event.feed === "USGS" ? "USGS" : "NASA EONET";
-  const sub = event.kind === "volcano" ? `Erupting since ${boardDate(new Date(event.reports[0].at))}`
+  const sub = event.kind === "volcano" ? `Erupting since ${formatDate(new Date(event.reports[0].at))}`
     : event.kind === "quake" ? `Struck ${agoText(last.at, Date.now())}` : `Last reported ${agoText(last.at, Date.now())}`;
   return (
     <Card cardKey={`evt-${event.id}`} kicker={`${kindWord(event)} · ${feed}`} title={event.title} sub={sub} onBack={onBack} onClose={onClose}>
@@ -75,7 +75,7 @@ export function EventCard({ event, now, rows, issued, seeText, onSee, picture, o
       <p>{second}</p>
       {notYet && (
         <p className="sheet-small">
-          The clock is set before its first report ({boardDate(new Date(event.reports[0].at))}), so it is not on the globe yet.
+          The clock is set before its first report ({formatDate(new Date(event.reports[0].at))}), so it is not on the globe yet.
         </p>
       )}
       <div className="card-actions">

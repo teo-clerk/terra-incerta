@@ -1,6 +1,6 @@
 // Coverage paint: what each Sentinel has imaged over the last twelve hours, painted onto an equirectangular
-// texture that is draped over the globe. Optical instruments paint yellow and only where the sun is up (no
-// image at night); radar paints white, day and night. Older strips fade, so the trail reads as recent history.
+// texture that is draped over the globe. Optical instruments paint white and only where the sun is up (no
+// image at night); radar paints violet, day and night. Older strips fade, so the trail reads as recent history.
 // Every strip obeys the same age gate as a drawn footprint (R3): no paint from elements past their limit.
 
 import { channels, INK } from "../globe/ink";
@@ -26,7 +26,7 @@ export type Ink = "optical" | "optical-wide" | "radar";
 export const INK_RGB: Record<Ink, string> = {
   optical: channels(INK.optical),
   "optical-wide": channels(INK.optical),
-  radar: channels(INK.label),
+  radar: channels(INK.radar),
 };
 const INK_ALPHA: Record<Ink, number> = { optical: 0.9, "optical-wide": 0.5, radar: 0.8 };
 /** A 1,270 km swath covers the whole day side in a day: only its last few hours are painted. */

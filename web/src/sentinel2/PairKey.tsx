@@ -3,7 +3,7 @@
 
 import type { CesiumWidget } from "@cesium/engine";
 import { useHoverPoint } from "../globe/hooks";
-import { boardDate } from "../lib/format";
+import { formatDate } from "../lib/format";
 import { HATCH_CSS, InfraredKey } from "./SceneKey";
 import { SEVERITY } from "./severity";
 import type { PairView } from "./usePair";
@@ -34,7 +34,7 @@ export function PairKey({ viewer, view, active }: Props) {
   const cursor = useHoverPoint(viewer, active && shown && view.mode === "severity");
   const reading = useSceneReading(view, cursor);
   if (!ready || !shown) return null;
-  const date = (d: Date) => boardDate(d);
+  const date = (d: Date) => formatDate(d);
   return (
     <section className="plate key-plate scene-key" aria-label={`Key for the fire's Sentinel-2 pictures, ${MODE_WORDS[view.mode].label}`}>
       <span className="key-head">

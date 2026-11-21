@@ -62,14 +62,16 @@ function publishing(site: string | null): Plugin {
     <meta name="robots" content="noindex" />
     <title>Not here · ${TITLE}</title>
     <style>
-      body{margin:0;min-height:100vh;display:grid;place-content:center;gap:28px;padding:16px;background:#0d0e10;color:#f3f0e7;font:17px/1.5 system-ui,sans-serif}
-      .brand{display:flex;align-items:center;gap:12px;font-weight:800;letter-spacing:.16em}
-      a{align-self:start;justify-self:start;background:#ffc72c;color:#0d0e10;font-weight:800;text-decoration:none;padding:10px 16px;border-radius:3px}
-      a:focus-visible{outline:2px solid #f3f0e7;outline-offset:3px}
+      body{margin:0;min-height:100vh;display:grid;place-content:center;gap:24px;padding:16px;background:#000;color:#f5f5f7;font:17px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+      .brand{display:flex;align-items:center;gap:10px;font-weight:650;font-size:19px;letter-spacing:-.015em}
+      p{margin:0;color:rgba(255,255,255,.68)}
+      a{align-self:start;justify-self:start;background:#0071e3;color:#fff;font-weight:600;text-decoration:none;padding:11px 18px;border-radius:14px}
+      a:hover{background:#0a7cf0}
+      a:focus-visible{outline:2px solid #fff;outline-offset:2px;box-shadow:0 0 0 2px rgba(0,0,0,.75)}
     </style>
   </head>
   <body>
-    <div class="brand"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="2" fill="#ffc72c"/><path d="M12 4.5L19.5 12 12 19.5 4.5 12z" fill="#0d0e10"/></svg>TERRA INCERTA</div>
+    <div class="brand"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.25" fill="none" stroke="#f5f5f7" stroke-width="1.5"/><path d="M12 2.75a9.25 9.25 0 0 1 0 18.5z" fill="#f5f5f7"/></svg>Terra Incerta</div>
     <p>Nothing is at this address.</p>
     <a href="${escapeAttr(home)}">Go to the observatory</a>
   </body>

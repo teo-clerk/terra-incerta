@@ -1,4 +1,4 @@
-// The departures board's rows: when each satellite next images a place, in the vocabulary of a departures board.
+// The next-pass rows: when each satellite next images a place, and the reason it might not.
 // A forecast is never written as an observation: rows are SCHEDULED, and a satellite whose orbit data is too old
 // to place it is CANCELLED with the reason, exactly as a footprint is withdrawn on the globe (R3, R5).
 
@@ -14,8 +14,6 @@ export type Tone = "go" | "normal" | "warn" | "cancel" | "muted";
 
 export interface Departure {
   key: string;
-  /** Upper case, for the split-flap tiles. */
-  satellite: string;
   /** As written in prose: "Sentinel-6A", "Terra". */
   name: string;
   instrument: string;
@@ -25,7 +23,7 @@ export interface Departure {
   tone: Tone;
   /** Plain-language reason, for the row's details and for screen readers. */
   why: string;
-  /** The same reason in a few words, for the board's remarks column. */
+  /** The same reason in a few words, shown under the row. */
   remark: string;
   /** For a timed row, what it is when nothing is overhead: SCHEDULED or MAY MISS. */
   planned?: Status;
@@ -42,18 +40,12 @@ export const STATUS_TEXT: Readonly<Record<Status, string>> = {
   "NO PASS 72H": "No pass in 72 h", RETIRED: "Retired", TESTING: "Testing",
 };
 
-const SEES_WORD: Record<SatelliteRecord["swath"]["sees"], string> = { optical: "OPTICAL", radar: "RADAR", atmosphere: "ATMOS.", altimetry: "ALTIM." };
 const SEES_TEXT: Record<SatelliteRecord["swath"]["sees"], string> = { optical: "optical", radar: "radar", atmosphere: "atmosphere", altimetry: "altimeter" };
 
 /** The instrument's own name, as the fleet file states it: "MSI", "C-SAR", "Poseidon-4". */
 const instrumentName = (record: SatelliteRecord): string => record.swath.instrument.split(/[\s(]/)[0];
 
-/** "MSI OPTICAL", "C-SAR RADAR", "TROPOMI ATMOS.": the instrument and what it measures, for the split-flap tiles. */
-export function instrumentLabel(record: SatelliteRecord): string {
-  return `${instrumentName(record).toUpperCase()} ${SEES_WORD[record.swath.sees]}`;
-}
-
-/** "MSI, optical", "C-SAR, radar", "Poseidon-4, altimeter": the same in sentence case, keeping the name's capitals. */
+/** "MSI, optical", "C-SAR, radar", "Poseidon-4, altimeter": the instrument and what it measures, keeping its own capitals. */
 export function instrumentText(record: SatelliteRecord): string {
   return `${instrumentName(record)}, ${SEES_TEXT[record.swath.sees]}`;
 }
@@ -61,11 +53,11 @@ export function instrumentText(record: SatelliteRecord): string {
 const displayName = (r: SatelliteRecord) => r.name.replace(" Michael Freilich", "");
 
 function row(r: SatelliteRecord, status: Status, at: Date | null, why: string, remark: string): Departure {
-  const base = { key: `${r.norad}`, satellite: displayName(r).toUpperCase(), name: displayName(r), instrument: instrumentLabel(r), daylightOnly: r.swath.daylight_only };
+  const base = { key: `${r.norad}`, name: displayName(r), instrument: instrumentText(r), daylightOnly: r.swath.daylight_only };
   return { ...base, at, status, tone: TONE[status], why, remark, ...(at ? { planned: status } : {}) };
 }
 
-/** A pass within the overhead window is happening now. Derived from the clock on every render, so the board
+/** A pass within the overhead window is happening now. Derived from the clock on every render, so the row
  * says IMAGING NOW while it is true, not only when the rows happened to be computed. */
 export function withLiveStatus(rows: Departure[], now: Date): Departure[] {
   return rows.map((d) => {
@@ -76,7 +68,7 @@ export function withLiveStatus(rows: Departure[], now: Date): Departure[] {
 }
 
 /** The next time after ``from`` at which any satellite's orbit data enters or leaves its age limit (R3): the
- * board must be recomputed then, or a satellite would stay scheduled after its data expired. */
+ * rows must be recomputed then, or a satellite would stay scheduled after its data expired. */
 export function nextGateChange(sats: Tracked[], from: Date): number {
   const t0 = from.getTime();
   const edges = sats.filter((t) => t.record.draws_footprint).flatMap((t) => {

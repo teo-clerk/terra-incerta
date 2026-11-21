@@ -3,7 +3,7 @@
 
 import type { CesiumWidget } from "@cesium/engine";
 import { useHoverPoint } from "../globe/hooks";
-import { boardDate } from "../lib/format";
+import { formatDate } from "../lib/format";
 import { HATCH_GAP, HATCH_STRIPE } from "./bands";
 import { INFRARED_KEY, NDVI_RAMP, rampCss } from "./palette";
 import { useSceneReading, type SceneView } from "./useScene";
@@ -51,7 +51,7 @@ export function SceneKey({ viewer, view, active }: Props) {
   return (
     <section className="plate key-plate scene-key" aria-label={`Key for the live Sentinel-2 picture, ${MODE_WORDS[view.mode].label}`}>
       <span className="key-head"><span className="plate-label">Live picture</span> <span className="plate-what">{MODE_WORDS[view.mode].label}</span></span>
-      <span className="plate-when">{scene.satellite} · {boardDate(scene.taken)}</span>
+      <span className="plate-when">{scene.satellite} · {formatDate(scene.taken)}</span>
       {view.mode === "vegetation" && <VegetationKey />}
       {view.mode === "infrared" && <InfraredKey />}
       {view.mode === "true" && <span className="key-note">As the eye would see it; clouds are not hidden.</span>}

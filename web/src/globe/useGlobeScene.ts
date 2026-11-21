@@ -6,6 +6,7 @@ import { SceneTransforms, ScreenSpaceEventHandler, ScreenSpaceEventType, type Ce
 import { useEffect, useRef, useState } from "react";
 import type { EventLayer } from "../events/entities";
 import { FONT } from "./ink";
+import { textWidth } from "./measure";
 import { addPlaceSign, addSatellites, type SatelliteLayer } from "../satellites/entities";
 import type { GroundPoint, Tracked } from "../satellites/orbit";
 import { dataUrl, fetchJson } from "../lib/data";
@@ -24,7 +25,7 @@ export function useFontsReady(): boolean {
   const [ready, setReady] = useState(false);
   useEffect(() => {
     let live = true;
-    Promise.all([document.fonts.load(FONT.label), document.fonts.load(FONT.sign)])
+    Promise.all(Object.values(FONT).map((font) => document.fonts.load(font)))
       .catch(() => undefined)
       .finally(() => { if (live) setReady(true); });
     return () => { live = false; };
@@ -136,9 +137,8 @@ export function usePicking(viewer: CesiumWidget | null, satellites: SatelliteLay
 }
 
 /** A satellite's label sits to the right of its marker: the box a town name must not cover. */
-const SAT_LABEL_CHAR_PX = 7.5;
 function satelliteBoxes(layer: SatelliteLayer | null): Box[] {
-  return (layer?.screenPoints() ?? []).map((p) => ({ x: p.x - 10, y: p.y - 11, w: 28 + p.label.length * SAT_LABEL_CHAR_PX, h: 22 }));
+  return (layer?.screenPoints() ?? []).map((p) => ({ x: p.x - 10, y: p.y - 11, w: 28 + textWidth(p.label, FONT.label), h: 22 }));
 }
 
 /** Panels floating over the globe hide whatever is under them: names are not placed there. */
@@ -152,18 +152,17 @@ function coveredBoxes(canvas: HTMLCanvasElement): Box[] {
 }
 
 /** The place sign stands above its point, with the point's dot under it. */
-const SIGN_CHAR_PX = 11;
 function signBox(viewer: CesiumWidget, sign: { point: GroundPoint; text: string } | null): Box[] {
   if (!sign) return [];
   const win = SceneTransforms.worldToWindowCoordinates(viewer.scene, Cartesian3.fromDegrees(sign.point.lon, sign.point.lat, 0));
   if (!win) return [];
-  const w = Math.max(90, sign.text.length * SIGN_CHAR_PX + 32);
+  const w = Math.max(90, textWidth(sign.text, FONT.sign) + 32);
   return [{ x: win.x - w / 2, y: win.y - 60, w, h: 72 }];
 }
 
 /** Borders, coastlines and names drawn by the page (mapLayer.ts), shown while the names layer is on. A failed
  * download leaves the globe without them and says nothing more: the imagery still shows where things are. */
-export function useMapLayer(viewer: CesiumWidget | null, on: boolean, places: PlaceIndex | null, satellites: SatelliteLayer | null,
+export function useMapLayer(viewer: CesiumWidget | null, fontsReady: boolean, on: boolean, places: PlaceIndex | null, satellites: SatelliteLayer | null,
   sign: { point: GroundPoint; text: string } | null): boolean {
   const [layer, setLayer] = useState<MapLayer | null>(null);
   const [failed, setFailed] = useState(false);
@@ -171,7 +170,8 @@ export function useMapLayer(viewer: CesiumWidget | null, on: boolean, places: Pl
   const signRef = useRef(sign);
   useEffect(() => { satellitesRef.current = satellites; signRef.current = sign; }, [satellites, sign]);
   useEffect(() => {
-    if (!viewer) return;
+    // Names are drawn into canvases: before the face loads, the fallback font would be baked into them.
+    if (!viewer || !fontsReady) return;
     const controller = new AbortController();
     let made: MapLayer | null = null;
     fetchJson(dataUrl("basemap.json"), isBasemap, controller.signal)
@@ -184,7 +184,7 @@ export function useMapLayer(viewer: CesiumWidget | null, on: boolean, places: Pl
       })
       .catch(() => { if (!controller.signal.aborted) setFailed(true); });
     return () => { controller.abort(); made?.stop(); setLayer(null); };
-  }, [viewer]);
+  }, [viewer, fontsReady]);
   useEffect(() => { layer?.setVisible(on); }, [layer, on]);
   useEffect(() => { layer?.setPlaces(places); }, [layer, places]);
   return failed;

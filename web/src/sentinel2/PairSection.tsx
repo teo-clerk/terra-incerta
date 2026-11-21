@@ -3,7 +3,7 @@
 // the whole box and what the comparison cannot tell.
 
 import { useRef } from "react";
-import { ageText, boardDate, boardTime, daysBetween } from "../lib/format";
+import { ageText, formatDate, formatTime, daysBetween } from "../lib/format";
 import { Deeper } from "../ui/Card";
 import { Icon } from "../ui/Icon";
 import { PAIR_MODE_ORDER, type Mode } from "./bands";
@@ -48,7 +48,7 @@ function Side({ label, found }: { label: string; found: Found }) {
   return (
     <>
       <dt>{label}</dt>
-      <dd title={`${boardTime(scene.taken)} UTC`}>{scene.satellite} · {boardDate(scene.taken)} · {percentText(clear)} clear</dd>
+      <dd title={`${formatTime(scene.taken)} UTC`}>{scene.satellite} · {formatDate(scene.taken)} · {percentText(clear)} clear</dd>
     </>
   );
 }
@@ -121,7 +121,7 @@ function announcement(view: PairView): string {
   if (state.kind === "searching") return "Searching Sentinel-2 for a clear picture since the fire was first reported, and one from before it.";
   if (state.kind === "none") return "No clear pair of Sentinel-2 pictures of this fire.";
   if (state.kind !== "ready") return "";
-  const found = `Pictures from ${boardDate(state.before.scene.taken)} and ${boardDate(state.after.scene.taken)}, in ${MODE_WORDS[view.mode].label.toLowerCase()}.`;
+  const found = `Pictures from ${formatDate(state.before.scene.taken)} and ${formatDate(state.after.scene.taken)}, in ${MODE_WORDS[view.mode].label.toLowerCase()}.`;
   const burn = view.mode === "severity" ? burnAnnouncement(view.burn) : "";
   const stop = progress.budgetHit ? " Stopped at this fire's byte allowance." : progress.failing ? " Some parts failed to load." : "";
   return found + burn + stop;
@@ -132,7 +132,7 @@ function DividerHint() {
   const focusDivider = () => document.getElementById(SPLIT_INPUT_ID)?.focus();
   return (
     <p className="sheet-small">
-      Drag the yellow divider on the globe: the picture before is to its left, after to its right.{" "}
+      Drag the white divider on the globe: the picture before is to its left, after to its right.{" "}
       <button type="button" className="link-button" onClick={focusDivider}>Move it with the keys</button>
     </p>
   );

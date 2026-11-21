@@ -11,7 +11,7 @@ const elements: ElementsFile = JSON.parse(readFileSync(join(here, "..", "..", "p
 const byName = (name: string) => elements.satellites.find((s) => s.name === name) as SatelliteRecord;
 
 describe("which instruments paint, and with which ink", () => {
-  it("optical paints yellow, radar white; an ended satellite and an atmosphere sounder do not paint", () => {
+  it("optical paints the camera ink, radar the radar ink; an ended satellite and an atmosphere sounder do not paint", () => {
     expect(inkFor(byName("Sentinel-2C"))).toBe("optical");
     expect(inkFor(byName("Sentinel-1C"))).toBe("radar");
     expect(inkFor(byName("Sentinel-3A"))).toBe("optical-wide");

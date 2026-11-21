@@ -3,16 +3,18 @@
 // scene's own tokens: the same colours as the stylesheet's (styles/tokens.css), and changed with them.
 
 export const INK = {
-  /** Optical satellites, the strips they image and the place sign: --ink-optical. */
-  optical: "#ffc72c",
-  /** Satellites that image, radar strips, place names and borders: --label. */
-  label: "#f3f0e7",
-  /** Seas and coastlines: --label-2. */
-  label2: "#b9b5aa",
-  /** Satellites that are not imaging (retired, being tested): a grey between --label-3 and --separator. */
-  idle: "#7d8086",
-  /** Outlines and label backgrounds: --surface. */
-  halo: "#0d0e10",
+  /** Camera satellites' strips, and the place marker: --ink-optical. */
+  optical: "#ffffff",
+  /** Radar satellites' strips: --ink-radar. */
+  radar: "#bfb4ff",
+  /** Satellites that image, names, borders and labels: --label. */
+  label: "#f5f5f7",
+  /** Seas and coastlines: --label-2 laid over black space. */
+  label2: "#adadad",
+  /** Satellites that are not imaging (retired, being tested): --label-3 laid over black space. */
+  idle: "#808080",
+  /** The dark outline round every mark and name, so it reads over bright ground: --backdrop. */
+  halo: "#000000",
 } as const;
 
 /** Each kind of live event's own colour: data inks, each paired with its own glyph shape. */
@@ -24,15 +26,17 @@ export const EVENT_INK = {
   quake: "#f07ad8",
 } as const;
 
+const FACE = "'Inter Variable', system-ui, sans-serif";
+
 export const FONT = {
   /** Satellite and event labels. */
-  label: "600 12px 'Martian Mono Variable', ui-monospace, monospace",
-  /** The place sign. */
-  sign: "700 15px 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif",
+  label: `600 12px ${FACE}`,
+  /** The place marker's name. */
+  sign: `600 15px ${FACE}`,
   /** Place names, by kind. */
-  sea: "500 11px 'Martian Mono Variable', ui-monospace, monospace",
-  country: "800 12px 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif",
-  city: "600 12px 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif",
+  sea: `500 12px ${FACE}`,
+  country: `650 12px ${FACE}`,
+  city: `500 12px ${FACE}`,
 } as const;
 
 /** "255, 199, 44": a six-digit hex ink as the channels a canvas ``rgb()`` or ``rgba()`` string takes. */

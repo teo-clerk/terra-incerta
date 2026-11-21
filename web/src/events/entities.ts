@@ -79,7 +79,7 @@ function glyph(kind: EventKind, px: number): HTMLCanvasElement {
 const msOf = (time: JulianDate | undefined): number => (time ? JulianDate.toDate(time).getTime() : Date.now());
 
 function labelText(e: EarthEvent): string {
-  const chars = Array.from(e.title.toUpperCase());
+  const chars = Array.from(e.title);
   return chars.length > LABEL_MAX_CHARS ? `${chars.slice(0, LABEL_MAX_CHARS - 1).join("").trimEnd()}…` : chars.join("");
 }
 
@@ -140,10 +140,9 @@ export function addEvents(viewer: CesiumWidget): EventLayer {
         text: labelText(e),
         font: FONT.label,
         fillColor: Color.fromCssColorString(EVENT_INK[e.kind]),
-        showBackground: true,
-        backgroundColor: Color.fromCssColorString(INK.halo).withAlpha(0.82),
-        backgroundPadding: new Cartesian2(6, 4),
-        style: LabelStyle.FILL,
+        outlineColor: Color.fromCssColorString(INK.halo).withAlpha(0.85),
+        outlineWidth: 3,
+        style: LabelStyle.FILL_AND_OUTLINE,
         horizontalOrigin: HorizontalOrigin.LEFT,
         pixelOffset: LABEL_OFFSET,
         scaleByDistance: new NearFarScalar(1.5e6, 1.0, 4.0e7, 0.7),

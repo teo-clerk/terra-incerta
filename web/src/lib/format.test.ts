@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ageText, boardCountdown, boardDay, boardTime, compact, fixed, layerAge, resolutionText, signed, untilText, utc } from "./format";
+import { ageText, formatCountdown, formatDate, formatDay, formatTime, compact, fixed, layerAge, resolutionText, signed, untilText, utc } from "./format";
 
 const STATIC = { data_date: "2026-01-01", refresh_interval_days: 30, live: false, valid_time: null, tiles: { url: "https://t/{z}/{x}/{y}.png", temporal: "static" as const, lag_days: 1 } };
 const DAILY = { ...STATIC, data_date: null, refresh_interval_days: null, tiles: { url: "https://t/{date}/{z}/{y}/{x}.jpg", temporal: "daily" as const, lag_days: 1 } };
@@ -21,19 +21,23 @@ describe("layer ages on the visitor's own day", () => {
   });
 });
 
-describe("departure-board formatting", () => {
+describe("clock and date words, in sentence case", () => {
   const now = new Date("2026-11-13T12:40:00Z");
   it("times are UTC hours and minutes; the day is named only when it is not today", () => {
-    expect(boardTime(new Date("2026-11-13T09:05:00Z"))).toBe("09:05");
-    expect(boardDay(new Date("2026-11-13T23:59:00Z"), now)).toBe("TODAY");
-    expect(boardDay(new Date("2026-11-14T00:10:00Z"), now)).toBe("SAT 14");
+    expect(formatTime(new Date("2026-11-13T09:05:00Z"))).toBe("09:05");
+    expect(formatDay(new Date("2026-11-13T23:59:00Z"), now)).toBe("Today");
+    expect(formatDay(new Date("2026-11-14T00:10:00Z"), now)).toBe("Sat 14");
   });
-  it("countdowns stay short enough for a flap cell and never go negative", () => {
-    expect(boardCountdown(now, new Date("2026-11-13T12:40:20Z"))).toBe("NOW");
-    expect(boardCountdown(now, new Date("2026-11-13T13:25:00Z"))).toBe("45 MIN");
-    expect(boardCountdown(now, new Date("2026-11-13T14:54:00Z"))).toBe("2H 14");
-    expect(boardCountdown(now, new Date("2026-11-16T15:00:00Z"))).toBe("3D 2H");
-    expect(boardCountdown(now, new Date("2026-11-13T12:00:00Z"))).toBe("GONE");
+  it("dates are the UTC day, the month's short name and the year", () => {
+    expect(formatDate(new Date("2025-02-01T23:30:00Z"))).toBe("1 Feb 2025");
+    expect(formatDate(new Date("2026-12-31T00:00:00Z"))).toBe("31 Dec 2026");
+  });
+  it("countdowns read as words, in minutes, hours or days, and never go negative", () => {
+    expect(formatCountdown(now, new Date("2026-11-13T12:40:20Z"))).toBe("now");
+    expect(formatCountdown(now, new Date("2026-11-13T13:25:00Z"))).toBe("45 min");
+    expect(formatCountdown(now, new Date("2026-11-13T14:54:00Z"))).toBe("2 h 14 min");
+    expect(formatCountdown(now, new Date("2026-11-16T15:00:00Z"))).toBe("3 d 2 h");
+    expect(formatCountdown(now, new Date("2026-11-13T12:00:00Z"))).toBe("gone");
   });
 });
 

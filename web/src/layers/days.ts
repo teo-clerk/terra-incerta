@@ -2,7 +2,7 @@
 // that week's clouds, fires and seas, up to the newest day each one has published. A layer is never shown as newer
 // than it is: when the clock is ahead of a layer, the layer holds at its latest day and says so.
 
-import { boardDate } from "../lib/format";
+import { formatDate } from "../lib/format";
 
 const DAY_MS = 86_400_000;
 
@@ -32,8 +32,8 @@ export function tileUrlFor(layer: Dated, day: string): string | null {
   return layer.tiles.url ? layer.tiles.url.replaceAll("{date}", day) : null;
 }
 
-/** "11 NOV 2026 · latest published", or just the day when it is the clock's. */
+/** "11 Nov 2026 · latest published", or just the day when it is the clock's. */
 export function dayWords(shown: Shown): string {
-  const date = boardDate(new Date(`${shown.day}T00:00:00Z`));
+  const date = formatDate(new Date(`${shown.day}T00:00:00Z`));
   return shown.latest ? `${date} · latest published` : date;
 }

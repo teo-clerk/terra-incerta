@@ -22,7 +22,7 @@ import { framingLon } from "../satellites/sun";
 import type { Layer } from "../lib/types";
 
 /** ESA's Earth-observation centre at Frascati: where the page opens, with the whole Earth in view. */
-export const HOME = { lat: 41.83, lon: 12.67, name: "ESA ESRIN, FRASCATI" } as const;
+export const HOME = { lat: 41.83, lon: 12.67, name: "ESA ESRIN, Frascati" } as const;
 const HOME_HEIGHT_M = 2.45e7;
 /** In a portrait window the field of view is vertical, so the camera comes closer to keep the Earth large. */
 const HOME_HEIGHT_PORTRAIT_M = 1.45e7;
