@@ -14,7 +14,7 @@ const WEB = join(dirname(fileURLToPath(import.meta.url)), "..");
 const INTER = readFileSync(join(WEB, "node_modules", "@fontsource-variable", "inter", "files", "inter-latin-opsz-normal.woff2")).toString("base64");
 
 const T = { space: "#000000", surface: "#1c1c1e", label: "#f5f5f7", label2: "rgba(255, 255, 255, 0.68)", rim: "rgba(255, 255, 255, 0.09)",
-  good: "#30d158", warn: "#ff9f0a", bad: "#ff8a80", radar: "#bfb4ff" };
+  good: "#30d158", warn: "#ff9f0a", bad: "#ff9d94", radar: "#bfb4ff" };
 
 /** The mark: the Earth half in sunlight and half in night, as the globe is drawn. */
 const MARK = (size, colour = T.label) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.25" fill="none" stroke="${colour}" stroke-width="1.5"/><path d="M12 2.75a9.25 9.25 0 0 1 0 18.5z" fill="${colour}"/></svg>`;

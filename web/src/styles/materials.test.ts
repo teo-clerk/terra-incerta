@@ -30,11 +30,11 @@ const SURFACES: Record<string, Rgb> = {
   "thick over white": lay("--glass-thick", WHITE),
   "thick over black": lay("--glass-thick", BLACK),
   "a row on thick over white": lay("--surface-2", lay("--glass-thick", WHITE)),
+  "a hovered or switched-on row on thick over white": lay("--surface-2-hi", lay("--glass-thick", WHITE)),
   "solid surface": lay("--surface", BLACK),
   "a row on the solid surface": lay("--surface-2", lay("--surface", BLACK)),
   "the page": lay("--backdrop", BLACK),
 };
-const THICK_OR_SOLID = Object.keys(SURFACES).filter((s) => !s.startsWith("glass"));
 
 describe("the materials keep text readable over the brightest picture", () => {
   it.each(["--label", "--label-2", "--accent-text", "--good", "--warn"])("%s is at least 4.5:1 on every surface", (text) => {
@@ -43,8 +43,8 @@ describe("the materials keep text readable over the brightest picture", () => {
     }
   });
 
-  it("the failure colour is for marks, and its text colour is readable on cards, drawers and pages", () => {
-    for (const surface of THICK_OR_SOLID) expect(ratio("--bad-text", SURFACES[surface]), surface).toBeGreaterThanOrEqual(4.5);
+  it("the failure colour is for marks, and its text colour is readable on every surface, glass included", () => {
+    for (const [surface, behind] of Object.entries(SURFACES)) expect(ratio("--bad-text", behind), surface).toBeGreaterThanOrEqual(4.5);
     expect(ratio("--bad", SURFACES["solid surface"])).toBeGreaterThanOrEqual(3);
   });
 

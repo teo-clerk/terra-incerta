@@ -8,6 +8,7 @@
   /* An opaque panel, and a row inside a panel (see-through, so it lightens whatever it sits on). */
   --surface: #1c1c1e;
   --surface-2: rgba(255, 255, 255, 0.05);
+  --surface-2-hi: rgba(255, 255, 255, 0.09);
   /* Control fills: a button at rest, and hovered or pressed. */
   --fill: rgba(120, 120, 128, 0.24);
   --fill-hi: rgba(120, 120, 128, 0.4);
@@ -44,7 +45,7 @@
   --good: #30d158;
   --warn: #ff9f0a;
   --bad: #ff453a;
-  --bad-text: #ff8a80;
+  --bad-text: #ff9d94;
   --on-status: #000000;
 
   /* Data inks, not chrome: the strips the satellites image (also in globe/ink.ts). */

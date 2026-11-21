@@ -5,6 +5,7 @@ colors:
   backdrop: "#000000"
   surface: "#1c1c1e"
   surface-2: "rgba(255, 255, 255, 0.05)"
+  surface-2-hi: "rgba(255, 255, 255, 0.09)"
   fill: "rgba(120, 120, 128, 0.24)"
   fill-hi: "rgba(120, 120, 128, 0.4)"
   separator: "rgba(255, 255, 255, 0.1)"
@@ -22,7 +23,7 @@ colors:
   good: "#30d158"
   warn: "#ff9f0a"
   bad: "#ff453a"
-  bad-text: "#ff8a80"
+  bad-text: "#ff9d94"
   on-status: "#000000"
   ink-optical: "#ffffff"
   ink-radar: "#bfb4ff"
@@ -188,12 +189,12 @@ A near-monochrome palette of black, graphite and white-alpha, with one cool blue
 - **Smoked Glass** (rgba(22, 22, 24, 0.8)): small chrome over the globe: search, tabs, plates, zoom.
 - **Thick Smoked Glass** (rgba(28, 28, 30, 0.9)): the card and the drawers.
 - **Quiet Fill** (rgba(120, 120, 128, 0.24); 0.4 on hover or open): controls at rest and under the pointer.
-- **Row Lift** (rgba(255, 255, 255, 0.05)): a row inside a panel, see-through so it lightens what it sits on.
+- **Row Lift** (rgba(255, 255, 255, 0.05)): a row inside a panel, see-through so it lightens what it sits on. **Raised Row** (0.09): the same row hovered or switched on; the contrast test lays text on it too.
 - **Hairline** (rgba(255, 255, 255, 0.1)): separators.
 - **Paper White** (#f5f5f7): primary text. **Secondary** (rgba(255, 255, 255, 0.68)): supporting text. **Tertiary** (rgba(255, 255, 255, 0.5)): large text and marks only.
 
 ### Status and data inks
-- **Go Green** (#30d158), **Caution Amber** (#ff9f0a), **Failure Red** (#ff453a): marks and fills. Text on a status fill is black (#000000). Red as text is **Soft Red** (#ff8a80), never on glass.
+- **Go Green** (#30d158), **Caution Amber** (#ff9f0a), **Failure Red** (#ff453a): marks and fills. Text on a status fill is black (#000000). Red as text is **Soft Red** (#ff9d94), readable on every surface, glass included.
 - **Optical White** (#ffffff) for camera strips and satellites; **Radar Violet** (#bfb4ff) for radar strips. Event kinds (storm, volcano, fire, ice, quake) each have an ink in the canvas file, each paired with its own glyph shape; they are data, not chrome.
 
 The globe's canvas draws the same colours as solid hex twins (web/src/globe/ink.ts), because CSS cannot reach it; a test holds the two together.
@@ -201,7 +202,7 @@ The globe's canvas draws the same colours as solid hex twins (web/src/globe/ink.
 ### Named Rules
 **The One Blue Rule.** Blue is the only chromatic accent in the chrome. Fill blue takes white text; link blue is text. Never swap them: white on #7cc0ff and #7cc0ff as a button fill both fail.
 **The Word Beside the Colour Rule.** Green, amber, red and every event ink are always paired with a word or a distinct shape. A status that is only a hue does not ship.
-**The 4.5 Rule.** Every text colour holds 4.5:1 over each material laid on white (enforced in styles/materials.test.ts). Tertiary label is 3:1 and only for large text and marks. Red marks and fills use --bad; red text uses --bad-text and never sits on glass.
+**The 4.5 Rule.** Every text colour holds 4.5:1 over each material laid on white (enforced in styles/materials.test.ts). Tertiary label is 3:1 and only for large text and marks. Red marks and fills use --bad; red text uses --bad-text. A new fill a row or plate takes (hover, on, open) is a token the test lays text on, never a one-off value.
 **The Tint Is Earned Rule.** The glass tints are darker than a stock 70 % on purpose. Do not lighten them for looks; the contrast test is the author of that number.
 
 ## Typography
@@ -237,7 +238,7 @@ Spacing steps are 8, 12, 16, 24 and 40 px; panel padding is 16 px (20 px inside 
 
 ## Elevation & Depth
 
-Depth is layered glass over a live image, with a hybrid of rim and shadow. A panel is a translucent fill plus a blur (24 px, 170 % saturation), a 1 px inner rim (top highlight rgba(255, 255, 255, 0.09) and a full inset ring at 0.07) and a two-part shadow. Rows inside a panel are a 5 % white lift, not another shadow. Blur on the card and drawers was measured on an integrated Intel GPU at 1440 x 900: 360 of 360 frames with blur and with solid at 1x, 322 against 326 at 2x, median frame 16.7 ms unchanged, so thick panels keep the blur.
+Depth is layered glass over a live image, with a hybrid of rim and shadow. A panel is a translucent fill plus a blur (24 px, 170 % saturation), a 1 px inner rim (top highlight rgba(255, 255, 255, 0.09) and a full inset ring at 0.07) and a two-part shadow. Rows inside a panel are a 5 % white lift, not another shadow. A glass plate under the pointer thickens to the 90 % tint instead of lightening, so its text keeps 4.5:1 over white. Blur was measured on an integrated Intel GPU with vsync and the frame cap off, so a frame interval is the frame's real cost: median 4.03 against 3.93 ms solid (card and drawer, 1440 x 900 at 1x), 3.60 against 3.57 ms at 2x, and 3.90 against 3.73 ms for the phone sheet (390 x 844 at 3x). Thick panels keep the blur.
 
 ### Shadow Vocabulary
 - **Rim** (`inset 0 1px 0 rgba(255,255,255,0.09), inset 0 0 0 1px rgba(255,255,255,0.07)`): on every glass panel; this is the edge.
@@ -300,7 +301,7 @@ A badge is a 7 px square mark plus a word in 12px/600, with no tinted capsule be
 
 ### Don't:
 - **Don't** put a kicker, eyebrow, or small uppercase line above a heading.
-- **Don't** use colour alone for status, and don't put --bad-text on glass or use --label-3 for body text.
+- **Don't** use colour alone for status, and don't use --label-3 for body text or give a row or plate a fill the contrast test does not lay text on.
 - **Don't** add a second accent hue, a gradient, a glow, or a hard offset shadow to chrome.
 - **Don't** tint a badge behind its word, or lighten the glass tints below their tested values.
 - **Don't** introduce a monospace or display face; the console mode, when built, may change readouts, but today it only repeats the calm values.

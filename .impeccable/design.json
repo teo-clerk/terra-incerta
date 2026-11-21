@@ -9,6 +9,8 @@
       "glass": { "role": "neutral", "displayName": "Smoked Glass", "canonical": "rgba(22, 22, 24, 0.8)" },
       "glass-thick": { "role": "neutral", "displayName": "Thick Smoked Glass", "canonical": "rgba(28, 28, 30, 0.9)" },
       "fill": { "role": "neutral", "displayName": "Quiet Fill", "canonical": "rgba(120, 120, 128, 0.24)" },
+      "surface-2": { "role": "neutral", "displayName": "Row Lift", "canonical": "rgba(255, 255, 255, 0.05)" },
+      "surface-2-hi": { "role": "neutral", "displayName": "Raised Row (hovered or on)", "canonical": "rgba(255, 255, 255, 0.09)" },
       "label": { "role": "neutral", "displayName": "Paper White", "canonical": "#f5f5f7", "tonalRamp": ["oklch(15% 0.002 270)", "oklch(26% 0.002 270)", "oklch(38% 0.002 270)", "oklch(49% 0.002 270)", "oklch(61% 0.002 270)", "oklch(72% 0.002 270)", "oklch(84% 0.002 270)", "oklch(95% 0.002 270)"] },
       "label-2": { "role": "neutral", "displayName": "Secondary White", "canonical": "rgba(255, 255, 255, 0.68)" },
       "label-3": { "role": "neutral", "displayName": "Tertiary White (large text and marks only)", "canonical": "rgba(255, 255, 255, 0.5)" },
@@ -17,7 +19,7 @@
       "good": { "role": "status", "displayName": "Go Green", "canonical": "#30d158", "tonalRamp": ["oklch(18% 0.06 150)", "oklch(29% 0.1 150)", "oklch(41% 0.14 150)", "oklch(53% 0.18 150)", "oklch(65% 0.2 150)", "oklch(76% 0.2 150)", "oklch(86% 0.13 150)", "oklch(95% 0.05 150)"] },
       "warn": { "role": "status", "displayName": "Caution Amber", "canonical": "#ff9f0a", "tonalRamp": ["oklch(20% 0.05 70)", "oklch(32% 0.09 70)", "oklch(44% 0.12 70)", "oklch(56% 0.14 70)", "oklch(67% 0.16 70)", "oklch(78% 0.17 70)", "oklch(87% 0.12 75)", "oklch(95% 0.05 80)"] },
       "bad": { "role": "status", "displayName": "Failure Red (marks and fills)", "canonical": "#ff453a", "tonalRamp": ["oklch(19% 0.07 27)", "oklch(30% 0.12 27)", "oklch(42% 0.17 27)", "oklch(54% 0.21 27)", "oklch(66% 0.22 27)", "oklch(75% 0.16 27)", "oklch(86% 0.08 27)", "oklch(95% 0.03 27)"] },
-      "bad-text": { "role": "status", "displayName": "Soft Red (text, never on glass)", "canonical": "#ff8a80" },
+      "bad-text": { "role": "status", "displayName": "Soft Red (text)", "canonical": "#ff9d94" },
       "ink-radar": { "role": "data", "displayName": "Radar Violet", "canonical": "#bfb4ff", "tonalRamp": ["oklch(20% 0.05 290)", "oklch(32% 0.08 290)", "oklch(44% 0.11 290)", "oklch(56% 0.13 290)", "oklch(67% 0.13 290)", "oklch(77% 0.1 290)", "oklch(87% 0.06 290)", "oklch(95% 0.03 290)"] },
       "ink-optical": { "role": "data", "displayName": "Optical White", "canonical": "#ffffff" }
     },
@@ -137,7 +139,7 @@
     "rules": [
       { "name": "The One Blue Rule", "body": "Blue is the only chromatic accent in the chrome. Fill blue takes white text; link blue is text. Never swap them: white on #7cc0ff and #7cc0ff as a button fill both fail.", "section": "colors" },
       { "name": "The Word Beside the Colour Rule", "body": "Green, amber, red and every event ink are always paired with a word or a distinct shape. A status that is only a hue does not ship.", "section": "colors" },
-      { "name": "The 4.5 Rule", "body": "Every text colour holds 4.5:1 over each material laid on white (enforced in styles/materials.test.ts). Tertiary label is 3:1 and only for large text and marks. Red marks and fills use --bad; red text uses --bad-text and never sits on glass.", "section": "colors" },
+      { "name": "The 4.5 Rule", "body": "Every text colour holds 4.5:1 over each material laid on white (enforced in styles/materials.test.ts). Tertiary label is 3:1 and only for large text and marks. Red marks and fills use --bad; red text uses --bad-text, readable on every surface, glass included.", "section": "colors" },
       { "name": "The Tint Is Earned Rule", "body": "The glass tints are darker than a stock 70 % on purpose. Do not lighten them for looks; the contrast test is the author of that number.", "section": "colors" },
       { "name": "The Sentence Case Rule", "body": "Every label, tab, button and heading is sentence case. No uppercase, no letter-spaced small caps.", "section": "typography" },
       { "name": "The Subtitle Rule", "body": "A card's kind (\"Camera satellite\") is a quiet line beneath the title in secondary white. Nothing sits above a heading as a kicker or eyebrow.", "section": "typography" },
@@ -162,7 +164,7 @@
     ],
     "donts": [
       "Don't put a kicker, eyebrow, or small uppercase line above a heading.",
-      "Don't use colour alone for status, and don't put --bad-text on glass or use --label-3 for body text.",
+      "Don't use colour alone for status, and don't use --label-3 for body text or give a row or plate a fill the contrast test does not lay text on.",
       "Don't add a second accent hue, a gradient, a glow, or a hard offset shadow to chrome.",
       "Don't tint a badge behind its word, or lighten the glass tints below their tested values.",
       "Don't introduce a monospace or display face; the console mode, when built, may change readouts, but today it only repeats the calm values.",
