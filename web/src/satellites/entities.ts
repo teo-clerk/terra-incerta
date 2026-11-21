@@ -14,13 +14,11 @@ import {
   type CesiumWidget,
   type Entity,
 } from "@cesium/engine";
+import { FONT, INK } from "../globe/ink";
 import { clusters, tandemLabel, type ScreenPoint } from "../globe/picking";
 import { positionUnreliable, subPoint, gate, type GroundPoint, type Tracked } from "./orbit";
 import { CoveragePainter, inkFor } from "./paint";
 
-export const INK = { yellow: "#ffc72c", white: "#f3f0e7", grey: "#7d8086", board: "#0d0e10" } as const;
-export const LABEL_FONT = "600 12px 'Martian Mono Variable', ui-monospace, monospace";
-export const SIGN_FONT = "700 15px 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif";
 
 const TRACK_REFRESH_MS = 60_000;
 /** At ×600 and faster a simulated minute passes every frame: rebuild a track at most this often in wall time. */
@@ -181,8 +179,8 @@ const labelRank = (t: Tracked): number =>
 
 /** Yellow: optical, needs daylight. White: radar, day and night. Grey: not imaging. Hollow: a track only. */
 export function glyphColour(t: Tracked): string {
-  if (!t.record.draws_footprint) return INK.grey;
-  return t.record.swath.daylight_only ? INK.yellow : INK.white;
+  if (!t.record.draws_footprint) return INK.idle;
+  return t.record.swath.daylight_only ? INK.optical : INK.label;
 }
 
 function glyph(colour: string, hollow: boolean): HTMLCanvasElement {
@@ -194,7 +192,7 @@ function glyph(colour: string, hollow: boolean): HTMLCanvasElement {
   g.beginPath();
   g.moveTo(m, 1.5); g.lineTo(GLYPH_PX - 1.5, m); g.lineTo(m, GLYPH_PX - 1.5); g.lineTo(1.5, m); g.closePath();
   g.lineWidth = 3;
-  g.strokeStyle = INK.board;
+  g.strokeStyle = INK.halo;
   g.stroke();
   if (hollow) {
     g.lineWidth = 2;
@@ -249,10 +247,10 @@ function addSatellite(viewer: CesiumWidget, slot: LabelSlot, layout: LabelLayout
     label: {
       show: new CallbackProperty(() => layout.shown.has(norad), false),
       text: new CallbackProperty(() => layout.text.get(norad) ?? slot.text, false),
-      font: LABEL_FONT,
-      fillColor: Color.fromCssColorString(t.record.draws_footprint ? INK.white : INK.grey),
+      font: FONT.label,
+      fillColor: Color.fromCssColorString(t.record.draws_footprint ? INK.label : INK.idle),
       showBackground: true,
-      backgroundColor: Color.fromCssColorString(INK.board).withAlpha(0.82),
+      backgroundColor: Color.fromCssColorString(INK.halo).withAlpha(0.82),
       backgroundPadding: new Cartesian2(6, 4),
       style: LabelStyle.FILL,
       horizontalOrigin: new CallbackProperty(() => (layout.left.has(norad) ? HorizontalOrigin.RIGHT : HorizontalOrigin.LEFT), false),
@@ -342,18 +340,18 @@ function signImage(text: string): HTMLCanvasElement {
   const c = document.createElement("canvas");
   const g = c.getContext("2d");
   if (!g) return c;
-  g.font = SIGN_FONT;
+  g.font = FONT.sign;
   const padX = 12, h = 32, pointer = 10;
   const w = Math.ceil(g.measureText(text).width) + padX * 2;
   c.width = w;
   c.height = h + pointer + 2;
-  g.font = SIGN_FONT;
-  g.fillStyle = INK.yellow;
+  g.font = FONT.sign;
+  g.fillStyle = INK.optical;
   g.beginPath();
   g.roundRect(0, 0, w, h, 3);
   g.moveTo(w / 2 - pointer, h - 0.5); g.lineTo(w / 2, h + pointer); g.lineTo(w / 2 + pointer, h - 0.5);
   g.fill();
-  g.fillStyle = INK.board;
+  g.fillStyle = INK.halo;
   g.textBaseline = "middle";
   g.fillText(text, padX, h / 2 + 1);
   return c;
@@ -375,7 +373,7 @@ export function addPlaceSign(viewer: CesiumWidget, point: GroundPoint, text: str
     position,
     // Not clamped to the relief: Cesium draws a clamped point as a billboard, which then takes the sign's place.
     // Primitives draw over the terrain (depthTestAgainstTerrain is off), so the dot shows on mountains too.
-    point: { pixelSize: 9, color: Color.fromCssColorString(INK.yellow), outlineColor: Color.fromCssColorString(INK.board), outlineWidth: 3 },
+    point: { pixelSize: 9, color: Color.fromCssColorString(INK.optical), outlineColor: Color.fromCssColorString(INK.halo), outlineWidth: 3 },
     billboard: {
       image,
       width: image.width,

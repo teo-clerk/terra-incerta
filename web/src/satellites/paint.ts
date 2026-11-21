@@ -3,6 +3,7 @@
 // image at night); radar paints white, day and night. Older strips fade, so the trail reads as recent history.
 // Every strip obeys the same age gate as a drawn footprint (R3): no paint from elements past their limit.
 
+import { channels, INK } from "../globe/ink";
 import type { SatelliteRecord } from "../lib/types";
 import { gate, MIN_SUN_ELEVATION_DEG, swathEdgesAt, type GroundPoint, type SwathSample, type Tracked } from "./orbit";
 import { solarElevationDeg } from "./sun";
@@ -23,9 +24,9 @@ const RESET_GAP_MS = WINDOW_MS;
 export type Ink = "optical" | "optical-wide" | "radar";
 
 export const INK_RGB: Record<Ink, string> = {
-  optical: "255, 199, 44",
-  "optical-wide": "255, 199, 44",
-  radar: "243, 240, 231",
+  optical: channels(INK.optical),
+  "optical-wide": channels(INK.optical),
+  radar: channels(INK.label),
 };
 const INK_ALPHA: Record<Ink, number> = { optical: 0.9, "optical-wide": 0.5, radar: 0.8 };
 /** A 1,270 km swath covers the whole day side in a day: only its last few hours are painted. */

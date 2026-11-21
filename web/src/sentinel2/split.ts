@@ -2,7 +2,7 @@
 // from the other, while Cesium splits the globe at a share of its whole width; these keep the two together, so the
 // line drawn on the thumb is exactly where one picture gives way to the other.
 
-/** The thumb's width in CSS pixels, a comfortable touch target; styles.css draws it at --split-thumb, which must match. */
+/** The thumb's width in CSS pixels, a comfortable touch target; styles/globe.css draws it at --split-thumb, which must match. */
 export const SPLIT_THUMB = 44;
 /** The input's range: about a pixel a step on a laptop screen. */
 export const SPLIT_STEPS = 1000;

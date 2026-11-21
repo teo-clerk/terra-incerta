@@ -37,8 +37,8 @@ export function App() {
       <header className="topbar">
         <a className="brand" href="#/" aria-label="Terra Incerta, home">
           <svg className="brand-mark" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
-            <rect width="24" height="24" rx="2" fill="var(--sign)" />
-            <path d="M12 4.5L19.5 12 12 19.5 4.5 12z" fill="var(--sign-ink)" />
+            <rect width="24" height="24" rx="2" fill="var(--accent)" />
+            <path d="M12 4.5L19.5 12 12 19.5 4.5 12z" fill="var(--on-accent)" />
           </svg>
           <span className="brand-name">Terra Incerta</span>
           <span className="brand-sub">an observatory that says how sure it is</span>

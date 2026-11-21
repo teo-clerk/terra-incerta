@@ -5,7 +5,7 @@ import { Cartesian3, Math as CesiumMath, FixedFrameTransforms, Matrix4, Perspect
 import type { CesiumWidget } from "@cesium/engine";
 import { bandLift, groundAngle, liftAngle, obliqueView, type Vec3 } from "./framing";
 
-/** Matches the phone layout in styles.css, where the card and the drawer share one bottom sheet. */
+/** Matches the phone layout in styles/narrow.css, where the card and the drawer share one bottom sheet. */
 export const ONE_SHEET_QUERY = "(max-width: 760px)";
 
 /** Never put the camera nearer a pole than this when moving it to lift a point up the view. */
@@ -15,7 +15,7 @@ const MAX_CAMERA_LAT = 89;
  * The band of the canvas (px from its top) that nothing covers once a card is open. On a wide screen the card and
  * the drawer sit to the sides of the globe's middle, so it is the whole canvas. On a phone the search and tabs cover
  * the top, and the card's sheet rises from the canvas's bottom edge: as tall as the open card is (its snap), or,
- * with no card open yet, the share of the window's height that styles.css gives a new card as --sheet-h.
+ * with no card open yet, the share of the window's height that styles/narrow.css gives a new card as --sheet-h.
  */
 function uncoveredBand(viewer: CesiumWidget): { height: number; top: number; bottom: number } {
   const canvas = viewer.canvas.getBoundingClientRect();

@@ -36,7 +36,7 @@ export function VanishingGreenhouse() {
       </p>
       <div className="toy-split">
         <svg viewBox="0 0 100 100" role="img" aria-label={`A 100 m cell with a greenhouse ${side.toFixed(0)} m on a side`} style={{ width: 120, height: 120 }}>
-          <rect x="0" y="0" width="100" height="100" fill="#3c5a2e" stroke="var(--rule)" />
+          <rect x="0" y="0" width="100" height="100" fill="#3c5a2e" stroke="var(--separator)" />
           <rect x={(100 - side) / 2} y={(100 - side) / 2} width={side} height={side} fill={visible ? "#d9e7f2" : "#9aa7b3"} stroke="#fff" strokeWidth="0.6" />
         </svg>
         <div>

@@ -17,18 +17,13 @@ import {
 } from "@cesium/engine";
 import type { PlaceIndex } from "../place/search";
 import { chooseLabels, decodeLine, eligible, type Basemap, type Box, type LabelCandidate, type LabelKind } from "./basemap";
+import { FONT, INK } from "./ink";
 
 const LAYOUT_MS = 250;
 /** The 1:110 million coastline is kilometres off once you zoom in, where the imagery shows the real coast. */
 const COASTS_ABOVE_KM = 3_000;
 const LINE_HEIGHT_M = 200;
 const R_KM = 6_371;
-const INK = { flap: "#f3f0e7", dim: "#b9b5aa", board: "#0d0e10" };
-const FONT: Record<LabelKind, string> = {
-  sea: "500 11px 'Martian Mono Variable', ui-monospace, monospace",
-  country: "800 12px 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif",
-  city: "600 12px 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif",
-};
 const CHAR_PX: Record<LabelKind, number> = { sea: 7, country: 7.6, city: 6.6 };
 const LABEL_H = 16;
 /** Names and town dots are pulled toward the camera so border lines near the ground pass under them. */
@@ -76,9 +71,9 @@ const priority = (s: Source): number => (s.kind === "sea" ? s.value : s.kind ===
 export function addMapLayer(viewer: CesiumWidget, basemap: Basemap, taken: () => Box[]): MapLayer {
   const scene = viewer.scene;
   const polylines = scene.primitives.add(new PolylineCollection()) as PolylineCollection;
-  lines(polylines, basemap.borders, basemap.scale, Color.fromCssColorString(INK.flap).withAlpha(0.38), 1);
+  lines(polylines, basemap.borders, basemap.scale, Color.fromCssColorString(INK.label).withAlpha(0.38), 1);
   const coasts = scene.primitives.add(new PolylineCollection()) as PolylineCollection;
-  lines(coasts, basemap.coastlines, basemap.scale, Color.fromCssColorString(INK.dim).withAlpha(0.35), 1);
+  lines(coasts, basemap.coastlines, basemap.scale, Color.fromCssColorString(INK.label2).withAlpha(0.35), 1);
   const labels = scene.primitives.add(new LabelCollection({ scene })) as LabelCollection;
   const dots = scene.primitives.add(new PointPrimitiveCollection()) as PointPrimitiveCollection;
   // Under everything else the globe draws (satellites, their paint, the place sign): lines, then dots, then names.
@@ -95,8 +90,8 @@ export function addMapLayer(viewer: CesiumWidget, basemap: Basemap, taken: () =>
       position: s.position,
       text: s.text,
       font: FONT[s.kind],
-      fillColor: Color.fromCssColorString(s.kind === "sea" ? INK.dim : INK.flap).withAlpha(s.kind === "sea" ? 0.55 : s.kind === "country" ? 0.8 : 0.95),
-      outlineColor: Color.fromCssColorString(INK.board).withAlpha(0.85),
+      fillColor: Color.fromCssColorString(s.kind === "sea" ? INK.label2 : INK.label).withAlpha(s.kind === "sea" ? 0.55 : s.kind === "country" ? 0.8 : 0.95),
+      outlineColor: Color.fromCssColorString(INK.halo).withAlpha(0.85),
       outlineWidth: s.kind === "sea" ? 2 : 3,
       style: LabelStyle.FILL_AND_OUTLINE,
       horizontalOrigin: isCity ? HorizontalOrigin.LEFT : HorizontalOrigin.CENTER,
@@ -106,7 +101,7 @@ export function addMapLayer(viewer: CesiumWidget, basemap: Basemap, taken: () =>
       eyeOffset: NAME_EYE_OFFSET,
     });
     const dot = isCity
-      ? dots.add({ position: s.position, pixelSize: 4, color: Color.fromCssColorString(INK.flap), outlineColor: Color.fromCssColorString(INK.board), outlineWidth: 1.5 })
+      ? dots.add({ position: s.position, pixelSize: 4, color: Color.fromCssColorString(INK.label), outlineColor: Color.fromCssColorString(INK.halo), outlineWidth: 1.5 })
       : undefined;
     shown.set(s.id, { label, dot });
   };

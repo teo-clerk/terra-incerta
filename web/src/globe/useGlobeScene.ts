@@ -5,7 +5,8 @@ import { Cartesian3, Cartographic, ClockRange, JulianDate, Math as CesiumMath } 
 import { SceneTransforms, ScreenSpaceEventHandler, ScreenSpaceEventType, type CesiumWidget } from "@cesium/engine";
 import { useEffect, useRef, useState } from "react";
 import type { EventLayer } from "../events/entities";
-import { addPlaceSign, addSatellites, LABEL_FONT, SIGN_FONT, type SatelliteLayer } from "../satellites/entities";
+import { FONT } from "./ink";
+import { addPlaceSign, addSatellites, type SatelliteLayer } from "../satellites/entities";
 import type { GroundPoint, Tracked } from "../satellites/orbit";
 import { dataUrl, fetchJson } from "../lib/data";
 import type { PlaceIndex } from "../place/search";
@@ -23,7 +24,7 @@ export function useFontsReady(): boolean {
   const [ready, setReady] = useState(false);
   useEffect(() => {
     let live = true;
-    Promise.all([document.fonts.load(LABEL_FONT), document.fonts.load(SIGN_FONT)])
+    Promise.all([document.fonts.load(FONT.label), document.fonts.load(FONT.sign)])
       .catch(() => undefined)
       .finally(() => { if (live) setReady(true); });
     return () => { live = false; };

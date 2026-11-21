@@ -3,10 +3,10 @@
 
 import { useId } from "react";
 
-/** The Lab's chart inks, from the page's tokens (styles.css): the data in Flap White; the value the slider is on in
+/** The Lab's chart inks, from the page's tokens (styles/tokens.css): the data in Flap White; the value the slider is on in
  * Signal Yellow, because it is the selection; the line below or beyond which a method stops working in Cancellation
  * Orange; secondary marks (histogram bars, guides) in Faded Flap. Two-series charts use their own data colours. */
-export const INK = { data: "var(--flap)", now: "var(--sign)", fails: "var(--cancel)", quiet: "var(--flap-faint)" } as const;
+export const INK = { data: "var(--label)", now: "var(--accent-text)", fails: "var(--bad)", quiet: "var(--label-3)" } as const;
 
 export type Series = { label: string; colour: string; points: [number, number][]; dashed?: boolean; dots?: boolean };
 export type Marker = { x?: number; y?: number; label: string; colour: string };

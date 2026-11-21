@@ -18,7 +18,7 @@ type ArenaFile = { world: string; generated: string; protocol: string | null; ro
 
 const isArena = (v: unknown): v is ArenaFile => isAnyObject(v) && Array.isArray(v.rows) && isAnyObject(v.comparisons);
 
-// On a phone the tables become stacked cards (styles.css), so every cell carries its column's name as data-label,
+// On a phone the tables become stacked cards (styles/narrow.css), so every cell carries its column's name as data-label,
 // and the table roles are stated outright: a table whose display is changed can lose them in some browsers.
 
 function Cell({ m, label }: { m?: Interval; label: string }) {

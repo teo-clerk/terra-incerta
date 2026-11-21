@@ -64,11 +64,11 @@ export function StaleOrbit() {
         ]}
       />
       <svg viewBox="0 0 400 70" role="img" aria-label="Swath drawn from stale elements, offset along track from the true swath" style={{ width: "100%" }}>
-        <rect x={150} y={10} width={100} height={50} fill="none" stroke="var(--flap-dim)" strokeDasharray="4 3" />
-        <text x={150} y={8} style={{ fill: "var(--flap-dim)", fontSize: 10 }}>true swath</text>
+        <rect x={150} y={10} width={100} height={50} fill="none" stroke="var(--label-2)" strokeDasharray="4 3" />
+        <text x={150} y={8} style={{ fill: "var(--label-2)", fontSize: 10 }}>true swath</text>
         {!withdrawn && <rect x={150 + shift} y={10} width={100} height={50} fill="rgba(86,180,233,0.3)" stroke="#56B4E9" />}
-        {withdrawn && <text x={200} y={40} textAnchor="middle" style={{ fill: "var(--cancel)", fontSize: 12 }}>footprint withdrawn</text>}
-        <text x={10} y={40} style={{ fill: "var(--flap-faint)", fontSize: 10 }}>direction of flight →</text>
+        {withdrawn && <text x={200} y={40} textAnchor="middle" style={{ fill: "var(--bad)", fontSize: 12 }}>footprint withdrawn</text>}
+        <text x={10} y={40} style={{ fill: "var(--label-3)", fontSize: 10 }}>direction of flight →</text>
       </svg>
       <Readout items={readouts} />
       <p className={withdrawn ? "verdict bad" : err > tol / 2 ? "verdict warn" : "verdict"}>

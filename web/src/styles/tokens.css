@@ -1,0 +1,52 @@
+/* The page's tokens, by role. Calm mode is :root; console mode (phase 2 of the fusion) redefines some of them under
+   [data-mode="console"]. Stage 1 of the calm shell renamed them by role at the Departure Board's values, so nothing
+   looks different yet: the signal yellow is now several roles (a fill, accent text, focus, status, a data ink) that
+   take different values in stage 2. The globe's canvas inks are the same colours in globe/ink.ts. */
+
+:root {
+  --backdrop: #05070a;
+  --surface: #0d0e10;
+  --surface-2: #121417;
+  --fill: #1c1f23;
+  --fill-hi: #23272c;
+  --edge: #060708;
+  --separator: #2a2e33;
+  --label: #f3f0e7;
+  --label-2: #b9b5aa;
+  --label-3: #8f8b82;
+
+  /* Fills: a pressed control, the main button, a chosen row. Text on them is --on-accent. */
+  --accent: #ffc72c;
+  --accent-hover: #ffd75c;
+  --on-accent: #0d0e10;
+  /* Links, and text or rules in the accent colour: the open tab, a selected row's edge, a kicker. */
+  --accent-text: #ffc72c;
+  --accent-text-hover: #ffd75c;
+  --focus: #ffc72c;
+  /* Status, always with a word: imaging now or live, a caution, a failure. Text on their fills is --on-status. */
+  --good: #ffc72c;
+  --warn: #ffc72c;
+  --bad: #ff6a3d;
+  --on-status: #0d0e10;
+  /* A data ink, not chrome: optical satellites and the strips they image (also in globe/ink.ts). */
+  --ink-optical: #ffc72c;
+
+  --font-text: "Atkinson Hyperlegible Next Variable", "Atkinson Hyperlegible Next", system-ui, sans-serif;
+  --font-data: "Martian Mono Variable", "Martian Mono", ui-monospace, monospace;
+  --data-stretch: 78%;
+
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 36px;
+  --radius: 3px;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --shadow: 0 12px 32px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+
+/* Console mode: the heads-up display's readouts and inks. Phase 2 fills this block; until then it repeats calm mode,
+   and a test holds it to tokens that :root declares. */
+[data-mode="console"] {
+  --font-data: "Martian Mono Variable", "Martian Mono", ui-monospace, monospace;
+}

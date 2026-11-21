@@ -4,7 +4,7 @@
 import { memo, useMemo } from "react";
 import { boardDate, boardTime } from "../lib/format";
 import { agoText } from "./describe";
-import { EVENT_INK } from "./entities";
+import { EVENT_INK } from "../globe/ink";
 import { RECENT_DAYS } from "./eonet";
 import { appearsBy, latestReport } from "./track";
 import { EVENT_KINDS, type EarthEvent, type EventKind } from "./types";

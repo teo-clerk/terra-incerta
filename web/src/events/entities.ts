@@ -15,17 +15,9 @@ import {
   type Entity,
 } from "@cesium/engine";
 import type { ScreenPoint } from "../globe/picking";
-import { INK, LABEL_FONT } from "../satellites/entities";
+import { EVENT_INK, FONT, INK } from "../globe/ink";
 import { appearsBy, positionAt } from "./track";
 import { EVENT_KINDS, type EarthEvent, type EventKind } from "./types";
-
-export const EVENT_INK: Record<EventKind, string> = {
-  storm: "#6fd3ff",
-  volcano: "#ff5a36",
-  fire: "#ff9a2e",
-  ice: "#d4f1ff",
-  quake: "#f07ad8",
-};
 
 const PIN_PX = 16;
 /** Below this the glyph's outline leaves no shape inside it. */
@@ -69,14 +61,14 @@ function glyph(kind: EventKind, px: number): HTMLCanvasElement {
     g.scale(DENSITY, DENSITY);
     drawShape(g, kind, px);
     g.lineWidth = 3;
-    g.strokeStyle = INK.board;
+    g.strokeStyle = INK.halo;
     g.stroke();
     if (kind === "quake") { g.lineWidth = 2; g.strokeStyle = EVENT_INK.quake; g.stroke(); }
     else { g.fillStyle = EVENT_INK[kind]; g.fill(); }
     if (kind === "storm" || kind === "quake") {
       g.beginPath();
       g.arc(px / 2, px / 2, kind === "storm" ? 2.5 : 1.5, 0, Math.PI * 2);
-      g.fillStyle = kind === "storm" ? INK.board : EVENT_INK.quake;
+      g.fillStyle = kind === "storm" ? INK.halo : EVENT_INK.quake;
       g.fill();
     }
   }
@@ -146,10 +138,10 @@ export function addEvents(viewer: CesiumWidget): EventLayer {
       label: {
         show: new CallbackProperty((time) => shownAt(e, msOf(time)) && (e.kind === "storm" || pinned.has(e.id)), false),
         text: labelText(e),
-        font: LABEL_FONT,
+        font: FONT.label,
         fillColor: Color.fromCssColorString(EVENT_INK[e.kind]),
         showBackground: true,
-        backgroundColor: Color.fromCssColorString(INK.board).withAlpha(0.82),
+        backgroundColor: Color.fromCssColorString(INK.halo).withAlpha(0.82),
         backgroundPadding: new Cartesian2(6, 4),
         style: LabelStyle.FILL,
         horizontalOrigin: HorizontalOrigin.LEFT,

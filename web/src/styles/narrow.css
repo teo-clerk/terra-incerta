@@ -1,0 +1,58 @@
+/* Narrow windows and phones. Loaded last: these rules override the base rules of every other file. */
+
+@media (max-width: 1100px) {
+  .first-run { top: auto; bottom: calc(var(--strip-h) + 80px); max-width: calc(100% - 2 * var(--gutter)); }
+  .speeds .tile-button:nth-child(n + 3) { display: none; }
+}
+
+/* A phone: the globe stays full screen; whatever is open (the card, else a drawer) rises as one bottom sheet. */
+@media (max-width: 760px) {
+  .topbar { padding: 6px var(--s3); gap: var(--s2); flex-wrap: nowrap; }
+  .brand-sub { display: none; }
+  nav a { padding: 5px 8px; font-size: 0.84rem; }
+  .globe-wrap { --gutter: 10px; --strip-h: 52px; --sheet-h: 56%; }
+  .hud-top { width: calc(100% - 2 * var(--gutter)); max-height: none; }
+  .hud-tab { height: 38px; padding: 0 4px; gap: 5px; font-size: 0.82rem; }
+  .drawer, .card {
+    position: fixed; left: 0; right: 0; top: auto; bottom: var(--strip-h); width: auto; height: var(--sheet-h); max-height: none; z-index: 6;
+    border-radius: 10px 10px 0 0; border-bottom: 0; animation: sheet-up 280ms var(--ease-out) both;
+  }
+  .drawer { padding-top: var(--s4); }
+  .card[data-snap="peek"] { --sheet-h: 30%; }
+  .card[data-snap="full"] { --sheet-h: calc(100% - 128px); }
+  @keyframes sheet-up { from { transform: translateY(24px); opacity: 0; } }
+  .front-card.has-card .drawer, .front-drawer.has-drawer .card { display: none; }
+  .sheet-handle { display: block; }
+  .hud-corner .now-showing, .zoom-plates, .credits { display: none; }
+  .has-card .hud-corner, .has-drawer .hud-corner { display: none; }
+  .hud-corner { bottom: calc(var(--strip-h) + 8px); }
+  .globe-wrap:has(.first-run) .hud-corner { display: none; }
+  .legend { padding: 5px 8px; gap: 2px 10px; }
+  .legend .plate-label, .legend-row { font-size: 0.74rem; }
+  .first-run { bottom: calc(var(--strip-h) + 10px); left: var(--gutter); right: var(--gutter); transform: none; flex-wrap: wrap; }
+  .card-title { font-size: 1.25rem; }
+  .speeds, .scrub-limit { display: none; }
+  .clock .flap { font-size: 1rem; }
+  .clock-rel, .now-word, .clock-utc { display: none; }
+  .clock-date { font-size: 0.66rem; }
+  .dock { gap: 6px; }
+  .dock .tile-button { padding: 5px 8px; }
+  .toy-split { grid-template-columns: 1fr; }
+  .arena-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .arena-table, .arena-table tbody { display: block; }
+  .arena-table tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; padding: 12px; border-bottom: 1px solid var(--separator); }
+  .arena-table td { display: block; padding: 0; border: 0; white-space: normal; }
+  .arena-table td.row-method { grid-column: 1 / -1; }
+  .arena-table td.row-n { grid-column: 1 / -1; }
+  .arena-table td[data-label]::before {
+    content: attr(data-label); content: attr(data-label) / ""; display: block; margin-bottom: 2px; font-family: var(--font-data); font-stretch: var(--data-stretch);
+    font-size: 0.66rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent-text); font-style: normal;
+  }
+  .arena-table td.row-n::before { display: inline; margin-right: 8px; }
+  .toy .control { grid-template-columns: 1fr 5rem; }
+  .toy .control input { grid-column: 1 / -1; grid-row: 2; }
+}
+
+@media (max-width: 520px) {
+  .brand-name { display: none; }
+}

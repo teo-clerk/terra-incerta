@@ -2,6 +2,7 @@
 // is doing now. The keyboard path to every marker on the globe.
 
 import type { SatelliteRecord } from "../lib/types";
+import { INK } from "../globe/ink";
 import { glyphColour } from "../satellites/entities";
 import type { Tracked } from "../satellites/orbit";
 import { missionFor } from "./missions";
@@ -9,12 +10,10 @@ import { satelliteStatus } from "./status";
 
 type Props = { tracked: Tracked[]; missing: SatelliteRecord[]; at: Date; selected: number | null; onSelect: (norad: number) => void };
 
-const GREY = "#7d8086";
-
 function Row({ t, record, at, selected, onSelect }: { t: Tracked | null; record: SatelliteRecord; at: Date; selected: boolean; onSelect: (n: number) => void }) {
   const status = satelliteStatus(t, record, at);
   const mission = missionFor(record);
-  const colour = t ? glyphColour(t) : GREY;
+  const colour = t ? glyphColour(t) : INK.idle;
   return (
     <li>
       <button type="button" className={selected ? "sat-row selected" : "sat-row"} aria-current={selected || undefined} onClick={() => onSelect(record.norad)}>
