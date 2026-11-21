@@ -1,0 +1,190 @@
+// What the globe draws and how it answers the pointer: the fleet and its paint, the clock window, the place sign,
+// and clicks matched in screen space (picking.ts) so every marker opens a card.
+
+import { Cartesian3, Cartographic, ClockRange, JulianDate, Math as CesiumMath } from "@cesium/core";
+import { SceneTransforms, ScreenSpaceEventHandler, ScreenSpaceEventType, type CesiumWidget } from "@cesium/engine";
+import { useEffect, useRef, useState } from "react";
+import type { EventLayer } from "../events/entities";
+import { addPlaceSign, addSatellites, LABEL_FONT, SIGN_FONT, type SatelliteLayer } from "../satellites/entities";
+import type { GroundPoint, Tracked } from "../satellites/orbit";
+import { dataUrl, fetchJson } from "../lib/data";
+import type { PlaceIndex } from "../place/search";
+import { isBasemap, type Box } from "./basemap";
+import { addMapLayer, type MapLayer } from "./mapLayer";
+import { HIT_RADIUS_PX, hitTest, type ScreenPoint } from "./picking";
+
+const DAY_MS = 86_400_000;
+const CLOCK_DAYS_AFTER_EPOCH = 30;
+/** How far back the time strip reaches: daily layers can be followed this far, satellites only within their limit. */
+const CLOCK_DAYS_BACK = 30;
+
+/** Labels and the place sign are drawn into canvases: wait for the faces, or the fallback font is baked in. */
+export function useFontsReady(): boolean {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let live = true;
+    Promise.all([document.fonts.load(LABEL_FONT), document.fonts.load(SIGN_FONT)])
+      .catch(() => undefined)
+      .finally(() => { if (live) setReady(true); });
+    return () => { live = false; };
+  }, []);
+  return ready;
+}
+
+/** The fleet on the globe, and the clock window: from 30 days ago (for the daily layers) to 30 days after the
+ * oldest epoch. Outside each satellite's age limit its footprint is withdrawn, and the strip hatches that span. */
+export function useSatelliteLayer(viewer: CesiumWidget | null, ready: boolean, tracked: Tracked[],
+  onWindow: (w: { start: Date; stop: Date }) => void): SatelliteLayer | null {
+  const [layer, setLayer] = useState<SatelliteLayer | null>(null);
+  const onWindowRef = useRef(onWindow);
+  useEffect(() => { onWindowRef.current = onWindow; }, [onWindow]);
+  useEffect(() => {
+    if (!viewer || !ready || tracked.length === 0) return;
+    const oldest = Math.min(...tracked.map((t) => t.epoch.getTime()));
+    const clock = viewer.clock;
+    clock.startTime = JulianDate.fromDate(new Date(Math.min(Date.now(), oldest) - CLOCK_DAYS_BACK * DAY_MS));
+    clock.stopTime = JulianDate.fromDate(new Date(oldest + CLOCK_DAYS_AFTER_EPOCH * DAY_MS));
+    clock.currentTime = JulianDate.now();
+    clock.clockRange = ClockRange.CLAMPED;
+    clock.multiplier = 60;
+    onWindowRef.current({ start: JulianDate.toDate(clock.startTime), stop: JulianDate.toDate(clock.stopTime) });
+    const added = addSatellites(viewer, tracked);
+    setLayer(added);
+    return () => { added.stop(); setLayer(null); };
+  }, [viewer, ready, tracked]);
+  return layer;
+}
+
+export function usePlaceSign(viewer: CesiumWidget | null, ready: boolean, point: GroundPoint, text: string): void {
+  useEffect(() => {
+    if (!viewer || !ready) return;
+    return addPlaceSign(viewer, point, text);
+  }, [viewer, ready, point, text]);
+}
+
+export interface PickHandlers {
+  onMarkers: (hits: ScreenPoint[], x: number, y: number) => void;
+  onGround: (lat: number, lon: number) => void;
+}
+
+function groundAt(viewer: CesiumWidget, position: { x: number; y: number }): { lat: number; lon: number } | null {
+  const { scene, camera } = viewer;
+  const ray = camera.getPickRay(position as never);
+  const hit = (ray && scene.globe.pick(ray, scene)) || camera.pickEllipsoid(position as never, scene.globe.ellipsoid);
+  if (!hit) return null;
+  const c = Cartographic.fromCartesian(hit);
+  return { lat: CesiumMath.toDegrees(c.latitude), lon: CesiumMath.toDegrees(c.longitude) };
+}
+
+const idOf = (marker: string | null, prefix: string): string | null => (marker?.startsWith(prefix) ? marker.slice(prefix.length) : null);
+
+/** Click: the markers under the pointer (satellites and event pins; a chooser if there are several), else the
+ * ground. Hover: the marker under the pointer keeps its label and the cursor says it can be clicked. */
+export function usePicking(viewer: CesiumWidget | null, satellites: SatelliteLayer | null, events: EventLayer | null,
+  selected: { norad: number | null; event: string | null }, handlers: PickHandlers): void {
+  const handlersRef = useRef(handlers);
+  useEffect(() => { handlersRef.current = handlers; }, [handlers]);
+  const selectedRef = useRef(selected);
+  const hovered = useRef<string | null>(null);
+  const { norad, event } = selected;
+  useEffect(() => {
+    selectedRef.current = { norad, event };
+    const sat = idOf(hovered.current, "sat-");
+    satellites?.highlight(norad, sat === null ? null : Number(sat));
+    events?.highlight(event, idOf(hovered.current, "evt-"));
+  }, [satellites, events, norad, event]);
+
+  useEffect(() => {
+    if (!viewer) return;
+    const canvas = viewer.scene.canvas;
+    const markers = (): ScreenPoint[] => [...(satellites?.screenPoints() ?? []), ...(events?.screenPoints() ?? [])];
+    let touch = false;
+    let frame = 0;
+    const onPointer = (e: PointerEvent) => { touch = e.pointerType === "touch"; };
+    canvas.addEventListener("pointerdown", onPointer);
+    const handler = new ScreenSpaceEventHandler(canvas);
+    handler.setInputAction((e: ScreenSpaceEventHandler.PositionedEvent) => {
+      const { x, y } = e.position;
+      const hits = hitTest(markers(), x, y, touch ? HIT_RADIUS_PX.touch : HIT_RADIUS_PX.mouse);
+      if (hits.length) { handlersRef.current.onMarkers(hits, x, y); return; }
+      const ground = groundAt(viewer, e.position);
+      if (ground) handlersRef.current.onGround(ground.lat, ground.lon);
+    }, ScreenSpaceEventType.LEFT_CLICK);
+    handler.setInputAction((e: ScreenSpaceEventHandler.MotionEvent) => {
+      if (frame) return;
+      const { x, y } = e.endPosition;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        const hit = hitTest(markers(), x, y, HIT_RADIUS_PX.mouse)[0] ?? null;
+        canvas.style.cursor = hit ? "pointer" : "";
+        const id = hit?.id ?? null;
+        if (id === hovered.current) return;
+        hovered.current = id;
+        const sat = idOf(id, "sat-");
+        satellites?.highlight(selectedRef.current.norad, sat === null ? null : Number(sat));
+        events?.highlight(selectedRef.current.event, idOf(id, "evt-"));
+      });
+    }, ScreenSpaceEventType.MOUSE_MOVE);
+    return () => {
+      cancelAnimationFrame(frame);
+      handler.destroy();
+      canvas.removeEventListener("pointerdown", onPointer);
+      canvas.style.cursor = "";
+    };
+  }, [viewer, satellites, events]);
+}
+
+/** A satellite's label sits to the right of its marker: the box a town name must not cover. */
+const SAT_LABEL_CHAR_PX = 7.5;
+function satelliteBoxes(layer: SatelliteLayer | null): Box[] {
+  return (layer?.screenPoints() ?? []).map((p) => ({ x: p.x - 10, y: p.y - 11, w: 28 + p.label.length * SAT_LABEL_CHAR_PX, h: 22 }));
+}
+
+/** Panels floating over the globe hide whatever is under them: names are not placed there. */
+const COVERING = ".hud-top, .card, .hud-corner, .zoom-plates, .first-run, .chooser";
+function coveredBoxes(canvas: HTMLCanvasElement): Box[] {
+  const origin = canvas.getBoundingClientRect();
+  return [...document.querySelectorAll(COVERING)].map((el) => {
+    const r = el.getBoundingClientRect();
+    return { x: r.left - origin.left, y: r.top - origin.top, w: r.width, h: r.height };
+  });
+}
+
+/** The place sign stands above its point, with the point's dot under it. */
+const SIGN_CHAR_PX = 11;
+function signBox(viewer: CesiumWidget, sign: { point: GroundPoint; text: string } | null): Box[] {
+  if (!sign) return [];
+  const win = SceneTransforms.worldToWindowCoordinates(viewer.scene, Cartesian3.fromDegrees(sign.point.lon, sign.point.lat, 0));
+  if (!win) return [];
+  const w = Math.max(90, sign.text.length * SIGN_CHAR_PX + 32);
+  return [{ x: win.x - w / 2, y: win.y - 60, w, h: 72 }];
+}
+
+/** Borders, coastlines and names drawn by the page (mapLayer.ts), shown while the names layer is on. A failed
+ * download leaves the globe without them and says nothing more: the imagery still shows where things are. */
+export function useMapLayer(viewer: CesiumWidget | null, on: boolean, places: PlaceIndex | null, satellites: SatelliteLayer | null,
+  sign: { point: GroundPoint; text: string } | null): boolean {
+  const [layer, setLayer] = useState<MapLayer | null>(null);
+  const [failed, setFailed] = useState(false);
+  const satellitesRef = useRef(satellites);
+  const signRef = useRef(sign);
+  useEffect(() => { satellitesRef.current = satellites; signRef.current = sign; }, [satellites, sign]);
+  useEffect(() => {
+    if (!viewer) return;
+    const controller = new AbortController();
+    let made: MapLayer | null = null;
+    fetchJson(dataUrl("basemap.json"), isBasemap, controller.signal)
+      .then((basemap) => {
+        if (viewer.isDestroyed()) return;
+        made = addMapLayer(viewer, basemap, () => [
+          ...coveredBoxes(viewer.scene.canvas), ...signBox(viewer, signRef.current), ...satelliteBoxes(satellitesRef.current),
+        ]);
+        setLayer(made);
+      })
+      .catch(() => { if (!controller.signal.aborted) setFailed(true); });
+    return () => { controller.abort(); made?.stop(); setLayer(null); };
+  }, [viewer]);
+  useEffect(() => { layer?.setVisible(on); }, [layer, on]);
+  useEffect(() => { layer?.setPlaces(places); }, [layer, places]);
+  return failed;
+}

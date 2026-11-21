@@ -1,0 +1,223 @@
+// Everything this page asks of CesiumJS: a viewer with no Cesium ion service, lit by the real sun, imagery from
+// the registry, and the frame-time ledger the launch checklist measures (doc 09 §5: median ≤ 16.7 ms, p95 ≤ 33.3 ms).
+
+import { BoundingSphere, Cartesian2, Cartesian3, Color, HeadingPitchRange, Math as CesiumMath } from "@cesium/core";
+import {
+  buildModuleUrl,
+  CameraEventType,
+  CesiumWidget,
+  Credit,
+  CreditDisplay,
+  ImageryLayer,
+  Ion,
+  KeyboardEventModifier,
+  TileMapServiceImageryProvider,
+  UrlTemplateImageryProvider,
+} from "@cesium/engine";
+import "@cesium/engine/Source/Widget/CesiumWidget.css";
+import { tileUrlFor } from "../layers/days";
+import { lightingFadeFor, NIGHT_LIGHTS_MIN_VIEW_KM, resolutionScaleFor, viewFade } from "./closeIn";
+import { createTerrain, type Terrain } from "./terrain";
+import { framingLon } from "../satellites/sun";
+import type { Layer } from "../lib/types";
+
+/** ESA's Earth-observation centre at Frascati: where the page opens, with the whole Earth in view. */
+export const HOME = { lat: 41.83, lon: 12.67, name: "ESA ESRIN, FRASCATI" } as const;
+const HOME_HEIGHT_M = 2.45e7;
+/** In a portrait window the field of view is vertical, so the camera comes closer to keep the Earth large. */
+const HOME_HEIGHT_PORTRAIT_M = 1.45e7;
+
+/** How far the opening view may turn toward the day-night line: less on a narrow window, where a long turn
+ * pushes ESRIN's sign off the edge. */
+const FRAMING_SHIFT_DEG = 45;
+const FRAMING_SHIFT_PORTRAIT_DEG = 18;
+
+/** The opening view: the whole Earth, centred near ESRIN but turned toward the nearer day-night line. */
+export const homeView = (at: Date = new Date(), portrait = false): Cartesian3 =>
+  Cartesian3.fromDegrees(framingLon(HOME.lon, at, portrait ? FRAMING_SHIFT_PORTRAIT_DEG : FRAMING_SHIFT_DEG),
+    HOME.lat - (portrait ? 6 : 10), portrait ? HOME_HEIGHT_PORTRAIT_M : HOME_HEIGHT_M);
+
+/** The real sun's shading (and the ground atmosphere, which fades with it) lifts as the camera comes down past the
+ * height where the city lights step aside (closeIn.ts): the night places, the Nile at night among them, are seen
+ * from above it, dark with their lights; closer in, a place at night shows the 10 m mosaic rather than 500 m blurs of
+ * light over a black ground. Cesium measures these distances from Earth's centre. */
+const LIGHTING_FADE = lightingFadeFor(NIGHT_LIGHTS_MIN_VIEW_KM);
+/** Far away, Cesium's ground atmosphere paints the night side over with dark sky colour, which would hide the
+ * city lights; these distances (also from Earth's centre, 30,000 and 60,000 km) keep the night surface visible from
+ * orbit. */
+const NIGHT_FADE_OUT_M = 3.0e7;
+const NIGHT_FADE_IN_M = 6.0e7;
+/** The globe shades its night side to 30 %; city lights are brightened to read as lights through it. */
+const NIGHT_LIGHTS_BRIGHTNESS = 2.6;
+const MIN_ZOOM_M = 150;
+const MAX_ZOOM_M = 4.5e7;
+
+function escapeHtml(text: string): string {
+  return text.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] ?? c);
+}
+
+const TERRAIN = new WeakMap<CesiumWidget, Terrain>();
+
+/** The relief behind a viewer: its elevation reader and tile counts. */
+export const terrainOf = (viewer: CesiumWidget): Terrain | undefined => TERRAIN.get(viewer);
+
+/** The camera's angle when tilted: relief only reads obliquely (these heightmaps carry no shading normals). */
+export const TILT_PITCH_DEG = -45;
+const TOP_DOWN_PITCH_DEG = -90;
+
+/** The ground point in the middle of the view: terrain if loaded, else the ellipsoid. */
+export function viewCentre(viewer: CesiumWidget): Cartesian3 | undefined {
+  const { scene, camera } = viewer;
+  const middle = new Cartesian2(scene.canvas.clientWidth / 2, scene.canvas.clientHeight / 2);
+  const ray = camera.getPickRay(middle);
+  return (ray && scene.globe.pick(ray, scene)) ?? camera.pickEllipsoid(middle) ?? undefined;
+}
+
+/** Tilt the view to look across the ground, or back to straight down, turning about the middle of the view. */
+export function tiltView(viewer: CesiumWidget, tilted: boolean, durationS: number): void {
+  const centre = viewCentre(viewer);
+  if (!centre) return;
+  const camera = viewer.camera;
+  const range = Cartesian3.distance(camera.positionWC, centre);
+  const pitch = CesiumMath.toRadians(tilted ? TILT_PITCH_DEG : TOP_DOWN_PITCH_DEG);
+  camera.flyToBoundingSphere(new BoundingSphere(centre, 0), { offset: new HeadingPitchRange(camera.heading, pitch, range), duration: durationS });
+}
+
+/** A bare CesiumWidget: the engine only. The Viewer's widgets bundle Knockout, whose start-up evaluates a
+ * string, which this page's Content-Security-Policy forbids; the clock controls are our own instead. */
+export function createViewer(container: HTMLElement, creditContainer?: HTMLElement): CesiumWidget {
+  // No ion token: nothing on this page may depend on a credential shipped to the browser (doc 04 §6). With no ion
+  // service in use, the library is credited in words rather than with the ion logo.
+  Ion.defaultAccessToken = "";
+  CreditDisplay.cesiumCredit = new Credit('<a href="https://cesium.com/platform/cesiumjs/" target="_blank" rel="noopener noreferrer">CesiumJS</a>', true);
+  const terrain = createTerrain();
+  const viewer = new CesiumWidget(container, {
+    baseLayer: false,
+    shouldAnimate: true,
+    // Drawn at the screen's own pixels (up to 2x), not the browser's CSS pixels stretched: on a 2x screen the
+    // recommended resolution halves the globe's sharpness, labels and lines included.
+    useBrowserRecommendedResolution: false,
+    terrainProvider: terrain.provider,
+    // Credits sit in the page's own corner, clear of the time strip and the card.
+    ...(creditContainer ? { creditContainer } : {}),
+  });
+  TERRAIN.set(viewer, terrain);
+  followPixelRatio(viewer);
+  const { scene } = viewer;
+  const globe = scene.globe;
+  globe.baseColor = Color.fromCssColorString("#0b1016");
+  globe.enableLighting = true;
+  globe.dynamicAtmosphereLighting = true;
+  globe.dynamicAtmosphereLightingFromSun = true;
+  globe.showGroundAtmosphere = true;
+  globe.lightingFadeOutDistance = LIGHTING_FADE.out;
+  globe.lightingFadeInDistance = LIGHTING_FADE.in;
+  globe.nightFadeOutDistance = NIGHT_FADE_OUT_M;
+  globe.nightFadeInDistance = NIGHT_FADE_IN_M;
+
+  const controller = scene.screenSpaceCameraController;
+  // A trackpad pinch reaches the page as a wheel event with Ctrl held. Cesium swallows that event but only zooms
+  // on a bare wheel, so pinching did nothing: map Ctrl+wheel to zoom too.
+  controller.zoomEventTypes = [
+    CameraEventType.RIGHT_DRAG,
+    CameraEventType.WHEEL,
+    CameraEventType.PINCH,
+    { eventType: CameraEventType.WHEEL, modifier: KeyboardEventModifier.CTRL },
+  ];
+  controller.minimumZoomDistance = MIN_ZOOM_M;
+  controller.maximumZoomDistance = MAX_ZOOM_M;
+  viewer.camera.setView({ destination: homeView(new Date(), container.clientHeight > container.clientWidth) });
+  return viewer;
+}
+
+/** Keeps the canvas at the screen's density, capped, as the window moves between screens or the page is zoomed (both
+ * change ``devicePixelRatio``); checked before each frame, and gone with the scene. */
+function followPixelRatio(viewer: CesiumWidget): void {
+  let seen = 0;
+  const apply = () => {
+    const dpr = window.devicePixelRatio || 1;
+    if (dpr === seen) return;
+    seen = dpr;
+    viewer.resolutionScale = resolutionScaleFor(dpr);
+  };
+  apply();
+  viewer.scene.preRender.addEventListener(apply);
+}
+
+/** The camera's height above the ellipsoid, km. */
+export const cameraHeightKm = (viewer: CesiumWidget): number => viewer.camera.positionCartographic.height / 1000;
+
+export { viewFade };
+
+const ZOOM_IN_FACTOR = 0.5;
+const ZOOM_OUT_FACTOR = 2;
+
+/** One step of the zoom buttons or the +/− keys: halve or double the height, within the controller's limits.
+ * The camera moves along its view line, so a tilted view keeps its centre and quick presses compound exactly. */
+export function zoomStep(viewer: CesiumWidget, direction: 1 | -1): void {
+  const camera = viewer.camera;
+  const height = camera.positionCartographic.height;
+  const target = Math.min(MAX_ZOOM_M, Math.max(MIN_ZOOM_M, height * (direction > 0 ? ZOOM_IN_FACTOR : ZOOM_OUT_FACTOR)));
+  if (direction > 0) camera.zoomIn(height - target);
+  else camera.zoomOut(target - height);
+}
+
+/** One imagery layer per registry entry and day (a daily layer's {date}), credited with the registry's attribution.
+ * A ``wms`` source uses the same template provider: Cesium fills the tile's projected box into its URL. */
+export function imageryLayerFor(layer: Layer, day: string): ImageryLayer | null {
+  const credit = new Credit(escapeHtml(layer.attribution), false);
+  const tiles = layer.tiles;
+  const options = {
+    alpha: layer.opacity,
+    dayAlpha: layer.lighting === "night" ? 0 : 1,
+    nightAlpha: layer.lighting === "day" ? 0 : 1,
+    brightness: layer.lighting === "night" ? NIGHT_LIGHTS_BRIGHTNESS : 1,
+  };
+  if (tiles.type === "tms-bundled") {
+    return ImageryLayer.fromProviderAsync(
+      TileMapServiceImageryProvider.fromUrl(buildModuleUrl("Assets/Textures/NaturalEarthII"), { credit }),
+      options,
+    );
+  }
+  const url = tileUrlFor(layer, day);
+  if ((tiles.type === "xyz" || tiles.type === "wmts-kvp" || tiles.type === "wms") && url) {
+    const provider = new UrlTemplateImageryProvider({
+      url,
+      maximumLevel: tiles.max_zoom,
+      minimumLevel: tiles.min_zoom,
+      tileWidth: tiles.tile_size,
+      tileHeight: tiles.tile_size,
+      credit,
+    });
+    // A server whose tiles start at a deeper zoom (WorldCover: 6) is not asked for the coarse tiles above it, and the
+    // layer is applied only to terrain tiles that fine (geographic level L matches Web Mercator zoom L + 1); otherwise
+    // a whole-globe view would ask for thousands of its smallest tiles.
+    const minimumTerrainLevel = tiles.min_zoom > 0 ? tiles.min_zoom - 1 : undefined;
+    return new ImageryLayer(provider, { ...options, minimumTerrainLevel });
+  }
+  return null;
+}
+
+export interface FrameStats {
+  frames: number;
+  medianMs: number;
+  p95Ms: number;
+}
+
+/** Records frame-to-frame times after the scene renders; read by the end-to-end test. */
+export function trackFrameTimes(viewer: CesiumWidget, keep = 600): { stats: () => FrameStats; stop: () => void } {
+  const times: number[] = [];
+  let last = performance.now();
+  const remove = viewer.scene.postRender.addEventListener(() => {
+    const now = performance.now();
+    times.push(now - last);
+    if (times.length > keep) times.shift();
+    last = now;
+  });
+  const stats = (): FrameStats => {
+    const sorted = [...times].sort((a, b) => a - b);
+    const at = (q: number) => sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))] ?? NaN;
+    return { frames: sorted.length, medianMs: at(0.5), p95Ms: at(0.95) };
+  };
+  return { stats, stop: remove };
+}

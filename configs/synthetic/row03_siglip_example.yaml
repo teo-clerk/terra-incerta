@@ -1,0 +1,7 @@
+# Row 3 — The same space, queried by example
+extends: base.yaml
+name: row03_siglip_example
+row: 3
+title: Major TOM SigLIP, example query
+question: The same space, queried by example
+family: siglip

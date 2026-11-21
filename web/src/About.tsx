@@ -1,0 +1,119 @@
+import { TERRAIN_NOTICES } from "./globe/terrainCredits";
+import type { Loaded } from "./lib/data";
+import type { ElementsFile, LayerRegistry } from "./lib/types";
+import { CREDIT } from "./sentinel2/credit";
+import { REPO_URL } from "./site";
+import { OriginBadge } from "./ui/OriginBadge";
+
+const API_ON = Boolean(import.meta.env.VITE_API_URL);
+/** An attribution that already names its licence as a whole phrase ("… (public domain)") is not followed by it again. */
+const named = (attribution: string, licence: string) =>
+  new RegExp(`(^|[^\\w])${licence.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^\\w])`, "i").test(attribution);
+
+type Props = { registry: Loaded<LayerRegistry>; elements: Loaded<ElementsFile> };
+
+export default function About({ registry, elements }: Props) {
+  return (
+    <div className="page">
+      <header>
+        <h1>About this observatory</h1>
+        <p className="lede">
+          A public globe of Earth-observation layers, and estimates of its own, in which nothing is shown as more
+          certain, more recent or more official than its evidence. Where the evidence is thin, it says
+          "not enough evidence here" and shows nothing.
+        </p>
+      </header>
+
+      <h2>How to read a layer</h2>
+      <ul>
+        <li><OriginBadge origin="official" /> An agency's product as released. Its accuracy is the agency's statement, linked from the layer.</li>
+        <li><OriginBadge origin="own-model" /> Estimated here. It carries a trust panel generated from a pre-registered evaluation on held-out places; the panel's numbers are tested against their source.</li>
+        <li><OriginBadge origin="forecast" /> A prediction, shown with the time it was issued and the time it is for.</li>
+      </ul>
+      <p>
+        Every layer also states its producer, licence and data date. A layer older than its refresh interval is
+        marked stale. Satellite swaths are drawn only while their orbital elements are young enough that the drawing
+        is within a tenth of the swath's width of the truth; past that, the swath is withdrawn and the reason shown.
+      </p>
+
+      <h2>What is here today, and what is not</h2>
+      <p>
+        Live today: the globe, the fleet from current orbital elements, the official layers below, live events, each
+        place's next satellite passes, its newest clear Sentinel-2 picture read at 10 m from the archive in your
+        browser (and a fire's before and after, with how badly it burned), The Lab, and the Arena run on a synthetic
+        world whose answers are planted. Not yet: the embedding search, habitat and change layers on real data. They
+        need data exports that have not been made, and each will appear only with its trust panel.
+      </p>
+
+      <h2>Sources and licences</h2>
+      <ul>
+        {registry.status === "ready" ? (
+          registry.data.layers.map((l) => (
+            <li key={l.id}><strong>{l.title}</strong>: {l.attribution}{named(l.attribution, l.licence) ? "" : ` (${l.licence})`}</li>
+          ))
+        ) : (
+          <li className="muted">{registry.status === "error" ? "The layers' sources could not be loaded; each layer names its own on the globe." : "Loading the layers' sources…"}</li>
+        )}
+        {elements.status === "ready" && <li><strong>Orbital elements</strong>: {elements.data.attribution}</li>}
+        <li>
+          <strong>The live 10 m pictures</strong>: {CREDIT} Sentinel data are free, full and open under the Sentinel
+          Data Legal Notice; cite as doi:10.5270/S2_-742ikth.
+        </li>
+        <li>
+          <strong>Relief and clicked heights</strong>: <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener noreferrer">Terrain
+          Tiles</a> on AWS Open Data, with the notices of the elevation data in it (below).
+        </li>
+        <li>
+          <strong>Live events</strong>: NASA's Earth Observatory Natural Event Tracker (EONET). NASA states no licence for
+          it; its services are &ldquo;intended to be used for visualization and general information purposes only&rdquo;.
+        </li>
+        <li><strong>Earthquakes</strong>: the U.S. Geological Survey's earthquake feed, in the U.S. public domain. Credit: U.S. Geological Survey.</li>
+      </ul>
+      <p className="small faint">Terrain Tiles notices: {TERRAIN_NOTICES.join(" ")}</p>
+      <p className="small faint">
+        Globe: CesiumJS (Apache-2.0), with no Cesium ion services. Propagation: satellite.js (MIT), checked in tests
+        against the Vallado-verified Python sgp4 package. The full source register, with the dates each was read, is
+        SOURCES.md in the repository.
+      </p>
+
+      <h2>This site's code</h2>
+      <p>
+        The code is free software under the MIT licence; the files it publishes are drawn from the sources above and
+        keep their licences.{" "}
+        {REPO_URL ? (
+          <>The source, the methods and the evaluation protocol are in <a href={REPO_URL} target="_blank" rel="noopener noreferrer">its
+          repository</a>.</>
+        ) : (
+          <>The source, the methods and the evaluation protocol are in its repository, with LICENSE.</>
+        )}
+      </p>
+
+      <h2>Privacy</h2>
+      <p>
+        This site sets no cookies and runs no analytics. It keeps one note in your browser: that you have seen the
+        first-visit hint.
+      </p>
+      <p>
+        GitHub, which serves the site, sees your IP address, as any host does. Opening it, your browser fetches the map
+        tiles in view from the layers' hosts (EOX, Terrascope, OpenStreetMap, NASA GIBS) and the relief from Amazon's
+        servers, and reads the live events from NASA EONET and the U.S. Geological Survey; each sees your IP address,
+        your browser and this site's address, and the tile hosts see which part of the world you look at. Clicking a
+        point computes its passes in your browser; its height and the reading of a layer under the cursor come from
+        the tiles around it (about 10 km across for the height, narrower away from the equator), so those hosts can
+        tell the area, though the point itself is not sent{API_ON ? " to them" : ""}. &ldquo;Use my location&rdquo;
+        asks your browser where you are and keeps the answer in the page.
+      </p>
+      {API_ON && (
+        <p>
+          This copy of the site uses the observatory's API: opening a point sends its coordinates there, rounded to
+          about 1 km first, and they are logged no finer.
+        </p>
+      )}
+      <p>
+        {API_ON ? "Beyond that, a" : "A"} place leaves the page only when you ask for its 10 m picture and agree: a box about 20 km across (60 km if
+        you widen it), snapped to 0.05°, goes to Element 84 Earth Search, and the parts of the picture you look at are
+        read from Amazon's archive. For a fire it is the box around NASA's report of it, a public point. &ldquo;Stop sending places&rdquo; on the card ends that for the visit.
+      </p>
+    </div>
+  );
+}

@@ -1,0 +1,3115 @@
+{
+ "measured": "2026-11-16",
+ "what": "The live 10 m Sentinel-2 picture, timed in the page on the real archive (Earth Search, Element 84): per Cesium tile, the time to get its pixels (inflateMs: the slowest owner's cut, inflating included) and to draw them (drawMs, in the worker), the bytes and requests, the file tiles sent and how often they were inflated, and the page's frame times and long tasks while the tiles came in.",
+ "method": {
+  "script": "web/scripts/ledger/s2-ledger.mjs --repeat 3 (make s2-ledger), headless Chromium with this machine's GPU (ANGLE gl-egl), one page per case and repeat, each view measured from its press until neither bytes nor tiles changed for 5 s (8 s on the phone)",
+  "pooling": "each case is run 3 times; 'pooled' puts the tiles of every run of a view together, and a 95th percentile is given only from 21 tiles (below that, the rank quantile() takes is the slowest tile)",
+  "desktop": "1440 x 900, device pixel ratio 1, no throttling",
+  "phone": "390 x 844, device pixel ratio 3, touch (so the 15 MB budget), every thread of the page slowed 4x by web/scripts/ledger/duty.mjs (SIGSTOP for 12 ms, SIGCONT for 4 ms, on Chrome's renderer processes)",
+  "why_not_devtools_throttling": "Emulation.setCPUThrottlingRate slows a page's main thread only; on a worker target Chromium 155 answers 'Operation is only supported for pages, not workers', and the tiles are drawn in workers",
+  "throttle_calibration": {
+   "task": "a 5 ms busy loop in a worker, 60 runs",
+   "free": {
+    "p50": 5,
+    "p95": 5.4,
+    "mean": 5
+   },
+   "quantum 4 ms": {
+    "p50": 17.6,
+    "p95": 33.1,
+    "mean": 20.7,
+    "mean_ratio": 4.14
+   },
+   "quantum 2 ms": {
+    "p50": 18.4,
+    "p95": 31.2,
+    "mean": 21.5,
+    "mean_ratio": 4.3
+   },
+   "quantum 1 ms": {
+    "p50": 21.7,
+    "p95": 29.1,
+    "mean": 22.8,
+    "mean_ratio": 4.56
+   },
+   "reading": "the mean is about 4x, but on short tasks the stop-and-go stretches the 95th percentile to about 6x: the phone's p95 draw times are pessimistic. The GPU process is not slowed."
+  },
+  "cases": "esrin: ESRIN, Frascati (41.8279 N, 12.6744 E), two tiles of one pass joined, the three views in turn on one page; tamanrasset: one desert tile; wide: ESRIN at 20 then 60 km; fire: eonet-EONET_25827 (the pinned South Tank Trail fire, De Soto NF, Mississippi), the pair split then burn severity"
+ },
+ "gate": {
+  "rule": "ship a WebGL2 renderer in the worker only if the phone's p95 draw time is over 15 ms and the GPU halves it",
+  "phone_p95_draw_ms_pooled": {
+   "esrin phone True colour": 49,
+   "esrin phone Vegetation": 49.4,
+   "esrin phone Infrared": 49.5,
+   "tamanrasset phone True colour": 64.3,
+   "fire phone Split": "6 tiles: no p95, max is the slowest (6 tiles)",
+   "fire phone Burn severity": "6 tiles: no p95, max is the slowest (6 tiles)"
+  },
+  "desktop_p95_draw_ms_times_4": {
+   "esrin desktop True colour": 32.8,
+   "esrin desktop Vegetation": 42.8,
+   "esrin desktop Infrared": 39.2,
+   "tamanrasset desktop True colour": 51.2,
+   "wide desktop True colour": 34.8,
+   "wide desktop Wider view (60 km)": 37.6,
+   "fire desktop Split": 47.2,
+   "fire desktop Burn severity": 68.4
+  },
+  "first_condition": "met in every view with enough tiles, measured or modelled (desktop p95 x 4)",
+  "gpu_prototype_p95_ms": {
+   "true colour": {
+    "desktop": [
+     3.9,
+     3.3
+    ],
+    "phone": [
+     17.1,
+     15.7
+    ]
+   },
+   "infrared": {
+    "desktop": [
+     7.6,
+     3.8
+    ],
+    "phone": [
+     33.2,
+     15.7
+    ]
+   },
+   "order": "[CPU, GPU]"
+  },
+  "page_against_prototype": "the page's drawMs includes laying the pieces into patches, which a GPU renderer would need as well, and runs beside inflation and the globe; the prototype times the drawing alone on ready patches, so it shows the most the GPU could save",
+  "second_condition": "not met in true colour (the GPU is 1.1x to 1.2x faster); met narrowly in infrared (2.0x on the desktop, 2.1x on the slowed phone, whose GPU runs at desktop speed)",
+  "decision": "not shipped. True colour, the view every picture opens in, gains nothing; the multi-band views halve only narrowly and on a GPU the emulation leaves fast; a tile's drawing is about 1 % of the time to a picture (the slowed phone's first ESRIN tile came about 7 s after the press, nearly all of it the catalogue, the cloud masks and the network), so a visitor would not see it; and a second renderer must be kept in step with the first (within 1 per channel on 3.9 million pixels per view here, but class thresholds in float32 would move boundary pixels in burn severity) and brings its own failures: a lost context, software WebGL slower than the CPU, sharing the GPU with the globe. The prototype stays in web/scripts/ledger/gpu-bench.worker.ts."
+ },
+ "changes_measured": {
+  "baseline": "before Phase 5: a Cesium tile went to the worker chosen by its first file tile, which inflated every file tile the job carried and drew with a lookup per pixel",
+  "final": "each file tile owned by one worker (inflated once, kept, windows cut from it), one dense patch per file, the control grid interpolated per row, bilinear reads with one bounds check; edges padded with the nearest drawn colour for the globe's mipmaps; true colour treats any band at 0 as no data",
+  "after_review": "the ground under the picture is cleared with uniforms (the globe's lighting fade distances and the fog's visual density) instead of switching the ground atmosphere and the fog off, which are shader defines: laying ESRIN's true colour linked 7 globe programs before and 3 after (the rest are Cesium's own variants for a new imagery layer); a stalled worker is replaced after 20 s of silence with jobs waiting (at most 3 times) and its jobs tried once more; new file tiles go to the worker owning the fewest inflated bytes; the value under the cursor is inflated ahead of waiting tiles; 8-bit files are laid into 8-bit patches"
+ },
+ "long_tasks": {
+  "reading": "Cesium compiling and linking the globe's surface programs when the picture's layers are added (CPU profile: getProgramParameter, getDerivedShaderProgram); the picture's own code makes none",
+  "totals_all_views": {
+   "desktop": {
+    "before_ms": 326,
+    "after_first_run_ms": 123,
+    "after_each_run_ms": [
+     123,
+     52,
+     0
+    ],
+    "after_mean_ms": 58
+   },
+   "phone": {
+    "before_ms": 2280,
+    "after_first_run_ms": 1497,
+    "after_each_run_ms": [
+     1497,
+     1466,
+     1304
+    ],
+    "after_mean_ms": 1422
+   }
+  },
+  "compare": "the run before the fixes was one run in a fresh browser, so compare it with after_first_run_ms; the later runs share the browser and may reuse its compiled programs",
+  "per_view": {
+   "esrin desktop True colour": {
+    "before_ms": 146,
+    "after_ms_per_run": [
+     123,
+     0,
+     0
+    ]
+   },
+   "esrin desktop Vegetation": {
+    "before_ms": 0,
+    "after_ms_per_run": [
+     0,
+     0,
+     0
+    ]
+   },
+   "esrin desktop Infrared": {
+    "before_ms": 0,
+    "after_ms_per_run": [
+     0,
+     0,
+     0
+    ]
+   },
+   "esrin phone True colour": {
+    "before_ms": 532,
+    "after_ms_per_run": [
+     393,
+     420,
+     405
+    ]
+   },
+   "esrin phone Vegetation": {
+    "before_ms": 0,
+    "after_ms_per_run": [
+     0,
+     0,
+     0
+    ]
+   },
+   "esrin phone Infrared": {
+    "before_ms": 0,
+    "after_ms_per_run": [
+     0,
+     0,
+     0
+    ]
+   },
+   "tamanrasset desktop True colour": {
+    "before_ms": 0,
+    "after_ms_per_run": [
+     0,
+     0,
+     0
+    ]
+   },
+   "tamanrasset phone True colour": {
+    "before_ms": 923,
+    "after_ms_per_run": [
+     679,
+     500,
+     484
+    ]
+   },
+   "wide desktop True colour": {
+    "before_ms": 0,
+    "after_ms_per_run": [
+     0,
+     52,
+     0
+    ]
+   },
+   "wide desktop Wider view (60 km)": {
+    "before_ms": 53,
+    "after_ms_per_run": [
+     0,
+     0,
+     0
+    ]
+   },
+   "fire desktop Split": {
+    "before_ms": 0,
+    "after_ms_per_run": [
+     0,
+     0,
+     0
+    ]
+   },
+   "fire desktop Burn severity": {
+    "before_ms": 127,
+    "after_ms_per_run": [
+     0,
+     0,
+     0
+    ]
+   },
+   "fire phone Split": {
+    "before_ms": 723,
+    "after_ms_per_run": [
+     425,
+     546,
+     415
+    ]
+   },
+   "fire phone Burn severity": {
+    "before_ms": 102,
+    "after_ms_per_run": [
+     0,
+     0,
+     0
+    ]
+   }
+  }
+ },
+ "frames": "the page's frames stay at 16.7 ms p50 while tiles stream in",
+ "machine": {
+  "cpu": "Intel(R) Core(TM) Ultra 9 185H",
+  "cores": 22,
+  "browser": "Chromium 155.0.8059.84 (headless)",
+  "gpu": "ANGLE (Intel, Mesa Intel(R) Arc(tm) Graphics (MTL), OpenGL ES 3.2)"
+ },
+ "runs": {
+  "baseline": {
+   "measured": "2026-11-16",
+   "cases": [
+    {
+     "case": "esrin",
+     "device": "desktop",
+     "when": "Sentinel-2C · 31 OCT 2026 · 10:09 UTC 16.4 days ago · 91 % of this view clear in the scene's own cloud mask. Joined from the 2 neighbouring tiles of this pass t",
+     "phases": [
+      {
+       "view": "True colour",
+       "state": "ready",
+       "budgetMB": 40,
+       "bytesMB": 6.31,
+       "requests": 49,
+       "tiles": 42,
+       "emptyTiles": 6,
+       "fileTiles": 11,
+       "inflations": 39,
+       "drawMs": {
+        "n": 42,
+        "p50": 6.4,
+        "p95": 10.3,
+        "max": 12,
+        "mean": 6.7
+       },
+       "inflateMs": {
+        "n": 42,
+        "p50": 13,
+        "p95": 46,
+        "max": 53.2,
+        "mean": 18.3
+       },
+       "frameMs": {
+        "n": 885,
+        "p50": 16.7,
+        "p95": 16.7,
+        "max": 83.3,
+        "mean": 16.9
+       },
+       "longTasks": {
+        "n": 3,
+        "totalMs": 206
+       },
+       "firstTileMs": 6036,
+       "settledMs": 9842
+      },
+      {
+       "view": "Vegetation",
+       "state": "ready",
+       "budgetMB": 40,
+       "bytesMB": 8.1,
+       "requests": 35,
+       "tiles": 40,
+       "emptyTiles": 6,
+       "fileTiles": 37,
+       "inflations": 144,
+       "drawMs": {
+        "n": 40,
+        "p50": 10.9,
+        "p95": 32,
+        "max": 34.1,
+        "mean": 12.4
+       },
+       "inflateMs": {
+        "n": 40,
+        "p50": 54.1,
+        "p95": 141,
+        "max": 169.7,
+        "mean": 54.7
+       },
+       "frameMs": {
+        "n": 721,
+        "p50": 16.7,
+        "p95": 16.8,
+        "max": 16.8,
+        "mean": 16.7
+       },
+       "longTasks": {
+        "n": 0,
+        "totalMs": 0
+       },
+       "firstTileMs": 315,
+       "settledMs": 6925
+      },
+      {
+       "view": "Infrared",
+       "state": "ready",
+       "budgetMB": 40,
+       "bytesMB": 6.77,
+       "requests": 30,
+       "tiles": 40,
+       "emptyTiles": 6,
+       "fileTiles": 34,
+       "inflations": 127,
+       "drawMs": {
+        "n": 40,
+        "p50": 19.4,
+        "p95": 51.7,
+        "max": 57.3,
+        "mean": 19.8
+       },
+       "inflateMs": {
+        "n": 40,
+        "p50": 28.2,
+        "p95": 133.2,
+        "max": 151.6,
+        "mean": 40.5
+       },
+       "frameMs": {
+        "n": 799,
+        "p50": 16.7,
+        "p95": 16.8,
+        "max": 16.8,
+        "mean": 16.7
+       },
+       "longTasks": {
+        "n": 0,
+        "totalMs": 0
+       },
+       "firstTileMs": 308,
+       "settledMs": 8214
+      }
+     ],
+     "errors": []
+    },
+    {
+     "case": "esrin",
+     "device": "phone",
+     "when": "Sentinel-2C · 31 OCT 2026 · 10:09 UTC 16.4 days ago · 91 % of this view clear in the scene's own cloud mask. Joined from the 2 neighbouring tiles of this pass t",
+     "phases": [
+      {
+       "view": "True colour",
+       "state": "ready",
+       "budgetMB": 15,
+       "bytesMB": 1.69,
+       "requests": 41,
+       "tiles": 12,
+       "emptyTiles": 0,
+       "fileTiles": 3,
+       "inflations": 9,
+       "drawMs": {
+        "n": 12,
+        "p50": 33.6,
+        "p95": 49.6,
+        "max": 49.6,
+        "mean": 36.3
+       },
+       "inflateMs": {
+        "n": 12,
+        "p50": 82.8,
+        "p95": 213.5,
+        "max": 213.5,
+        "mean": 86.4
+       },
+       "frameMs": {
+        "n": 828,
+        "p50": 16.7,
+        "p95": 49.9,
+        "max": 383.4,
+        "mean": 21.8
+       },
+       "longTasks": {
+        "n": 9,
+        "totalMs": 808
+       },
+       "firstTileMs": 8175,
+       "settledMs": 9806
+      },
+      {
+       "view": "Vegetation",
+       "state": "ready",
+       "budgetMB": 15,
+       "bytesMB": 1.68,
+       "requests": 10,
+       "tiles": 10,
+       "emptyTiles": 0,
+       "fileTiles": 9,
+       "inflations": 32,
+       "drawMs": {
+        "n": 10,
+        "p50": 31.8,
+        "p95": 49.1,
+        "max": 49.1,
+        "mean": 28.9
+       },
+       "inflateMs": {
+        "n": 10,
+        "p50": 275.6,
+        "p95": 376.1,
+        "max": 376.1,
+        "mean": 236.9
+       },
+       "frameMs": {
+        "n": 688,
+        "p50": 16.7,
+        "p95": 16.8,
+        "max": 50,
+        "mean": 17
+       },
+       "longTasks": {
+        "n": 0,
+        "totalMs": 0
+       },
+       "firstTileMs": 538,
+       "settledMs": 3412
+      },
+      {
+       "view": "Infrared",
+       "state": "ready",
+       "budgetMB": 15,
+       "bytesMB": 0.91,
+       "requests": 12,
+       "tiles": 10,
+       "emptyTiles": 0,
+       "fileTiles": 10,
+       "inflations": 38,
+       "drawMs": {
+        "n": 10,
+        "p50": 49.1,
+        "p95": 98.6,
+        "max": 98.6,
+        "mean": 48.9
+       },
+       "inflateMs": {
+        "n": 10,
+        "p50": 99.4,
+        "p95": 245.4,
+        "max": 245.4,
+        "mean": 123.2
+       },
+       "frameMs": {
+        "n": 698,
+        "p50": 16.7,
+        "p95": 16.8,
+        "max": 33.4,
+        "mean": 16.9
+       },
+       "longTasks": {
+        "n": 0,
+        "totalMs": 0
+       },
+       "firstTileMs": 568,
+       "settledMs": 3445
+      }
+     ],
+     "errors": []
+    },
+    {
+     "case": "tamanrasset",
+     "device": "desktop",
+     "when": "Sentinel-2A · 15 NOV 2026 · 10:24 UTC 32.2 h ago · 100 % of this view clear in the scene's own cloud mask.",
+     "phases": [
+      {
+       "view": "True colour",
+       "state": "ready",
+       "budgetMB": 40,
+       "bytesMB": 3.98,
+       "requests": 11,
+       "tiles": 24,
+       "emptyTiles": 0,
+       "fileTiles": 8,
+       "inflations": 22,
+       "drawMs": {
+        "n": 24,
+        "p50": 6.1,
+        "p95": 12.6,
+        "max": 13.3,
+        "mean": 6.9
+       },
+       "inflateMs": {
+        "n": 24,
+        "p50": 18.6,
+        "p95": 36.8,
+        "max": 43.2,
+        "mean": 17.2
+       },
+       "frameMs": {
+        "n": 679,
+        "p50": 16.7,
+        "p95": 16.8,
+        "max": 66.6,
+        "mean": 16.7
+       },
+       "longTasks": {
+        "n": 0,
+        "totalMs": 0
+       },
+       "firstTileMs": 4300,
+       "settledMs": 6323
+      }
+     ],
+     "errors": []
+    },
+    {
+     "case": "tamanrasset",
+     "device": "phone",
+     "when": "Sentinel-2A · 15 NOV 2026 · 10:24 UTC 32.2 h ago · 100 % of this view clear in the scene's own cloud mask.",
+     "phases": [
+      {
+       "view": "True colour",
+       "state": "ready",
+       "budgetMB": 15,
+       "bytesMB": 1.73,
+       "requests": 7,
+       "tiles": 9,
+       "emptyTiles": 0,
+       "fileTiles": 4,
+       "inflations": 12,
+       "drawMs": {
+        "n": 9,
+        "p50": 31.4,
+        "p95": 50.1,
+        "max": 50.1,
+        "mean": 31.4
+       },
+       "inflateMs": {
+        "n": 9,
+        "p50": 130.3,
+        "p95": 257.4,
+        "max": 257.4,
+        "mean": 123.1
+       },
+       "frameMs": {
+        "n": 713,
+        "p50": 16.7,
+        "p95": 50,
+        "max": 266.7,
+        "mean": 20.8
+       },
+       "longTasks": {
+        "n": 11,
+        "totalMs": 811
+       },
+       "firstTileMs": 5380,
+       "settledMs": 6475
+      }
+     ],
+     "errors": []
+    },
+    {
+     "case": "wide",
+     "device": "desktop",
+     "when": "Sentinel-2C · 31 OCT 2026 · 10:09 UTC 16.4 days ago · 81 % of this view clear in the scene's own cloud mask. Joined from the 2 neighbouring tiles of this pass t",
+     "phases": [
+      {
+       "view": "True colour",
+       "state": "ready",
+       "budgetMB": 40,
+       "bytesMB": 6.31,
+       "requests": 49,
+       "tiles": 42,
+       "emptyTiles": 6,
+       "fileTiles": 11,
+       "inflations": 38,
+       "drawMs": {
+        "n": 42,
+        "p50": 6.5,
+        "p95": 12.2,
+        "max": 13.2,
+        "mean": 7
+       },
+       "inflateMs": {
+        "n": 42,
+        "p50": 17.7,
+        "p95": 55.8,
+        "max": 66.8,
+        "mean": 20.6
+       },
+       "frameMs": {
+        "n": 817,
+        "p50": 16.7,
+        "p95": 16.7,
+        "max": 66.6,
+        "mean": 16.7
+       },
+       "longTasks": {
+        "n": 0,
+        "totalMs": 0
+       },
+       "firstTileMs": 5557,
+       "settledMs": 8596
+      },
+      {
+       "view": "Wider view (60 km)",
+       "state": "ready",
+       "budgetMB": 40,
+       "bytesMB": 6.41,
+       "requests": 68,
+       "tiles": 40,
+       "emptyTiles": 9,
+       "fileTiles": 11,
+       "inflations": 33,
+       "drawMs": {
+        "n": 40,
+        "p50": 6.3,
+        "p95": 12.3,
+        "max": 16,
+        "mean": 6.9
+       },
+       "inflateMs": {
+        "n": 40,
+        "p50": 9.1,
+        "p95": 60.3,
+        "max": 77.1,
+        "mean": 17.4
+       },
+       "frameMs": {
+        "n": 726,
+        "p50": 16.7,
+        "p95": 16.7,
+        "max": 50,
+        "mean": 16.7
+       },
+       "longTasks": {
+        "n": 1,
+        "totalMs": 51
+       },
+       "firstTileMs": 4523,
+       "settledMs": 7050
+      }
+     ],
+     "errors": []
+    },
+    {
+     "case": "fire",
+     "device": "desktop",
+     "when": "Before Sentinel-2B · 23 OCT 2026 · 100 % clear After Sentinel-2B · 12 NOV 2026 · 100 % clear",
+     "phases": [
+      {
+       "view": "Split",
+       "state": "ready",
+       "budgetMB": 40,
+       "bytesMB": 8.33,
+       "requests": 68,
+       "tiles": 18,
+       "emptyTiles": 0,
+       "fileTiles": 42,
+       "inflations": 97,
+       "drawMs": {
+        "n": 18,
+        "p50": 15.8,
+        "p95": 23,
+        "max": 23,
+        "mean": 15.1
+       },
+       "inflateMs": {
+        "n": 18,
+        "p50": 20.5,
+        "p95": 44.8,
+        "max": 44.8,
+        "mean": 20.1
+       },
+       "frameMs": {
+        "n": 872,
+        "p50": 16.7,
+        "p95": 16.7,
+        "max": 50,
+        "mean": 16.8
+       },
+       "longTasks": {
+        "n": 0,
+        "totalMs": 0
+       },
+       "firstTileMs": 4732,
+       "settledMs": 9550
+      },
+      {
+       "view": "Burn severity",
+       "state": "ready",
+       "budgetMB": 40,
+       "bytesMB": 0.1,
+       "requests": 12,
+       "tiles": 18,
+       "emptyTiles": 0,
+       "fileTiles": 72,
+       "inflations": 162,
+       "drawMs": {
+        "n": 18,
+        "p50": 23.4,
+        "p95": 28.6,
+        "max": 28.6,
+        "mean": 21.5
+       },
+       "inflateMs": {
+        "n": 18,
+        "p50": 31.9,
+        "p95": 83.8,
+        "max": 83.8,
+        "mean": 34.6
+       },
+       "frameMs": {
+        "n": 430,
+        "p50": 16.7,
+        "p95": 16.8,
+        "max": 33.4,
+        "mean": 16.7
+       },
+       "longTasks": {
+        "n": 0,
+        "totalMs": 0
+       },
+       "firstTileMs": 331,
+       "settledMs": 2105
+      }
+     ],
+     "errors": []
+    },
+    {
+     "case": "fire",
+     "device": "phone",
+     "when": "Before Sentinel-2B · 23 OCT 2026 · 100 % clear After Sentinel-2B · 12 NOV 2026 · 100 % clear",
+     "phases": [
+      {
+       "view": "Split",
+       "state": "ready",
+       "budgetMB": 15,
+       "bytesMB": 0.81,
+       "requests": 22,
+       "tiles": 2,
+       "emptyTiles": 0,
+       "fileTiles": 5,
+       "inflations": 6,
+       "drawMs": {
+        "n": 2,
+        "p50": 112,
+        "p95": 112,
+        "max": 112,
+        "mean": 89.3
+       },
+       "inflateMs": {
+        "n": 2,
+        "p50": 32.7,
+        "p95": 32.7,
+        "max": 32.7,
+        "mean": 32.4
+       },
+       "frameMs": {
+        "n": 733,
+        "p50": 16.7,
+        "p95": 33.4,
+        "max": 250,
+        "mean": 20.1
+       },
+       "longTasks": {
+        "n": 8,
+        "totalMs": 613
+       },
+       "firstTileMs": 5558,
+       "settledMs": 6388
+      },
+      {
+       "view": "Burn severity",
+       "state": "ready",
+       "budgetMB": 15,
+       "bytesMB": 4.18,
+       "requests": 26,
+       "tiles": 2,
+       "emptyTiles": 0,
+       "fileTiles": 8,
+       "inflations": 8,
+       "drawMs": {
+        "n": 2,
+        "p50": 84.8,
+        "p95": 84.8,
+        "max": 84.8,
+        "mean": 75.1
+       },
+       "inflateMs": {
+        "n": 2,
+        "p50": 32.1,
+        "p95": 32.1,
+        "max": 32.1,
+        "mean": 24.3
+       },
+       "frameMs": {
+        "n": 810,
+        "p50": 16.7,
+        "p95": 16.8,
+        "max": 66.7,
+        "mean": 17.2
+       },
+       "longTasks": {
+        "n": 0,
+        "totalMs": 0
+       },
+       "firstTileMs": 602,
+       "settledMs": 5573
+      }
+     ],
+     "errors": []
+    }
+   ]
+  },
+  "final": {
+   "measured": "2026-11-16",
+   "repeats": 3,
+   "fire": {
+    "pinned": "eonet-EONET_25827",
+    "used": "eonet-EONET_25827"
+   },
+   "pooled": [
+    {
+     "case": "esrin",
+     "device": "desktop",
+     "view": "True colour",
+     "runs": 3,
+     "tiles": 120,
+     "drawMs": {
+      "n": 120,
+      "p50": 3.6,
+      "p95": 8.2,
+      "max": 11,
+      "mean": 4.3
+     },
+     "inflateMs": {
+      "n": 120,
+      "p50": 5.8,
+      "p95": 8.9,
+      "max": 10.1,
+      "mean": 4.4
+     },
+     "longTaskMsPerRun": [
+      123,
+      0,
+      0
+     ]
+    },
+    {
+     "case": "esrin",
+     "device": "desktop",
+     "view": "Vegetation",
+     "runs": 3,
+     "tiles": 114,
+     "drawMs": {
+      "n": 114,
+      "p50": 5.9,
+      "p95": 10.7,
+      "max": 19.2,
+      "mean": 6.2
+     },
+     "inflateMs": {
+      "n": 114,
+      "p50": 5.2,
+      "p95": 11.6,
+      "max": 14.9,
+      "mean": 5.2
+     },
+     "longTaskMsPerRun": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "case": "esrin",
+     "device": "desktop",
+     "view": "Infrared",
+     "runs": 3,
+     "tiles": 132,
+     "drawMs": {
+      "n": 132,
+      "p50": 7.2,
+      "p95": 9.8,
+      "max": 17.4,
+      "mean": 7.2
+     },
+     "inflateMs": {
+      "n": 132,
+      "p50": 2.7,
+      "p95": 11.5,
+      "max": 33.2,
+      "mean": 3.8
+     },
+     "longTaskMsPerRun": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "case": "esrin",
+     "device": "phone",
+     "view": "True colour",
+     "runs": 3,
+     "tiles": 36,
+     "drawMs": {
+      "n": 36,
+      "p50": 30.8,
+      "p95": 49,
+      "max": 49.2,
+      "mean": 28.2
+     },
+     "inflateMs": {
+      "n": 36,
+      "p50": 29.5,
+      "p95": 33.4,
+      "max": 33.9,
+      "mean": 19.5
+     },
+     "longTaskMsPerRun": [
+      393,
+      420,
+      405
+     ]
+    },
+    {
+     "case": "esrin",
+     "device": "phone",
+     "view": "Vegetation",
+     "runs": 3,
+     "tiles": 30,
+     "drawMs": {
+      "n": 30,
+      "p50": 31.6,
+      "p95": 49.4,
+      "max": 51.9,
+      "mean": 28
+     },
+     "inflateMs": {
+      "n": 30,
+      "p50": 29.6,
+      "p95": 34.4,
+      "max": 48.9,
+      "mean": 24.5
+     },
+     "longTaskMsPerRun": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "case": "esrin",
+     "device": "phone",
+     "view": "Infrared",
+     "runs": 3,
+     "tiles": 30,
+     "drawMs": {
+      "n": 30,
+      "p50": 32.2,
+      "p95": 49.5,
+      "max": 64.9,
+      "mean": 30.5
+     },
+     "inflateMs": {
+      "n": 30,
+      "p50": 15.1,
+      "p95": 31.6,
+      "max": 31.9,
+      "mean": 15.1
+     },
+     "longTaskMsPerRun": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "case": "tamanrasset",
+     "device": "desktop",
+     "view": "True colour",
+     "runs": 3,
+     "tiles": 66,
+     "drawMs": {
+      "n": 66,
+      "p50": 4.3,
+      "p95": 12.8,
+      "max": 13.4,
+      "mean": 5.5
+     },
+     "inflateMs": {
+      "n": 66,
+      "p50": 6.1,
+      "p95": 9.2,
+      "max": 12.6,
+      "mean": 5.4
+     },
+     "longTaskMsPerRun": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "case": "tamanrasset",
+     "device": "phone",
+     "view": "True colour",
+     "runs": 3,
+     "tiles": 27,
+     "drawMs": {
+      "n": 27,
+      "p50": 33,
+      "p95": 64.3,
+      "max": 65,
+      "mean": 38.6
+     },
+     "inflateMs": {
+      "n": 27,
+      "p50": 32.1,
+      "p95": 45.9,
+      "max": 48.2,
+      "mean": 31.1
+     },
+     "longTaskMsPerRun": [
+      679,
+      500,
+      484
+     ]
+    },
+    {
+     "case": "wide",
+     "device": "desktop",
+     "view": "True colour",
+     "runs": 3,
+     "tiles": 108,
+     "drawMs": {
+      "n": 108,
+      "p50": 3.5,
+      "p95": 8.7,
+      "max": 12.1,
+      "mean": 4.3
+     },
+     "inflateMs": {
+      "n": 108,
+      "p50": 5.4,
+      "p95": 8.8,
+      "max": 16.9,
+      "mean": 3.7
+     },
+     "longTaskMsPerRun": [
+      0,
+      52,
+      0
+     ]
+    },
+    {
+     "case": "wide",
+     "device": "desktop",
+     "view": "Wider view (60 km)",
+     "runs": 3,
+     "tiles": 68,
+     "drawMs": {
+      "n": 68,
+      "p50": 3.8,
+      "p95": 9.4,
+      "max": 10.8,
+      "mean": 4.6
+     },
+     "inflateMs": {
+      "n": 68,
+      "p50": 6,
+      "p95": 10.2,
+      "max": 12.7,
+      "mean": 5.3
+     },
+     "longTaskMsPerRun": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "case": "fire",
+     "device": "desktop",
+     "view": "Split",
+     "runs": 3,
+     "tiles": 54,
+     "drawMs": {
+      "n": 54,
+      "p50": 7.2,
+      "p95": 11.8,
+      "max": 15.2,
+      "mean": 7.6
+     },
+     "inflateMs": {
+      "n": 54,
+      "p50": 4,
+      "p95": 10.3,
+      "max": 11,
+      "mean": 4.5
+     },
+     "longTaskMsPerRun": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "case": "fire",
+     "device": "desktop",
+     "view": "Burn severity",
+     "runs": 3,
+     "tiles": 54,
+     "drawMs": {
+      "n": 54,
+      "p50": 12.1,
+      "p95": 17.1,
+      "max": 19.8,
+      "mean": 12
+     },
+     "inflateMs": {
+      "n": 54,
+      "p50": 1.6,
+      "p95": 6.1,
+      "max": 13.4,
+      "mean": 2.4
+     },
+     "longTaskMsPerRun": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "case": "fire",
+     "device": "phone",
+     "view": "Split",
+     "runs": 3,
+     "tiles": 6,
+     "drawMs": {
+      "n": 6,
+      "p50": 51.5,
+      "p95": null,
+      "max": 81.3,
+      "mean": 55.8,
+      "few": "6 tiles: no p95, max is the slowest"
+     },
+     "inflateMs": {
+      "n": 6,
+      "p50": 15.8,
+      "p95": null,
+      "max": 17.6,
+      "mean": 13.6,
+      "few": "6 tiles: no p95, max is the slowest"
+     },
+     "longTaskMsPerRun": [
+      425,
+      546,
+      415
+     ]
+    },
+    {
+     "case": "fire",
+     "device": "phone",
+     "view": "Burn severity",
+     "runs": 3,
+     "tiles": 6,
+     "drawMs": {
+      "n": 6,
+      "p50": 49.2,
+      "p95": null,
+      "max": 64.8,
+      "mean": 46.6,
+      "few": "6 tiles: no p95, max is the slowest"
+     },
+     "inflateMs": {
+      "n": 6,
+      "p50": 1.8,
+      "p95": null,
+      "max": 14.8,
+      "mean": 5.1,
+      "few": "6 tiles: no p95, max is the slowest"
+     },
+     "longTaskMsPerRun": [
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "cases": [
+    {
+     "case": "esrin",
+     "device": "desktop",
+     "repeat": 1,
+     "when": "Sentinel-2C · 31 OCT 2026 · 10:09 UTC 16.5 days ago · 91 % of this view clear in the scene's own cloud mask. Joined from the 2 neighbouring tiles of this pass t",
+     "phases": [
+      {
+       "view": "True colour",
+       "state": "ready",
+       "budgetMB": 40,
+       "bytesMB": 6.31,
+       "requests": 49,
+       "tiles": 42,
+       "emptyTiles": 6,
+       "fileTiles": 11,
+       "inflations": 11,
+       "drawMs": {
+        "n": 42,
+        "p50": 3.8,
+        "p95": 7.5,
+        "max": 11,
+        "mean": 4.3
+       },
+       "inflateMs": {
+        "n": 42,
+        "p50": 6.2,
+        "p95": 8.6,
+        "max": 10.1,
+        "mean": 4.5
+       },
+       "frameMs": {
+        "n": 882,
+        "p50": 16.7,
+        "p95": 16.7,
+        "max": 66.7,
+        "mean": 16.8
+       },
+       "longTasks": {
+        "n": 2,
+        "totalMs": 123
+       },
+       "firstTileMs": 5986,
+       "settledMs": 9775
+      },
+      {
+       "view": "Vegetation",
+       "state": "ready",
+       "budgetMB": 40,
+       "bytesMB": 8.1,
+       "requests": 35,
+       "tiles": 40,
+       "emptyTiles": 6,
+       "fileTiles": 37,
+       "inflations": 36,
+       "drawMs": {
+        "n": 40,
+        "p50": 6.1,
+        "p95": 9.7,
+        "max": 11.8,
+        "mean": 6.2
+       },
+       "inflateMs": {
+        "n": 40,
+        "p50": 5.6,
+        "p95": 12.2,
+        "max": 14.3,
+        "mean": 5.7
+       },
+       "frameMs": {
+        "n": 704,
+        "p50": 16.7,
+        "p95": 16.7,
+        "max": 16.8,
+        "mean": 16.7
+       },
+       "longTasks": {
+        "n": 0,
+        "totalMs": 0
+       },
+       "firstTileMs": 308,
+       "settledMs": 6656
+      },
+      {
+       "view": "Infrared",
+       "state": "ready",
+       "budgetMB": 40,
+       "bytesMB": 6.77,
+       "requests": 30,
+       "tiles": 40,
+       "emptyTiles": 6,
+       "fileTiles": 34,
+       "inflations": 34,
+       "drawMs": {
+        "n": 40,
+        "p50": 7.3,
+        "p95": 10.8,
+        "max": 12.8,
+        "mean": 7.4
+       },
+       "inflateMs": {
+        "n": 40,
+        "p50": 2.7,
+        "p95": 10,
+        "max": 17.4,
+        "mean": 3.4
+       },
+       "frameMs": {
+        "n": 674,
+        "p50": 16.7,
+        "p95": 16.7,
+        "max": 16.8,
+        "mean": 16.7
+       },
+       "longTasks": {
+        "n": 0,
+        "totalMs": 0
+       },
+       "firstTileMs": 319,
+       "settledMs": 6155
+      }
+     ],
+     "errors": []
+    },
+    {
+     "case": "esrin",
+     "device": "phone",
+     "repeat": 1,
+     "when": "Sentinel-2C · 31 OCT 2026 · 10:09 UTC 16.5 days ago · 91 % of this view clear in the scene's own cloud mask. Joined from the 2 neighbouring tiles of this pass t",
+     "phases": [
+      {
+       "view": "True colour",
+       "state": "ready",
+       "budgetMB": 15,
+       "bytesMB": 1.69,
+       "requests": 41,
+       "tiles": 12,
+       "emptyTiles": 0,
+       "fileTiles": 3,
+       "inflations": 3,
+       "drawMs": {
+        "n": 12,
+        "p50": 32.3,
+        "p95": null,
+        "max": 45.9,
+        "mean": 27.9,
+        "few": "12 tiles: no p95, max is the slowest"
+       },
+       "inflateMs": {
+        "n": 12,
+        "p50": 31.2,
+        "p95": null,
+        "max": 33.9,
+        "mean": 21.3,
+        "few": "12 tiles: no p95, max is the slowest"
+       },
+       "frameMs": {
+        "n": 951,
+        "p50": 16.7,
+        "p95": 33.4,
+        "max": 283.3,
+        "mean": 19.5
+       },
+       "longTasks": {
+        "n": 4,
+        "totalMs": 393
+       },
+       "firstTileMs": 7380,
+       "settledMs": 10299
+      },
+      {
+       "view": "Vegetation",
+       "state": "ready",
+       "budgetMB": 15,
+       "bytesMB": 1.68,
+       "requests": 10,
+       "tiles": 10,
+       "emptyTiles": 0,
+       "fileTiles": 9,
+       "inflations": 8,
+       "drawMs": {
+        "n": 10,
+        "p50": 18.6,
+        "p95": null,
+        "max": 46.9,
+        "mean": 23.3,
+        "few": "10 tiles: no p95, max is the slowest"
+       },
+       "inflateMs": {
+        "n": 10,
+        "p50": 30.2,
+        "p95": null,
+        "max": 31.5,
+        "mean": 24.5,
+        "few": "10 tiles: no p95, max is the slowest"
+       },
+       "frameMs": {
+        "n": 684,
+        "p50": 16.7,
+        "p95": 16.8,
+        "max": 50,
+        "mean": 16.9
+       },
+       "longTasks": {
+        "n": 0,
+        "totalMs": 0
+       },
+       "firstTileMs": 648,
+       "settledMs": 3290
+      },
+      {
+       "view": "Infrared",
+       "state": "ready",
+       "budgetMB": 15,
+       "bytesMB": 0.91,
+       "requests": 12,
+       "tiles": 10,
+       "emptyTiles": 0,
+       "fileTiles": 10,
+       "inflations": 10,
+       "drawMs": {
+        "n": 10,
+        "p50": 19.2,
+        "p95": null,
+        "max": 33.5,
+        "mean": 23.8,
+        "few": "10 tiles: no p95, max is the slowest"
+       },
+       "inflateMs": {
+        "n": 10,
+        "p50": 15.2,
+        "p95": null,
+        "max": 31.2,
+        "mean": 15.4,
+        "few": "10 tiles: no p95, max is the slowest"
+       },
+       "frameMs": {
+        "n": 696,
+        "p50": 16.7,
+        "p95": 16.8,
+        "max": 50.1,
+        "mean": 16.8
+       },
+       "longTasks": {
+        "n": 0,
+        "totalMs": 0
+       },
+       "firstTileMs": 521,
+       "settledMs": 3411
+      }
+     ],
+     "errors": []
+    },
+    {
+     "case": "tamanrasset",
+     "device": "desktop",
+     "repeat": 1,
+     "when": "Sentinel-2A · 15 NOV 2026 · 10:24 UTC 34.6 h ago · 100 % of this view clear in the scene's own cloud mask.",
+     "phases": [
+      {
+       "view": "True colour",
+       "state": "ready",
+       "budgetMB": 40,
+       "bytesMB": 3.98,
+       "requests": 11,
+       "tiles": 24,
+       "emptyTiles": 0,
+       "fileTiles": 8,
+       "inflations": 8,
+       "drawMs": {
+        "n": 24,
+        "p50": 4,
+        "p95": 12.8,
+        "max": 13.4,
+        "mean": 5.6
+       },
+       "inflateMs": {
+        "n": 24,
+        "p50": 6,
+        "p95": 8.5,
+        "max": 9.1,
+        "mean": 5.6
+       },
+       "frameMs": {
+        "n": 718,
+        "p50": 16.7,
+        "p95": 16.7,
+        "max": 66.7,
+        "mean": 16.7
+       },
+       "longTasks": {
+        "n": 0,
+        "totalMs": 0
+       },
+       "firstTileMs": 4160,
+       "settledMs": 6944
+      }
+     ],
+     "errors": []
+    },
+    {
+     "case": "tamanrasset",
+     "device": "phone",
+     "repeat": 1,
+     "when": "Sentinel-2A · 15 NOV 2026 · 10:24 UTC 34.6 h ago · 100 % of this view clear in the scene's own cloud mask.",
+     "phases": [
+      {
+       "view": "True colour",
+       "state": "ready",
+       "budgetMB": 15,
+       "bytesMB": 1.73,
+       "requests": 7,
+       "tiles": 9,
+       "emptyTiles": 0,
+       "fileTiles": 4,
+       "inflations": 4,
+       "drawMs": {
+        "n": 9,
+        "p50": 45.3,
+        "p95": null,
+        "max": 65,
+        "mean": 42.5,
+        "few": "9 tiles: no p95, max is the slowest"
+       },
+       "inflateMs": {
+        "n": 9,
+        "p50": 31.7,
+        "p95": null,
+        "max": 45.9,
+        "mean": 34.7,
+        "few": "9 tiles: no p95, max is the slowest"
+       },
+       "frameMs": {
+        "n": 742,
+        "p50": 16.7,
+        "p95": 49.9,
+        "max": 283.4,
+        "mean": 20.3
+       },
+       "longTasks": {
+        "n": 8,
+        "totalMs": 679
+       },
+       "firstTileMs": 5658,
+       "settledMs": 6716
+      }
+     ],
+     "errors": []
+    },
+    {
+     "case": "wide",
+     "device": "desktop",
+     "repeat": 1,
+     "when": "Sentinel-2C · 31 OCT 2026 · 10:09 UTC 16.5 days ago · 81 % of this view clear in the scene's own cloud mask. Joined from the 2 neighbouring tiles of this pass t",
+     "phases": [
+      {
+       "view": "True colour",
+       "state": "ready",
+       "budgetMB": 40,
+       "bytesMB": 6.31,
+       "requests": 49,
+       "tiles": 42,
+       "emptyTiles": 6,
+       "fileTiles": 11,
+       "inflations": 11,
+       "drawMs": {
+        "n": 42,
+        "p50": 3.4,
+        "p95": 8.6,
+        "max": 12.1,
+        "mean": 4.2
+       },
+       "inflateMs": {
+        "n": 42,
+        "p50": 0.2,
+        "p95": 8.9,
+        "max": 16.9,
+        "mean": 3.5
+       },
+       "frameMs": {
+        "n": 1058,
+        "p50": 16.7,
+        "p95": 16.7,
+        "max": 66.7,
+        "mean": 16.7
+       },
+       "longTasks": {
+        "n": 0,
+        "totalMs": 0
+       },
+       "firstTileMs": 5536,
+       "settledMs": 12626
+      },
+      {
+       "view": "Wider view (60 km)",
+       "state": "ready",
+       "budgetMB": 40,
+       "bytesMB": 5.27,
+       "requests": 66,
+       "tiles": 25,
+       "emptyTiles": 8,
+       "fileTiles": 9,
+       "inflations": 9,
+       "drawMs": {
+        "n": 25,
+        "p50": 4,
+        "p95": 9.6,
+        "max": 10.8,
+        "mean": 5.1
+       },
+       "inflateMs": {
+        "n": 25,
+        "p50": 4.5,
+        "p95": 10.8,
+        "max": 12.7,
+        "mean": 4.8
+       },
+       "frameMs": {
+        "n": 1511,
+        "p50": 16.7,
+        "p95": 16.8,
+        "max": 16.8,
+        "mean": 16.7
+       },
+       "longTasks": {
+        "n": 0,
+        "totalMs": 0
+       },
+       "firstTileMs": 15299,
+       "settledMs": 20105
+      }
+     ],
+     "errors": []
+    },
+    {
+     "case": "fire",
+     "device": "desktop",
+     "repeat": 1,
+     "when": "Before Sentinel-2B · 23 OCT 2026 · 100 % clear After Sentinel-2B · 12 NOV 2026 · 100 % clear",
+     "phases": [
+      {
+       "view": "Split",
+       "state": "ready",
+       "budgetMB": 40,
+       "bytesMB": 8.33,
+       "requests": 68,
+       "tiles": 18,
+       "emptyTiles": 0,
+       "fileTiles": 42,
+       "inflations": 42,
+       "drawMs": {
+        "n": 18,
+        "p50": 7.3,
+        "p95": null,
+        "max": 15.2,
+        "mean": 7.9,
+        "few": "18 tiles: no p95, max is the slowest"
+       },
+       "inflateMs": {
+        "n": 18,
+        "p50": 5.9,
+        "p95": null,
+        "max": 10.6,
+        "mean": 5.4,
+        "few": "18 tiles: no p95, max is the slowest"
+       },
+       "frameMs": {
+        "n": 1097,
+        "p50": 16.7,
+        "p95": 16.8,
+        "max": 66.6,
+        "mean": 16.7
+       },
+       "longTasks": {
+        "n": 0,
+        "totalMs": 0
+       },
+       "firstTileMs": 5673,
+       "settledMs": 13276
+      },
+      {
+       "view": "Burn severity",
+       "state": "ready",
+       "budgetMB": 40,
+       "bytesMB": 0.1,
+       "requests": 12,
+       "tiles": 18,
+       "emptyTiles": 0,
+       "fileTiles": 72,
+       "inflations": 34,
+       "drawMs": {
+        "n": 18,
+        "p50": 12.1,
+        "p95": null,
+        "max": 16,
+        "mean": 11.6,
+        "few": "18 tiles: no p95, max is the slowest"
+       },
+       "inflateMs": {
+        "n": 18,
+        "p50": 1.9,
+        "p95": null,
+        "max": 6.1,
+        "mean": 2.3,
+        "few": "18 tiles: no p95, max is the slowest"
+       },
+       "frameMs": {
+        "n": 444,
+        "p50": 16.7,
+        "p95": 16.7,
+        "max": 16.8,
+        "mean": 16.7
+       },
+       "longTasks": {
+        "n": 0,
+        "totalMs": 0
+       },
+       "firstTileMs": 316,
+       "settledMs": 2343
+      }
+     ],
+     "errors": []
+    },
+    {
+     "case": "fire",
+     "device": "phone",
+     "repeat": 1,
+     "when": "Before Sentinel-2B · 23 OCT 2026 · 100 % clear After Sentinel-2B · 12 NOV 2026 · 100 % clear",
+     "phases": [
+      {
+       "view": "Split",
+       "state": "ready",
+       "budgetMB": 15,
+       "bytesMB": 0.81,
+       "requests": 22,
+       "tiles": 2,
+       "emptyTiles": 0,
+       "fileTiles": 5,
+       "inflations": 5,
+       "drawMs": {
+        "n": 2,
+        "p50": 67.7,
+        "p95": null,
+        "max": 67.7,
+        "mean": 58.8,
+        "few": "2 tiles: no p95, max is the slowest"
+       },
+       "inflateMs": {
+        "n": 2,
+        "p50": 15.8,
+        "p95": null,
+        "max": 15.8,
+        "mean": 9.3,
+        "few": "2 tiles: no p95, max is the slowest"
+       },
+       "frameMs": {
+        "n": 726,
+        "p50": 16.7,
+        "p95": 33.4,
+        "max": 249.9,
+        "mean": 19.6
+       },
+       "longTasks": {
+        "n": 5,
+        "totalMs": 425
+       },
+       "firstTileMs": 5161,
+       "settledMs": 5961
+      },
+      {
+       "view": "Burn severity",
+       "state": "ready",
+       "budgetMB": 15,
+       "bytesMB": 4.18,
+       "requests": 26,
+       "tiles": 2,
+       "emptyTiles": 0,
+       "fileTiles": 8,
+       "inflations": 2,
+       "drawMs": {
+        "n": 2,
+        "p50": 49.2,
+        "p95": null,
+        "max": 49.2,
+        "mean": 41.4,
+        "few": "2 tiles: no p95, max is the slowest"
+       },
+       "inflateMs": {
+        "n": 2,
+        "p50": 13.5,
+        "p95": null,
+        "max": 13.5,
+        "mean": 6.8,
+        "few": "2 tiles: no p95, max is the slowest"
+       },
+       "frameMs": {
+        "n": 819,
+        "p50": 16.7,
+        "p95": 16.8,
+        "max": 66.7,
+        "mean": 17
+       },
+       "longTasks": {
+        "n": 0,
+        "totalMs": 0
+       },
+       "firstTileMs": 633,
+       "settledMs": 5586
+      }
+     ],
+     "errors": []
+    },
+    {
+     "case": "esrin",
+     "device": "desktop",
+     "repeat": 2,
+     "when": "Sentinel-2C · 31 OCT 2026 · 10:09 UTC 16.5 days ago · 91 % of this view clear in the scene's own cloud mask. Joined from the 2 neighbouring tiles of this pass t",
+     "phases": [
+      {
+       "view": "True colour",
+       "state": "ready",
+       "budgetMB": 40,
+       "bytesMB": 5.73,
+       "requests": 48,
+       "tiles": 36,
+       "emptyTiles": 6,
+       "fileTiles": 10,
+       "inflations": 10,
+       "drawMs": {
+        "n": 36,
+        "p50": 3.6,
+        "p95": 8.7,
+        "max": 9.4,
+        "mean": 4.3
+       },
+       "inflateMs": {
+        "n": 36,
+        "p50": 5.8,
+        "p95": 8.9,
+        "max": 9.8,
+        "mean": 4.2
+       },
+       "frameMs": {
+        "n": 874,
+        "p50": 16.7,
+        "p95": 16.7,
+        "max": 66.7,
+        "mean": 16.7
+       },
+       "longTasks": {
+        "n": 0,
+        "totalMs": 0
+       },
+       "firstTileMs": 5999,
+       "settledMs": 9547
+      },
+      {
+       "view": "Vegetation",
+       "state": "ready",
+       "budgetMB": 40,
+       "bytesMB": 8.26,
+       "requests": 35,
+       "tiles": 40,
+       "emptyTiles": 6,
+       "fileTiles": 33,
+       "inflations": 33,
+       "drawMs": {
+        "n": 40,
+        "p50": 5.6,
+        "p95": 9.7,
+        "max": 11.4,
+        "mean": 5.8
+       },
+       "inflateMs": {
+        "n": 40,
+        "p50": 4.9,
+        "p95": 9.9,
+        "max": 10.5,
+        "mean": 4.6
+       },
+       "frameMs": {
+        "n": 641,
+        "p50": 16.7,
+        "p95": 16.7,
+        "max": 16.8,
+        "mean": 16.7
+       },
+       "longTasks": {
+        "n": 0,
+        "totalMs": 0
+       },
+       "firstTileMs": 305,
+       "settledMs": 5626
+      },
+      {
+       "view": "Infrared",
+       "state": "ready",
+       "budgetMB": 40,
+       "bytesMB": 7.18,
+       "requests": 31,
+       "tiles": 46,
+       "emptyTiles": 6,
+       "fileTiles": 39,
+       "inflations": 37,
+       "drawMs": {
+        "n": 46,
+        "p50": 6.9,
+        "p95": 9.1,
+        "max": 17.4,
+        "mean": 6.8
+       },
+       "inflateMs": {
+        "n": 46,
+        "p50": 2,
+        "p95": 11.5,
+        "max": 33.2,
+        "mean": 3.8
+       },
+       "frameMs": {
+        "n": 1372,
+        "p50": 16.7,
+        "p95": 16.7,
+        "max": 16.8,
+        "mean": 16.7
+       },
+       "longTasks": {
+        "n": 0,
+        "totalMs": 0
+       },
+       "firstTileMs": 299,
+       "settledMs": 17790
+      }
+     ],
+     "errors": []
+    },
+    {
+     "case": "esrin",
+     "device": "phone",
+     "repeat": 2,
+     "when": "Sentinel-2C · 31 OCT 2026 · 10:09 UTC 16.5 days ago · 91 % of this view clear in the scene's own cloud mask. Joined from the 2 neighbouring tiles of this pass t",
+     "phases": [
+      {
+       "view": "True colour",
+       "state": "ready",
+       "budgetMB": 15,
+       "bytesMB": 1.69,
+       "requests": 41,
+       "tiles": 12,
+       "emptyTiles": 0,
+       "fileTiles": 3,
+       "inflations": 3,
+       "drawMs": {
+        "n": 12,
+        "p50": 29.7,
+        "p95": null,
+        "max": 46.6,
+        "mean": 25.5,
+        "few": "12 tiles: no p95, max is the slowest"
+       },
+       "inflateMs": {
+        "n": 12,
+        "p50": 31.3,
+        "p95": null,
+        "max": 32.8,
+        "mean": 20,
+        "few": "12 tiles: no p95, max is the slowest"
+       },
+       "frameMs": {
+        "n": 817,
+        "p50": 16.7,
+        "p95": 49.9,
+        "max": 299.9,
+        "mean": 20.8
+       },
+       "longTasks": {
+        "n": 4,
+        "totalMs": 420
+       },
+       "firstTileMs": 7105,
+       "settledMs": 8768
+      },
+      {
+       "view": "Vegetation",
+       "state": "ready",
+       "budgetMB": 15,
+       "bytesMB": 1.68,
+       "requests": 10,
+       "tiles": 10,
+       "emptyTiles": 0,
+       "fileTiles": 9,
+       "inflations": 8,
+       "drawMs": {
+        "n": 10,
+        "p50": 31.9,
+        "p95": null,
+        "max": 46.6,
+        "mean": 27.6,
+        "few": "10 tiles: no p95, max is the slowest"
+       },
+       "inflateMs": {
+        "n": 10,
+        "p50": 17.9,
+        "p95": null,
+        "max": 33.5,
+        "mean": 17.6,
+        "few": "10 tiles: no p95, max is the slowest"
+       },
+       "frameMs": {
+        "n": 682,
+        "p50": 16.7,
+        "p95": 16.8,
+        "max": 50,
+        "mean": 16.9
+       },
+       "longTasks": {
+        "n": 0,
+        "totalMs": 0
+       },
+       "firstTileMs": 582,
+       "settledMs": 3205
+      },
+      {
+       "view": "Infrared",
+       "state": "ready",
+       "budgetMB": 15,
+       "bytesMB": 0.91,
+       "requests": 12,
+       "tiles": 10,
+       "emptyTiles": 0,
+       "fileTiles": 10,
+       "inflations": 9,
+       "drawMs": {
+        "n": 10,
+        "p50": 32.5,
+        "p95": null,
+        "max": 46.6,
+        "mean": 32.8,
+        "few": "10 tiles: no p95, max is the slowest"
+       },
+       "inflateMs": {
+        "n": 10,
+        "p50": 15.1,
+        "p95": null,
+        "max": 31.6,
+        "mean": 16.9,
+        "few": "10 tiles: no p95, max is the slowest"
+       },
+       "frameMs": {
+        "n": 930,
+        "p50": 16.7,
+        "p95": 16.7,
+        "max": 33.4,
+        "mean": 16.8
+       },
+       "longTasks": {
+        "n": 0,
+        "totalMs": 0
+       },
+       "firstTileMs": 531,
+       "settledMs": 7351
+      }
+     ],
+     "errors": []
+    },
+    {
+     "case": "tamanrasset",
+     "device": "desktop",
+     "repeat": 2,
+     "when": "Sentinel-2A · 15 NOV 2026 · 10:24 UTC 34.7 h ago · 100 % of this view clear in the scene's own cloud mask.",
+     "phases": [
+      {
+       "view": "True colour",
+       "state": "ready",
+       "budgetMB": 40,
+       "bytesMB": 3.43,
+       "requests": 10,
+       "tiles": 18,
+       "emptyTiles": 0,
+       "fileTiles": 6,
+       "inflations": 6,
+       "drawMs": {
+        "n": 18,
+        "p50": 4.5,
+        "p95": null,
+        "max": 13,
+        "mean": 5.9,
+        "few": "18 tiles: no p95, max is the slowest"
+       },
+       "inflateMs": {
+        "n": 18,
+        "p50": 6.2,
+        "p95": null,
+        "max": 9.2,
+        "mean": 5,
+        "few": "18 tiles: no p95, max is the slowest"
+       },
+       "frameMs": {
+        "n": 717,
+        "p50": 16.7,
+        "p95": 16.7,
+        "max": 66.7,
+        "mean": 16.7
+       },
+       "longTasks": {
+        "n": 0,
+        "totalMs": 0
+       },
+       "firstTileMs": 5680,
+       "settledMs": 6948
+      }
+     ],
+     "errors": []
+    },
+    {
+     "case": "tamanrasset",
+     "device": "phone",
+     "repeat": 2,
+     "when": "Sentinel-2A · 15 NOV 2026 · 10:24 UTC 34.7 h ago · 100 % of this view clear in the scene's own cloud mask.",
+     "phases": [
+      {
+       "view": "True colour",
+       "state": "ready",
+       "budgetMB": 15,
+       "bytesMB": 1.73,
+       "requests": 7,
+       "tiles": 9,
+       "emptyTiles": 0,
+       "fileTiles": 4,
+       "inflations": 4,
+       "drawMs": {
+        "n": 9,
+        "p50": 33,
+        "p95": null,
+        "max": 50.9,
+        "mean": 35,
+        "few": "9 tiles: no p95, max is the slowest"
+       },
+       "inflateMs": {
+        "n": 9,
+        "p50": 30.9,
+        "p95": null,
+        "max": 48.2,
+        "mean": 27,
+        "few": "9 tiles: no p95, max is the slowest"
+       },
+       "frameMs": {
+        "n": 710,
+        "p50": 16.7,
+        "p95": 33.4,
+        "max": 250.1,
+        "mean": 20.1
+       },
+       "longTasks": {
+        "n": 5,
+        "totalMs": 500
+       },
+       "firstTileMs": 4602,
+       "settledMs": 5951
+      }
+     ],
+     "errors": []
+    },
+    {
+     "case": "wide",
+     "device": "desktop",
+     "repeat": 2,
+     "when": "Sentinel-2C · 31 OCT 2026 · 10:09 UTC 16.5 days ago · 81 % of this view clear in the scene's own cloud mask. Joined from the 2 neighbouring tiles of this pass t",
+     "phases": [
+      {
+       "view": "True colour",
+       "state": "ready",
+       "budgetMB": 40,
+       "bytesMB": 4.57,
+       "requests": 46,
+       "tiles": 24,
+       "emptyTiles": 4,
+       "fileTiles": 8,
+       "inflations": 8,
+       "drawMs": {
+        "n": 24,
+        "p50": 3.9,
+        "p95": 10.2,
+        "max": 11.5,
+        "mean": 5.1
+       },
+       "inflateMs": {
+        "n": 24,
+        "p50": 5.9,
+        "p95": 8.8,
+        "max": 9.1,
+        "mean": 4.3
+       },
+       "frameMs": {
+        "n": 1177,
+        "p50": 16.7,
+        "p95": 16.8,
+        "max": 66.7,
+        "mean": 16.7
+       },
+       "longTasks": {
+        "n": 1,
+        "totalMs": 52
+       },
+       "firstTileMs": 6535,
+       "settledMs": 14630
+      },
+      {
+       "view": "Wider view (60 km)",
+       "state": "ready",
+       "budgetMB": 40,
+       "bytesMB": 2.95,
+       "requests": 61,
+       "tiles": 0,
+       "emptyTiles": 0,
+       "fileTiles": 0,
+       "inflations": 0,
+       "drawMs": {
+        "n": 0,
+        "p50": null,
+        "p95": null,
+        "max": null,
+        "mean": null
+       },
+       "inflateMs": {
+        "n": 0,
+        "p50": null,
+        "p95": null,
+        "max": null,
+        "mean": null
+       },
+       "frameMs": {
+        "n": 993,
+        "p50": 16.7,
+        "p95": 16.7,
+        "max": 16.8,
+        "mean": 16.7
+       },
+       "longTasks": {
+        "n": 0,
+        "totalMs": 0
+       },
+       "firstTileMs": null,
+       "settledMs": 11487
+      }
+     ],
+     "errors": []
+    },
+    {
+     "case": "fire",
+     "device": "desktop",
+     "repeat": 2,
+     "when": "Before Sentinel-2B · 23 OCT 2026 · 100 % clear After Sentinel-2B · 12 NOV 2026 · 100 % clear",
+     "phases": [
+      {
+       "view": "Split",
+       "state": "ready",
+       "budgetMB": 40,
+       "bytesMB": 8.33,
+       "requests": 76,
+       "tiles": 18,
+       "emptyTiles": 0,
+       "fileTiles": 42,
+       "inflations": 42,
+       "drawMs": {
+        "n": 18,
+        "p50": 7.1,
+        "p95": null,
+        "max": 11.8,
+        "mean": 7.5,
+        "few": "18 tiles: no p95, max is the slowest"
+       },
+       "inflateMs": {
+        "n": 18,
+        "p50": 4.7,
+        "p95": null,
+        "max": 9.2,
+        "mean": 4.3,
+        "few": "18 tiles: no p95, max is the slowest"
+       },
+       "frameMs": {
+        "n": 1081,
+        "p50": 16.7,
+        "p95": 16.7,
+        "max": 66.7,
+        "mean": 16.7
+       },
+       "longTasks": {
+        "n": 0,
+        "totalMs": 0
+       },
+       "firstTileMs": 4412,
+       "settledMs": 13017
+      },
+      {
+       "view": "Burn severity",
+       "state": "ready",
+       "budgetMB": 40,
+       "bytesMB": 0.1,
+       "requests": 12,
+       "tiles": 18,
+       "emptyTiles": 0,
+       "fileTiles": 72,
+       "inflations": 34,
+       "drawMs": {
+        "n": 18,
+        "p50": 11.9,
+        "p95": null,
+        "max": 18.7,
+        "mean": 12.2,
+        "few": "18 tiles: no p95, max is the slowest"
+       },
+       "inflateMs": {
+        "n": 18,
+        "p50": 2.1,
+        "p95": null,
+        "max": 4.8,
+        "mean": 2,
+        "few": "18 tiles: no p95, max is the slowest"
+       },
+       "frameMs": {
+        "n": 477,
+        "p50": 16.7,
+        "p95": 16.7,
+        "max": 16.8,
+        "mean": 16.7
+       },
+       "longTasks": {
+        "n": 0,
+        "totalMs": 0
+       },
+       "firstTileMs": 336,
+       "settledMs": 2876
+      }
+     ],
+     "errors": []
+    },
+    {
+     "case": "fire",
+     "device": "phone",
+     "repeat": 2,
+     "when": "Before Sentinel-2B · 23 OCT 2026 · 100 % clear After Sentinel-2B · 12 NOV 2026 · 100 % clear",
+     "phases": [
+      {
+       "view": "Split",
+       "state": "ready",
+       "budgetMB": 15,
+       "bytesMB": 0.81,
+       "requests": 22,
+       "tiles": 2,
+       "emptyTiles": 0,
+       "fileTiles": 5,
+       "inflations": 5,
+       "drawMs": {
+        "n": 2,
+        "p50": 81.3,
+        "p95": null,
+        "max": 81.3,
+        "mean": 64.7,
+        "few": "2 tiles: no p95, max is the slowest"
+       },
+       "inflateMs": {
+        "n": 2,
+        "p50": 15.9,
+        "p95": null,
+        "max": 15.9,
+        "mean": 15.4,
+        "few": "2 tiles: no p95, max is the slowest"
+       },
+       "frameMs": {
+        "n": 750,
+        "p50": 16.7,
+        "p95": 33.4,
+        "max": 283.4,
+        "mean": 19.5
+       },
+       "longTasks": {
+        "n": 6,
+        "totalMs": 546
+       },
+       "firstTileMs": 5800,
+       "settledMs": 6357
+      },
+      {
+       "view": "Burn severity",
+       "state": "ready",
+       "budgetMB": 15,
+       "bytesMB": 4.18,
+       "requests": 26,
+       "tiles": 2,
+       "emptyTiles": 0,
+       "fileTiles": 8,
+       "inflations": 2,
+       "drawMs": {
+        "n": 2,
+        "p50": 64.8,
+        "p95": null,
+        "max": 64.8,
+        "mean": 56.9,
+        "few": "2 tiles: no p95, max is the slowest"
+       },
+       "inflateMs": {
+        "n": 2,
+        "p50": 14.8,
+        "p95": null,
+        "max": 14.8,
+        "mean": 7.5,
+        "few": "2 tiles: no p95, max is the slowest"
+       },
+       "frameMs": {
+        "n": 1008,
+        "p50": 16.7,
+        "p95": 16.7,
+        "max": 66.6,
+        "mean": 16.9
+       },
+       "longTasks": {
+        "n": 0,
+        "totalMs": 0
+       },
+       "firstTileMs": 616,
+       "settledMs": 8711
+      }
+     ],
+     "errors": []
+    },
+    {
+     "case": "esrin",
+     "device": "desktop",
+     "repeat": 3,
+     "when": "Sentinel-2C · 31 OCT 2026 · 10:09 UTC 16.5 days ago · 91 % of this view clear in the scene's own cloud mask. Joined from the 2 neighbouring tiles of this pass t",
+     "phases": [
+      {
+       "view": "True colour",
+       "state": "ready",
+       "budgetMB": 40,
+       "bytesMB": 6.31,
+       "requests": 49,
+       "tiles": 42,
+       "emptyTiles": 6,
+       "fileTiles": 11,
+       "inflations": 11,
+       "drawMs": {
+        "n": 42,
+        "p50": 3.7,
+        "p95": 7.7,
+        "max": 8.8,
+        "mean": 4.2
+       },
+       "inflateMs": {
+        "n": 42,
+        "p50": 5.8,
+        "p95": 8.9,
+        "max": 9.7,
+        "mean": 4.4
+       },
+       "frameMs": {
+        "n": 1147,
+        "p50": 16.7,
+        "p95": 16.8,
+        "max": 66.7,
+        "mean": 16.7
+       },
+       "longTasks": {
+        "n": 0,
+        "totalMs": 0
+       },
+       "firstTileMs": 6281,
+       "settledMs": 14114
+      },
+      {
+       "view": "Vegetation",
+       "state": "ready",
+       "budgetMB": 40,
+       "bytesMB": 7.73,
+       "requests": 34,
+       "tiles": 34,
+       "emptyTiles": 6,
+       "fileTiles": 34,
+       "inflations": 33,
+       "drawMs": {
+        "n": 34,
+        "p50": 6.2,
+        "p95": 15.6,
+        "max": 19.2,
+        "mean": 6.8
+       },
+       "inflateMs": {
+        "n": 34,
+        "p50": 5.1,
+        "p95": 14.3,
+        "max": 14.9,
+        "mean": 5.4
+       },
+       "frameMs": {
+        "n": 1236,
+        "p50": 16.7,
+        "p95": 16.7,
+        "max": 33.4,
+        "mean": 16.7
+       },
+       "longTasks": {
+        "n": 0,
+        "totalMs": 0
+       },
+       "firstTileMs": 296,
+       "settledMs": 15539
+      },
+      {
+       "view": "Infrared",
+       "state": "ready",
+       "budgetMB": 40,
+       "bytesMB": 7.14,
+       "requests": 31,
+       "tiles": 46,
+       "emptyTiles": 6,
+       "fileTiles": 37,
+       "inflations": 37,
+       "drawMs": {
+        "n": 46,
+        "p50": 7.4,
+        "p95": 9.8,
+        "max": 11.7,
+        "mean": 7.4
+       },
+       "inflateMs": {
+        "n": 46,
+        "p50": 4.1,
+        "p95": 12.5,
+        "max": 14,
+        "mean": 4.2
+       },
+       "frameMs": {
+        "n": 1314,
+        "p50": 16.7,
+        "p95": 16.8,
+        "max": 16.8,
+        "mean": 16.7
+       },
+       "longTasks": {
+        "n": 0,
+        "totalMs": 0
+       },
+       "firstTileMs": 306,
+       "settledMs": 16810
+      }
+     ],
+     "errors": []
+    },
+    {
+     "case": "esrin",
+     "device": "phone",
+     "repeat": 3,
+     "when": "Sentinel-2C · 31 OCT 2026 · 10:09 UTC 16.5 days ago · 91 % of this view clear in the scene's own cloud mask. Joined from the 2 neighbouring tiles of this pass t",
+     "phases": [
+      {
+       "view": "True colour",
+       "state": "ready",
+       "budgetMB": 15,
+       "bytesMB": 1.69,
+       "requests": 41,
+       "tiles": 12,
+       "emptyTiles": 0,
+       "fileTiles": 3,
+       "inflations": 3,
+       "drawMs": {
+        "n": 12,
+        "p50": 31.7,
+        "p95": null,
+        "max": 49.2,
+        "mean": 31.1,
+        "few": "12 tiles: no p95, max is the slowest"
+       },
+       "inflateMs": {
+        "n": 12,
+        "p50": 19.3,
+        "p95": null,
+        "max": 33.4,
+        "mean": 17.2,
+        "few": "12 tiles: no p95, max is the slowest"
+       },
+       "frameMs": {
+        "n": 896,
+        "p50": 16.7,
+        "p95": 33.4,
+        "max": 300,
+        "mean": 19.7
+       },
+       "longTasks": {
+        "n": 4,
+        "totalMs": 405
+       },
+       "firstTileMs": 7675,
+       "settledMs": 9303
+      },
+      {
+       "view": "Vegetation",
+       "state": "ready",
+       "budgetMB": 15,
+       "bytesMB": 1.68,
+       "requests": 10,
+       "tiles": 10,
+       "emptyTiles": 0,
+       "fileTiles": 9,
+       "inflations": 8,
+       "drawMs": {
+        "n": 10,
+        "p50": 32,
+        "p95": null,
+        "max": 51.9,
+        "mean": 33,
+        "few": "10 tiles: no p95, max is the slowest"
+       },
+       "inflateMs": {
+        "n": 10,
+        "p50": 30.1,
+        "p95": null,
+        "max": 48.9,
+        "mean": 31.3,
+        "few": "10 tiles: no p95, max is the slowest"
+       },
+       "frameMs": {
+        "n": 680,
+        "p50": 16.7,
+        "p95": 16.8,
+        "max": 33.4,
+        "mean": 16.8
+       },
+       "longTasks": {
+        "n": 0,
+        "totalMs": 0
+       },
+       "firstTileMs": 518,
+       "settledMs": 3146
+      },
+      {
+       "view": "Infrared",
+       "state": "ready",
+       "budgetMB": 15,
+       "bytesMB": 0.91,
+       "requests": 12,
+       "tiles": 10,
+       "emptyTiles": 0,
+       "fileTiles": 10,
+       "inflations": 9,
+       "drawMs": {
+        "n": 10,
+        "p50": 33.6,
+        "p95": null,
+        "max": 64.9,
+        "mean": 34.9,
+        "few": "10 tiles: no p95, max is the slowest"
+       },
+       "inflateMs": {
+        "n": 10,
+        "p50": 15.1,
+        "p95": null,
+        "max": 31.9,
+        "mean": 13.1,
+        "few": "10 tiles: no p95, max is the slowest"
+       },
+       "frameMs": {
+        "n": 809,
+        "p50": 16.7,
+        "p95": 16.7,
+        "max": 33.4,
+        "mean": 16.8
+       },
+       "longTasks": {
+        "n": 0,
+        "totalMs": 0
+       },
+       "firstTileMs": 531,
+       "settledMs": 5269
+      }
+     ],
+     "errors": []
+    },
+    {
+     "case": "tamanrasset",
+     "device": "desktop",
+     "repeat": 3,
+     "when": "Sentinel-2A · 15 NOV 2026 · 10:24 UTC 34.8 h ago · 100 % of this view clear in the scene's own cloud mask.",
+     "phases": [
+      {
+       "view": "True colour",
+       "state": "ready",
+       "budgetMB": 40,
+       "bytesMB": 3.98,
+       "requests": 11,
+       "tiles": 24,
+       "emptyTiles": 0,
+       "fileTiles": 8,
+       "inflations": 8,
+       "drawMs": {
+        "n": 24,
+        "p50": 4.6,
+        "p95": 8.4,
+        "max": 9.5,
+        "mean": 5.2
+       },
+       "inflateMs": {
+        "n": 24,
+        "p50": 6.6,
+        "p95": 10.6,
+        "max": 12.6,
+        "mean": 5.4
+       },
+       "frameMs": {
+        "n": 734,
+        "p50": 16.7,
+        "p95": 16.8,
+        "max": 50,
+        "mean": 16.7
+       },
+       "longTasks": {
+        "n": 0,
+        "totalMs": 0
+       },
+       "firstTileMs": 5417,
+       "settledMs": 7193
+      }
+     ],
+     "errors": []
+    },
+    {
+     "case": "tamanrasset",
+     "device": "phone",
+     "repeat": 3,
+     "when": "Sentinel-2A · 15 NOV 2026 · 10:24 UTC 34.8 h ago · 100 % of this view clear in the scene's own cloud mask.",
+     "phases": [
+      {
+       "view": "True colour",
+       "state": "ready",
+       "budgetMB": 15,
+       "bytesMB": 1.73,
+       "requests": 7,
+       "tiles": 9,
+       "emptyTiles": 0,
+       "fileTiles": 4,
+       "inflations": 4,
+       "drawMs": {
+        "n": 9,
+        "p50": 32.4,
+        "p95": null,
+        "max": 64.3,
+        "mean": 38.1,
+        "few": "9 tiles: no p95, max is the slowest"
+       },
+       "inflateMs": {
+        "n": 9,
+        "p50": 32.6,
+        "p95": null,
+        "max": 34.7,
+        "mean": 31.5,
+        "few": "9 tiles: no p95, max is the slowest"
+       },
+       "frameMs": {
+        "n": 767,
+        "p50": 16.7,
+        "p95": 33.4,
+        "max": 250,
+        "mean": 19.9
+       },
+       "longTasks": {
+        "n": 6,
+        "totalMs": 484
+       },
+       "firstTileMs": 5711,
+       "settledMs": 7017
+      }
+     ],
+     "errors": []
+    },
+    {
+     "case": "wide",
+     "device": "desktop",
+     "repeat": 3,
+     "when": "Sentinel-2C · 31 OCT 2026 · 10:09 UTC 16.5 days ago · 81 % of this view clear in the scene's own cloud mask. Joined from the 2 neighbouring tiles of this pass t",
+     "phases": [
+      {
+       "view": "True colour",
+       "state": "ready",
+       "budgetMB": 40,
+       "bytesMB": 6.31,
+       "requests": 49,
+       "tiles": 42,
+       "emptyTiles": 6,
+       "fileTiles": 11,
+       "inflations": 11,
+       "drawMs": {
+        "n": 42,
+        "p50": 3.5,
+        "p95": 7.7,
+        "max": 8.7,
+        "mean": 4
+       },
+       "inflateMs": {
+        "n": 42,
+        "p50": 5.8,
+        "p95": 7.9,
+        "max": 9.8,
+        "mean": 3.7
+       },
+       "frameMs": {
+        "n": 910,
+        "p50": 16.7,
+        "p95": 16.8,
+        "max": 66.7,
+        "mean": 16.7
+       },
+       "longTasks": {
+        "n": 0,
+        "totalMs": 0
+       },
+       "firstTileMs": 5611,
+       "settledMs": 10162
+      },
+      {
+       "view": "Wider view (60 km)",
+       "state": "ready",
+       "budgetMB": 40,
+       "bytesMB": 7,
+       "requests": 69,
+       "tiles": 43,
+       "emptyTiles": 10,
+       "fileTiles": 12,
+       "inflations": 12,
+       "drawMs": {
+        "n": 43,
+        "p50": 3.8,
+        "p95": 7.5,
+        "max": 9.6,
+        "mean": 4.2
+       },
+       "inflateMs": {
+        "n": 43,
+        "p50": 6.2,
+        "p95": 8.8,
+        "max": 10,
+        "mean": 5.6
+       },
+       "frameMs": {
+        "n": 1125,
+        "p50": 16.7,
+        "p95": 16.8,
+        "max": 16.8,
+        "mean": 16.7
+       },
+       "longTasks": {
+        "n": 0,
+        "totalMs": 0
+       },
+       "firstTileMs": 5555,
+       "settledMs": 13659
+      }
+     ],
+     "errors": []
+    },
+    {
+     "case": "fire",
+     "device": "desktop",
+     "repeat": 3,
+     "when": "Before Sentinel-2B · 23 OCT 2026 · 100 % clear After Sentinel-2B · 12 NOV 2026 · 100 % clear",
+     "phases": [
+      {
+       "view": "Split",
+       "state": "ready",
+       "budgetMB": 40,
+       "bytesMB": 8.33,
+       "requests": 68,
+       "tiles": 18,
+       "emptyTiles": 0,
+       "fileTiles": 42,
+       "inflations": 42,
+       "drawMs": {
+        "n": 18,
+        "p50": 7.2,
+        "p95": null,
+        "max": 11.7,
+        "mean": 7.4,
+        "few": "18 tiles: no p95, max is the slowest"
+       },
+       "inflateMs": {
+        "n": 18,
+        "p50": 2.5,
+        "p95": null,
+        "max": 11,
+        "mean": 3.7,
+        "few": "18 tiles: no p95, max is the slowest"
+       },
+       "frameMs": {
+        "n": 855,
+        "p50": 16.7,
+        "p95": 16.8,
+        "max": 66.7,
+        "mean": 16.7
+       },
+       "longTasks": {
+        "n": 0,
+        "totalMs": 0
+       },
+       "firstTileMs": 4410,
+       "settledMs": 9227
+      },
+      {
+       "view": "Burn severity",
+       "state": "ready",
+       "budgetMB": 40,
+       "bytesMB": 0.1,
+       "requests": 12,
+       "tiles": 18,
+       "emptyTiles": 0,
+       "fileTiles": 72,
+       "inflations": 34,
+       "drawMs": {
+        "n": 18,
+        "p50": 12.1,
+        "p95": null,
+        "max": 19.8,
+        "mean": 12.3,
+        "few": "18 tiles: no p95, max is the slowest"
+       },
+       "inflateMs": {
+        "n": 18,
+        "p50": 1.4,
+        "p95": null,
+        "max": 13.4,
+        "mean": 2.8,
+        "few": "18 tiles: no p95, max is the slowest"
+       },
+       "frameMs": {
+        "n": 432,
+        "p50": 16.7,
+        "p95": 16.8,
+        "max": 16.8,
+        "mean": 16.7
+       },
+       "longTasks": {
+        "n": 0,
+        "totalMs": 0
+       },
+       "firstTileMs": 334,
+       "settledMs": 2108
+      }
+     ],
+     "errors": []
+    },
+    {
+     "case": "fire",
+     "device": "phone",
+     "repeat": 3,
+     "when": "Before Sentinel-2B · 23 OCT 2026 · 100 % clear After Sentinel-2B · 12 NOV 2026 · 100 % clear",
+     "phases": [
+      {
+       "view": "Split",
+       "state": "ready",
+       "budgetMB": 15,
+       "bytesMB": 0.81,
+       "requests": 22,
+       "tiles": 2,
+       "emptyTiles": 0,
+       "fileTiles": 5,
+       "inflations": 5,
+       "drawMs": {
+        "n": 2,
+        "p50": 51.5,
+        "p95": null,
+        "max": 51.5,
+        "mean": 43.9,
+        "few": "2 tiles: no p95, max is the slowest"
+       },
+       "inflateMs": {
+        "n": 2,
+        "p50": 17.6,
+        "p95": null,
+        "max": 17.6,
+        "mean": 16,
+        "few": "2 tiles: no p95, max is the slowest"
+       },
+       "frameMs": {
+        "n": 771,
+        "p50": 16.7,
+        "p95": 33.4,
+        "max": 250.1,
+        "mean": 19.3
+       },
+       "longTasks": {
+        "n": 5,
+        "totalMs": 415
+       },
+       "firstTileMs": 6317,
+       "settledMs": 6576
+      },
+      {
+       "view": "Burn severity",
+       "state": "ready",
+       "budgetMB": 15,
+       "bytesMB": 4.18,
+       "requests": 26,
+       "tiles": 2,
+       "emptyTiles": 0,
+       "fileTiles": 8,
+       "inflations": 2,
+       "drawMs": {
+        "n": 2,
+        "p50": 49.9,
+        "p95": null,
+        "max": 49.9,
+        "mean": 41.5,
+        "few": "2 tiles: no p95, max is the slowest"
+       },
+       "inflateMs": {
+        "n": 2,
+        "p50": 1.8,
+        "p95": null,
+        "max": 1.8,
+        "mean": 1,
+        "few": "2 tiles: no p95, max is the slowest"
+       },
+       "frameMs": {
+        "n": 1020,
+        "p50": 16.7,
+        "p95": 16.8,
+        "max": 83.4,
+        "mean": 16.9
+       },
+       "longTasks": {
+        "n": 0,
+        "totalMs": 0
+       },
+       "firstTileMs": 587,
+       "settledMs": 8934
+      }
+     ],
+     "errors": []
+    }
+   ]
+  }
+ },
+ "gpu_prototype": {
+  "measured": "2026-11-16",
+  "method": "scripts/ledger/gpu-bench.worker.ts: 60 made-up tiles per view after 5 to warm up, the same patches drawn by renderPlanes (CPU) and a WebGL2 prototype in the worker (OffscreenCanvas; upload, draw, readPixels, then the same edge padding); phone = every thread of the page slowed 4x by duty.mjs (the GPU process is not slowed)",
+  "desktop": {
+   "renderer": "WebKit WebGL",
+   "true": {
+    "tiles": 60,
+    "cpuMs": {
+     "p50": 3.6,
+     "p95": 3.9
+    },
+    "gpuMs": {
+     "p50": 2.8,
+     "p95": 3.3
+    },
+    "maxChannelDiff": 1,
+    "channelsOver1": 0,
+    "pixels": 3932160
+   },
+   "infrared": {
+    "tiles": 60,
+    "cpuMs": {
+     "p50": 7,
+     "p95": 7.6
+    },
+    "gpuMs": {
+     "p50": 2.9,
+     "p95": 3.8
+    },
+    "maxChannelDiff": 1,
+    "channelsOver1": 0,
+    "pixels": 3932160
+   }
+  },
+  "phone": {
+   "renderer": "WebKit WebGL",
+   "true": {
+    "tiles": 60,
+    "cpuMs": {
+     "p50": 15.9,
+     "p95": 17.1
+    },
+    "gpuMs": {
+     "p50": 14.1,
+     "p95": 15.7
+    },
+    "maxChannelDiff": 1,
+    "channelsOver1": 0,
+    "pixels": 3932160
+   },
+   "infrared": {
+    "tiles": 60,
+    "cpuMs": {
+     "p50": 31.7,
+     "p95": 33.2
+    },
+    "gpuMs": {
+     "p50": 14.5,
+     "p95": 15.7
+    },
+    "maxChannelDiff": 1,
+    "channelsOver1": 0,
+    "pixels": 3932160
+   }
+  }
+ }
+}

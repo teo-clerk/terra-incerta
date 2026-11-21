@@ -1,0 +1,12 @@
+# Row 11 — The leakage row. Expect an inflated score.
+extends: base.yaml
+name: row11_leakage
+row: 11
+title: Row 7 without neighbourhood exclusion; habitat on a random split
+question: The leakage row. Expect an inflated score.
+retrieval:
+  exclusion: false
+habitat:
+  split: random
+change:
+  enabled: false

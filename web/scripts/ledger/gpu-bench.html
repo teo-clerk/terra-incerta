@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8" /><title>GPU bench</title></head>
+<body>
+<p>Phase 5 renderer benchmark: see gpu-bench.worker.ts.</p>
+<script type="module">
+  const w = new Worker(new URL("./gpu-bench.worker.ts", import.meta.url), { type: "module" });
+  w.onmessage = (e) => { window.__bench = e.data; document.body.dataset.done = "1"; };
+  w.onerror = (e) => { window.__bench = { error: e.message }; document.body.dataset.done = "1"; };
+  w.postMessage({ tiles: Number(new URLSearchParams(location.search).get("tiles") ?? 60) });
+</script>
+</body>
+</html>

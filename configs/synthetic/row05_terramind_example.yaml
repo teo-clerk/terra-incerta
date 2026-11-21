@@ -1,0 +1,7 @@
+# Row 5 — The European multimodal foundation model
+extends: base.yaml
+name: row05_terramind_example
+row: 5
+title: TerraMind embeddings, example query
+question: The European multimodal foundation model
+family: terramind

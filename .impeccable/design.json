@@ -1,0 +1,578 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-13T13:19:28Z",
+  "title": "Design System: Terra Incerta",
+  "extensions": {
+    "colorMeta": {
+      "space": {
+        "role": "neutral",
+        "displayName": "Deep Space Black",
+        "canonical": "#05070a",
+        "oklch": "oklch(12.7% 0.009 253.7)",
+        "tonalRamp": [
+          "oklch(15% 0.009 254)",
+          "oklch(26% 0.009 254)",
+          "oklch(38% 0.009 254)",
+          "oklch(49% 0.009 254)",
+          "oklch(61% 0.009 254)",
+          "oklch(72% 0.009 254)",
+          "oklch(84% 0.009 254)",
+          "oklch(95% 0.009 254)"
+        ]
+      },
+      "board": {
+        "role": "neutral",
+        "displayName": "Board Housing Black",
+        "canonical": "#0d0e10",
+        "oklch": "oklch(16.4% 0.005 264.4)",
+        "tonalRamp": [
+          "oklch(15% 0.005 264)",
+          "oklch(26% 0.005 264)",
+          "oklch(38% 0.005 264)",
+          "oklch(49% 0.005 264)",
+          "oklch(61% 0.005 264)",
+          "oklch(72% 0.005 264)",
+          "oklch(84% 0.005 264)",
+          "oklch(95% 0.005 264)"
+        ]
+      },
+      "board-2": {
+        "role": "neutral",
+        "displayName": "Housing Recess",
+        "canonical": "#121417",
+        "oklch": "oklch(19.0% 0.007 258.4)",
+        "tonalRamp": [
+          "oklch(15% 0.007 258)",
+          "oklch(26% 0.007 258)",
+          "oklch(38% 0.007 258)",
+          "oklch(49% 0.007 258)",
+          "oklch(61% 0.007 258)",
+          "oklch(72% 0.007 258)",
+          "oklch(84% 0.007 258)",
+          "oklch(95% 0.007 258)"
+        ]
+      },
+      "tile": {
+        "role": "neutral",
+        "displayName": "Graphite Tile",
+        "canonical": "#1c1f23",
+        "oklch": "oklch(23.8% 0.009 255.6)",
+        "tonalRamp": [
+          "oklch(15% 0.009 256)",
+          "oklch(26% 0.009 256)",
+          "oklch(38% 0.009 256)",
+          "oklch(49% 0.009 256)",
+          "oklch(61% 0.009 256)",
+          "oklch(72% 0.009 256)",
+          "oklch(84% 0.009 256)",
+          "oklch(95% 0.009 256)"
+        ]
+      },
+      "tile-hi": {
+        "role": "neutral",
+        "displayName": "Graphite Tile, Upper Flap",
+        "canonical": "#23272c",
+        "oklch": "oklch(27.1% 0.011 254.0)",
+        "tonalRamp": [
+          "oklch(15% 0.011 254)",
+          "oklch(26% 0.011 254)",
+          "oklch(38% 0.011 254)",
+          "oklch(49% 0.011 254)",
+          "oklch(61% 0.011 254)",
+          "oklch(72% 0.011 254)",
+          "oklch(84% 0.011 254)",
+          "oklch(95% 0.011 254)"
+        ]
+      },
+      "seam": {
+        "role": "neutral",
+        "displayName": "Hinge Seam",
+        "canonical": "#060708",
+        "oklch": "oklch(12.8% 0.003 245.8)",
+        "tonalRamp": [
+          "oklch(15% 0.003 246)",
+          "oklch(26% 0.003 246)",
+          "oklch(38% 0.003 246)",
+          "oklch(49% 0.003 246)",
+          "oklch(61% 0.003 246)",
+          "oklch(72% 0.003 246)",
+          "oklch(84% 0.003 246)",
+          "oklch(95% 0.003 246)"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Housing Rule",
+        "canonical": "#2a2e33",
+        "oklch": "oklch(29.9% 0.011 254.0)",
+        "tonalRamp": [
+          "oklch(15% 0.011 254)",
+          "oklch(26% 0.011 254)",
+          "oklch(38% 0.011 254)",
+          "oklch(49% 0.011 254)",
+          "oklch(61% 0.011 254)",
+          "oklch(72% 0.011 254)",
+          "oklch(84% 0.011 254)",
+          "oklch(95% 0.011 254)"
+        ]
+      },
+      "flap": {
+        "role": "neutral",
+        "displayName": "Flap White",
+        "canonical": "#f3f0e7",
+        "oklch": "oklch(95.5% 0.012 91.5)",
+        "tonalRamp": [
+          "oklch(15% 0.012 92)",
+          "oklch(26% 0.012 92)",
+          "oklch(38% 0.012 92)",
+          "oklch(49% 0.012 92)",
+          "oklch(61% 0.012 92)",
+          "oklch(72% 0.012 92)",
+          "oklch(84% 0.012 92)",
+          "oklch(95% 0.012 92)"
+        ]
+      },
+      "flap-dim": {
+        "role": "neutral",
+        "displayName": "Worn Flap",
+        "canonical": "#b9b5aa",
+        "oklch": "oklch(77.3% 0.016 90.3)",
+        "tonalRamp": [
+          "oklch(15% 0.016 90)",
+          "oklch(26% 0.016 90)",
+          "oklch(38% 0.016 90)",
+          "oklch(49% 0.016 90)",
+          "oklch(61% 0.016 90)",
+          "oklch(72% 0.016 90)",
+          "oklch(84% 0.016 90)",
+          "oklch(95% 0.016 90)"
+        ]
+      },
+      "flap-faint": {
+        "role": "neutral",
+        "displayName": "Faded Flap",
+        "canonical": "#8f8b82",
+        "oklch": "oklch(63.8% 0.014 86.9)",
+        "tonalRamp": [
+          "oklch(15% 0.014 87)",
+          "oklch(26% 0.014 87)",
+          "oklch(38% 0.014 87)",
+          "oklch(49% 0.014 87)",
+          "oklch(61% 0.014 87)",
+          "oklch(72% 0.014 87)",
+          "oklch(84% 0.014 87)",
+          "oklch(95% 0.014 87)"
+        ]
+      },
+      "ink-grey": {
+        "role": "neutral",
+        "displayName": "Standby Grey",
+        "canonical": "#7d8086",
+        "oklch": "oklch(59.9% 0.010 264.5)",
+        "tonalRamp": [
+          "oklch(15% 0.010 264)",
+          "oklch(26% 0.010 264)",
+          "oklch(38% 0.010 264)",
+          "oklch(49% 0.010 264)",
+          "oklch(61% 0.010 264)",
+          "oklch(72% 0.010 264)",
+          "oklch(84% 0.010 264)",
+          "oklch(95% 0.010 264)"
+        ]
+      },
+      "sign": {
+        "role": "primary",
+        "displayName": "Signal Yellow",
+        "canonical": "#ffc72c",
+        "oklch": "oklch(85.7% 0.165 86.5)",
+        "tonalRamp": [
+          "oklch(15% 0.165 87)",
+          "oklch(26% 0.165 87)",
+          "oklch(38% 0.165 87)",
+          "oklch(49% 0.165 87)",
+          "oklch(61% 0.165 87)",
+          "oklch(72% 0.165 87)",
+          "oklch(84% 0.165 87)",
+          "oklch(95% 0.165 87)"
+        ]
+      },
+      "sign-hover": {
+        "role": "primary",
+        "displayName": "Lit Signal Yellow",
+        "canonical": "#ffd75c",
+        "oklch": "oklch(89.1% 0.146 91.1)",
+        "tonalRamp": [
+          "oklch(15% 0.146 91)",
+          "oklch(26% 0.146 91)",
+          "oklch(38% 0.146 91)",
+          "oklch(49% 0.146 91)",
+          "oklch(61% 0.146 91)",
+          "oklch(72% 0.146 91)",
+          "oklch(84% 0.146 91)",
+          "oklch(95% 0.146 91)"
+        ]
+      },
+      "sign-ink": {
+        "role": "primary",
+        "displayName": "Sign Ink",
+        "canonical": "#0d0e10",
+        "oklch": "oklch(16.4% 0.005 264.4)",
+        "tonalRamp": [
+          "oklch(15% 0.005 264)",
+          "oklch(26% 0.005 264)",
+          "oklch(38% 0.005 264)",
+          "oklch(49% 0.005 264)",
+          "oklch(61% 0.005 264)",
+          "oklch(72% 0.005 264)",
+          "oklch(84% 0.005 264)",
+          "oklch(95% 0.005 264)"
+        ]
+      },
+      "cancel": {
+        "role": "secondary",
+        "displayName": "Cancellation Orange",
+        "canonical": "#ff6a3d",
+        "oklch": "oklch(70.4% 0.192 37.1)",
+        "tonalRamp": [
+          "oklch(15% 0.192 37)",
+          "oklch(26% 0.192 37)",
+          "oklch(38% 0.192 37)",
+          "oklch(49% 0.192 37)",
+          "oklch(61% 0.192 37)",
+          "oklch(72% 0.192 37)",
+          "oklch(84% 0.192 37)",
+          "oklch(95% 0.192 37)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display (billed flap)",
+        "purpose": "The next departure's tiles on the board; the clock prints at 1.3rem."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "The place name at the top of the dossier sheet."
+      },
+      "sign": {
+        "displayName": "Sign",
+        "purpose": "The yellow primary sign; sub-line 0.74rem 600 at 82% opacity."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Board title and dossier section headings, sentence case."
+      },
+      "plate": {
+        "displayName": "Plate",
+        "purpose": "Plate labels at 800, plate buttons at 700, board tabs in capitals at +0.06em."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Sentences; root size 15px, so 1rem = 15px."
+      },
+      "body-small": {
+        "displayName": "Body small",
+        "purpose": "Remarks, legend rows, dossier notes, captions (0.8 to 0.86rem)."
+      },
+      "flap": {
+        "displayName": "Flap",
+        "purpose": "Every character on a departures or fleet tile, uppercase by construction."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Tile buttons on the housing, uppercase."
+      },
+      "badge": {
+        "displayName": "Badge",
+        "purpose": "Origin and status badges, uppercase, with a shape marker."
+      },
+      "column-head": {
+        "displayName": "Column head",
+        "purpose": "Board table column heads, uppercase, Signal Yellow. The type floor."
+      }
+    },
+    "shadows": [
+      {
+        "name": "board-cast",
+        "value": "0 -12px 28px rgba(0, 0, 0, 0.6)",
+        "purpose": "The departures board throwing its shadow up over the globe window (with a 3px top lip)."
+      },
+      {
+        "name": "lift",
+        "value": "0 12px 32px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.5)",
+        "purpose": "--lift: the full-size sign button and the dossier sheet only."
+      },
+      {
+        "name": "tile-bevel",
+        "value": "inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 1px 0 rgba(0, 0, 0, 0.6)",
+        "purpose": "The physical edge of a tile button."
+      },
+      {
+        "name": "flap-cell-bevel",
+        "value": "inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 1px 1px rgba(0, 0, 0, 0.7)",
+        "purpose": "The edge of each split-flap character cell."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "--ease-out: control colour changes (120 to 160ms), the sheet slide-in, the photo develop."
+      },
+      {
+        "name": "riffle-step",
+        "value": "38ms",
+        "purpose": "One character step of a split-flap riffle; 3 to 6 steps per changed cell."
+      },
+      {
+        "name": "riffle-cell-stagger",
+        "value": "14ms",
+        "purpose": "Delay per cell, left to right."
+      },
+      {
+        "name": "riffle-row-stagger",
+        "value": "45ms",
+        "purpose": "Delay per departures row, so the board settles top to bottom."
+      },
+      {
+        "name": "riffle-min-interval",
+        "value": "1500ms",
+        "purpose": "A value changing more often than this lands without riffling."
+      },
+      {
+        "name": "boarding-flash",
+        "value": "1.2s steps(1, end) infinite",
+        "purpose": "IMAGING NOW status cells alternate yellow fill and yellow-on-tile."
+      },
+      {
+        "name": "live-blink",
+        "value": "1.6s steps(2, jump-none) infinite",
+        "purpose": "The live-clock dot."
+      },
+      {
+        "name": "sheet-in",
+        "value": "320ms translateX(14px) to 0, opacity 0 to 1",
+        "purpose": "The dossier sheet arriving from the right edge."
+      },
+      {
+        "name": "develop",
+        "value": "900ms from brightness(2.2) saturate(0) blur(6px), opacity 0.2",
+        "purpose": "The real photo developing in its frame."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "transition: none; animation: none",
+        "purpose": "Everything off under prefers-reduced-motion; riffles land at once."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "wide",
+        "value": "max-width: 1600px",
+        "purpose": "Departures DAY column hidden."
+      },
+      {
+        "name": "medium",
+        "value": "max-width: 1100px",
+        "purpose": "DAY and INSTRUMENT columns hidden."
+      },
+      {
+        "name": "phone",
+        "value": "max-width: 760px",
+        "purpose": "Single scrolling column: HUD, 56vh globe, board, sheet; flaps 0.74rem; abbreviated names and statuses."
+      },
+      {
+        "name": "small-phone",
+        "value": "max-width: 520px",
+        "purpose": "Wordmark hidden behind the brand mark."
+      },
+      {
+        "name": "short",
+        "value": "max-height: 820px",
+        "purpose": "Departures page shows four rows instead of six."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Sign Button",
+      "kind": "button",
+      "refersTo": "sign-button",
+      "description": "The page's one primary action, set as a yellow wayfinding sign with an arrow pictogram and a data-use sub-line.",
+      "html": "<button class=\"ds-sign-button\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"square\" stroke-linejoin=\"miter\"><path d=\"M4 12h14M12 5l7 7-7 7\"/></svg><span class=\"ds-sign-text\"><span>When will a satellite photograph me?</span><span class=\"ds-sign-sub\">Uses your location in this browser only. Nothing is sent.</span></span></button>",
+      "css": ".ds-sign-button { display: inline-flex; align-items: center; gap: 12px; font-family: var(--font-sign); font-weight: 800; font-size: 1.12rem; letter-spacing: 0.005em; line-height: 1.15; color: var(--sign-ink); background: var(--sign); border: 0; border-radius: var(--radius); padding: 14px 18px 14px 14px; text-align: left; cursor: pointer; box-shadow: var(--lift); transition: background 140ms var(--ease-out), transform 140ms var(--ease-out); } .ds-sign-button:hover { background: var(--sign-hover); } .ds-sign-button:active { transform: translateY(1px); } .ds-sign-button:focus-visible { outline: 2px solid var(--sign); outline-offset: 2px; } .ds-sign-button svg { flex: none; } .ds-sign-text { display: grid; gap: 3px; } .ds-sign-sub { font-size: 0.74rem; font-weight: 600; letter-spacing: 0; opacity: 0.82; }"
+    },
+    {
+      "name": "Tile Button",
+      "kind": "button",
+      "refersTo": "tile-button",
+      "description": "Controls mounted on the board housing (speeds, Now, Follow): a split-flap tile in mono capitals; pressed fills yellow.",
+      "html": "<div class=\"ds-speeds\"><button class=\"ds-tile-button\">×1</button><button class=\"ds-tile-button\" aria-pressed=\"true\">×60</button><button class=\"ds-tile-button\">×600</button><button class=\"ds-tile-button\">×3600</button></div>",
+      "css": ".ds-speeds { display: inline-flex; gap: 2px; } .ds-tile-button { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-flap); font-stretch: var(--flap-stretch); font-size: 0.82rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--flap); background: linear-gradient(var(--tile-hi) 0 50%, var(--tile) 50% 100%); border: 1px solid var(--seam); border-radius: var(--radius); padding: 6px 10px; cursor: pointer; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 1px 0 rgba(0, 0, 0, 0.6); transition: color 120ms var(--ease-out), background 120ms var(--ease-out); } .ds-tile-button:hover { color: var(--sign); } .ds-tile-button[aria-pressed=\"true\"] { color: var(--sign-ink); background: var(--sign); } .ds-tile-button:focus-visible { outline: 2px solid var(--sign); outline-offset: 2px; }"
+    },
+    {
+      "name": "Plate Button",
+      "kind": "button",
+      "refersTo": "plate-button",
+      "description": "Place presets: a small housing-black plate in Atkinson; hover turns border and text yellow.",
+      "html": "<div class=\"ds-presets\"><button class=\"ds-plate-button\">Rome</button><button class=\"ds-plate-button\">Venice lagoon</button><button class=\"ds-plate-button\">Etna</button></div>",
+      "css": ".ds-presets { display: flex; flex-wrap: wrap; gap: 6px; } .ds-plate-button { font-family: var(--font-sign); font-weight: 700; font-size: 0.86rem; color: var(--flap); background: var(--board); border: 1px solid var(--rule); border-radius: var(--radius); padding: 5px 10px; cursor: pointer; transition: border-color 120ms var(--ease-out), color 120ms var(--ease-out); } .ds-plate-button:hover { border-color: var(--sign); color: var(--sign); } .ds-plate-button:focus-visible { outline: 2px solid var(--sign); outline-offset: 2px; }"
+    },
+    {
+      "name": "Split-flap Text",
+      "kind": "custom",
+      "refersTo": "flap-cell",
+      "description": "The board's primitive: one graphite cell per character with a hinge seam, fixed cell count per column.",
+      "html": "<span class=\"ds-flap\"><span class=\"ds-flap-cells\"><span class=\"ds-flap-cell\">0</span><span class=\"ds-flap-cell\">9</span><span class=\"ds-flap-cell\">:</span><span class=\"ds-flap-cell\">2</span><span class=\"ds-flap-cell\">3</span></span></span> <span class=\"ds-flap ds-billed\"><span class=\"ds-flap-cells\"><span class=\"ds-flap-cell\">S</span><span class=\"ds-flap-cell\">E</span><span class=\"ds-flap-cell\">N</span><span class=\"ds-flap-cell\">T</span><span class=\"ds-flap-cell\">I</span><span class=\"ds-flap-cell\">N</span><span class=\"ds-flap-cell\">E</span><span class=\"ds-flap-cell\">L</span><span class=\"ds-flap-cell\">-</span><span class=\"ds-flap-cell\">3</span><span class=\"ds-flap-cell\">A</span></span></span>",
+      "css": ".ds-flap { display: inline-block; font-family: var(--font-flap); font-stretch: var(--flap-stretch); font-weight: 600; font-size: 0.95rem; line-height: 1; } .ds-billed { font-size: 1.45rem; } .ds-flap-cells { display: inline-flex; gap: 2px; } .ds-flap-cell { position: relative; display: inline-grid; place-items: center; width: 1.02em; height: 1.5em; border-radius: 2px; background: linear-gradient(var(--tile-hi) 0 50%, var(--tile) 50% 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 1px 1px rgba(0, 0, 0, 0.7); color: var(--flap); } .ds-flap-cell::after { content: \"\"; position: absolute; left: 0; right: 0; top: calc(50% - 0.5px); height: 1px; background: var(--seam); opacity: 0.9; }"
+    },
+    {
+      "name": "Departure Status",
+      "kind": "custom",
+      "refersTo": "flap-cell-imaging-now",
+      "description": "Status tiles in their tones: IMAGING NOW flashes yellow in steps, MAY MISS prints yellow, CANCELLED prints orange, NO PASS is faded.",
+      "html": "<div class=\"ds-statuses\"><span class=\"ds-flap ds-go\"><span class=\"ds-flap-cells\"><span class=\"ds-flap-cell ds-st\">I</span><span class=\"ds-flap-cell ds-st\">M</span><span class=\"ds-flap-cell ds-st\">A</span><span class=\"ds-flap-cell ds-st\">G</span><span class=\"ds-flap-cell ds-st\">I</span><span class=\"ds-flap-cell ds-st\">N</span><span class=\"ds-flap-cell ds-st\">G</span><span class=\"ds-flap-cell ds-st\">&nbsp;</span><span class=\"ds-flap-cell ds-st\">N</span><span class=\"ds-flap-cell ds-st\">O</span><span class=\"ds-flap-cell ds-st\">W</span></span></span><span class=\"ds-flap ds-warn\"><span class=\"ds-flap-cells\"><span class=\"ds-flap-cell ds-st\">M</span><span class=\"ds-flap-cell ds-st\">A</span><span class=\"ds-flap-cell ds-st\">Y</span><span class=\"ds-flap-cell ds-st\">&nbsp;</span><span class=\"ds-flap-cell ds-st\">M</span><span class=\"ds-flap-cell ds-st\">I</span><span class=\"ds-flap-cell ds-st\">S</span><span class=\"ds-flap-cell ds-st\">S</span><span class=\"ds-flap-cell ds-st\">&nbsp;</span><span class=\"ds-flap-cell ds-st\">&nbsp;</span><span class=\"ds-flap-cell ds-st\">&nbsp;</span></span></span><span class=\"ds-flap ds-cancel\"><span class=\"ds-flap-cells\"><span class=\"ds-flap-cell ds-st\">C</span><span class=\"ds-flap-cell ds-st\">A</span><span class=\"ds-flap-cell ds-st\">N</span><span class=\"ds-flap-cell ds-st\">C</span><span class=\"ds-flap-cell ds-st\">E</span><span class=\"ds-flap-cell ds-st\">L</span><span class=\"ds-flap-cell ds-st\">L</span><span class=\"ds-flap-cell ds-st\">E</span><span class=\"ds-flap-cell ds-st\">D</span><span class=\"ds-flap-cell ds-st\">&nbsp;</span><span class=\"ds-flap-cell ds-st\">&nbsp;</span></span></span><span class=\"ds-flap ds-muted\"><span class=\"ds-flap-cells\"><span class=\"ds-flap-cell ds-st\">N</span><span class=\"ds-flap-cell ds-st\">O</span><span class=\"ds-flap-cell ds-st\">&nbsp;</span><span class=\"ds-flap-cell ds-st\">P</span><span class=\"ds-flap-cell ds-st\">A</span><span class=\"ds-flap-cell ds-st\">S</span><span class=\"ds-flap-cell ds-st\">S</span><span class=\"ds-flap-cell ds-st\">&nbsp;</span><span class=\"ds-flap-cell ds-st\">7</span><span class=\"ds-flap-cell ds-st\">2</span><span class=\"ds-flap-cell ds-st\">H</span></span></span></div>",
+      "css": ".ds-statuses { display: grid; gap: 3px; justify-items: start; } .ds-flap { display: inline-block; font-family: var(--font-flap); font-stretch: var(--flap-stretch); font-weight: 600; font-size: 0.95rem; line-height: 1; } .ds-flap-cells { display: inline-flex; gap: 2px; } .ds-flap-cell { position: relative; display: inline-grid; place-items: center; width: 1.02em; height: 1.5em; border-radius: 2px; background: linear-gradient(var(--tile-hi) 0 50%, var(--tile) 50% 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 1px 1px rgba(0, 0, 0, 0.7); color: var(--flap); } .ds-flap-cell::after { content: \"\"; position: absolute; left: 0; right: 0; top: calc(50% - 0.5px); height: 1px; background: var(--seam); opacity: 0.9; } .ds-go .ds-st { color: var(--sign-ink); background: var(--sign); animation: ds-boarding 1.2s steps(1, end) infinite; } @keyframes ds-boarding { 50% { color: var(--sign); background: var(--tile); } } .ds-warn .ds-st { color: var(--sign); } .ds-cancel .ds-st { color: var(--cancel); } .ds-muted .ds-st { color: var(--flap-faint); } @media (prefers-reduced-motion: reduce) { .ds-go .ds-st { animation: none; } }"
+    },
+    {
+      "name": "Status Badge",
+      "kind": "chip",
+      "refersTo": "badge",
+      "description": "Origin and status badges: mono capitals, 1px current-colour border, and a shape marker as the second channel.",
+      "html": "<div class=\"ds-badges\"><span class=\"ds-badge ds-badge-official\">Official</span><span class=\"ds-badge ds-badge-own\">Own model</span><span class=\"ds-badge ds-badge-forecast\">Forecast</span><span class=\"ds-badge ds-badge-stale\">Stale</span><span class=\"ds-badge ds-badge-abstain\">No evidence yet</span></div>",
+      "css": ".ds-badges { display: flex; flex-wrap: wrap; gap: 6px; } .ds-badge { display: inline-flex; align-items: center; gap: 5px; font-family: var(--font-flap); font-stretch: var(--flap-stretch); font-size: 0.68rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 2px 6px; border-radius: 2px; border: 1px solid currentColor; white-space: nowrap; line-height: 1.3; } .ds-badge::before { content: \"\"; width: 7px; height: 7px; background: currentColor; } .ds-badge-official { color: var(--flap); } .ds-badge-official::before { border-radius: 50%; } .ds-badge-own { color: var(--flap-dim); } .ds-badge-own::before { transform: rotate(45deg) scale(0.85); } .ds-badge-forecast { color: var(--sign); } .ds-badge-forecast::before { clip-path: polygon(50% 0, 100% 100%, 0 100%); } .ds-badge-stale { color: var(--cancel); } .ds-badge-abstain { color: var(--flap-faint); } .ds-badge-abstain::before { border-radius: 50%; background: transparent; border: 1px solid currentColor; }"
+    },
+    {
+      "name": "Legend Plate",
+      "kind": "card",
+      "refersTo": "plate",
+      "description": "A plate mounted over the globe: housing black at 90%, 1px rule, sentence-case Atkinson label, ink swatches paired with words.",
+      "html": "<div class=\"ds-plate\"><span class=\"ds-plate-label\">Painted in the last 12 hours</span><span class=\"ds-legend-row\"><span class=\"ds-ink ds-ink-optical\"></span>Optical: only in daylight</span><span class=\"ds-legend-row\"><span class=\"ds-ink ds-ink-wide\"></span>Optical, 1,270 km wide</span><span class=\"ds-legend-row\"><span class=\"ds-ink ds-ink-radar\"></span>Radar: day and night</span></div>",
+      "css": ".ds-plate { display: grid; gap: 2px; width: fit-content; font-family: var(--font-sign); color: var(--flap); background: rgba(13, 14, 16, 0.9); border: 1px solid var(--rule); border-radius: var(--radius); padding: 7px 10px; } .ds-plate-label { font-weight: 800; font-size: 0.86rem; } .ds-legend-row { display: flex; align-items: center; gap: 8px; font-size: 0.82rem; color: var(--flap-dim); } .ds-ink { display: inline-block; flex: none; width: 18px; height: 9px; border-radius: 1px; } .ds-ink-optical { background: var(--sign); } .ds-ink-radar { background: var(--flap); } .ds-ink-wide { background: repeating-linear-gradient(135deg, var(--sign) 0 2px, transparent 2px 5px); outline: 1px solid rgba(255, 199, 44, 0.5); }"
+    },
+    {
+      "name": "Board Tabs",
+      "kind": "nav",
+      "refersTo": "board-tab",
+      "description": "The board's page selector: Atkinson 800 capitals; the selected page fills yellow with board-black ink.",
+      "html": "<div class=\"ds-tabs\" role=\"tablist\"><button class=\"ds-tab\" role=\"tab\" aria-selected=\"true\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"square\" stroke-linejoin=\"miter\"><path d=\"M9.5 9.5h5v5h-5zM2 9.5h5v5H2zM17 9.5h5v5h-5zM7 12h2.5M14.5 12H17M12 9.5V5M10 5h4\"/></svg>Departures</button><button class=\"ds-tab\" role=\"tab\" aria-selected=\"false\">Fleet</button><button class=\"ds-tab\" role=\"tab\" aria-selected=\"false\">Layers</button></div>",
+      "css": ".ds-tabs { display: flex; gap: 2px; padding: 8px; background: var(--board); } .ds-tab { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-sign); font-weight: 800; font-size: 0.86rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--flap-dim); background: transparent; border: 1px solid transparent; border-radius: var(--radius); padding: 5px 10px; cursor: pointer; } .ds-tab:hover { color: var(--flap); } .ds-tab[aria-selected=\"true\"] { color: var(--sign-ink); background: var(--sign); } .ds-tab:focus-visible { outline: 2px solid var(--sign); outline-offset: 2px; }"
+    },
+    {
+      "name": "Coordinate Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Typed data in condensed mono on deep space black, with a yellow caret and focus ring.",
+      "html": "<form class=\"ds-coords\"><label>Lat <input class=\"ds-input\" inputmode=\"decimal\" placeholder=\"41.83\"></label><label>Lon <input class=\"ds-input\" inputmode=\"decimal\" placeholder=\"12.67\"></label><button type=\"button\" class=\"ds-go-btn\">Go</button></form>",
+      "css": ".ds-coords { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; padding: 8px; background: var(--board); border: 1px solid var(--rule); border-radius: var(--radius); font-family: var(--font-sign); } .ds-coords label { display: grid; gap: 2px; font-size: 0.75rem; color: var(--flap-dim); } .ds-input { font-size: 15px; font-family: var(--font-flap); font-stretch: var(--flap-stretch); color: var(--flap); caret-color: var(--sign); background: var(--space); border: 1px solid var(--rule); border-radius: var(--radius); padding: 5px 8px; width: 100%; } .ds-input::placeholder { color: var(--flap-faint); } .ds-input:focus-visible { outline: 2px solid var(--sign); outline-offset: 2px; } .ds-go-btn { align-self: end; font-family: var(--font-sign); font-weight: 700; font-size: 0.86rem; color: var(--flap); background: var(--board); border: 1px solid var(--rule); border-radius: var(--radius); padding: 5px 10px; cursor: pointer; } .ds-go-btn:hover { border-color: var(--sign); color: var(--sign); }"
+    },
+    {
+      "name": "Layer Switch",
+      "kind": "input",
+      "refersTo": "switch",
+      "description": "A graphite track with a square knob; on, the track fills yellow and the knob turns board black.",
+      "html": "<label class=\"ds-switch-row\"><input type=\"checkbox\" class=\"ds-switch\" checked> Yesterday's Earth (NASA VIIRS true colour)</label>",
+      "css": ".ds-switch-row { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-sign); font-weight: 700; color: var(--flap); cursor: pointer; } .ds-switch { appearance: none; flex: none; width: 34px; height: 18px; margin: 0; border-radius: 2px; cursor: pointer; background: var(--tile); border: 1px solid var(--seam); position: relative; transition: background 140ms var(--ease-out); } .ds-switch::after { content: \"\"; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 1px; background: var(--flap-faint); transition: transform 160ms var(--ease-out), background 160ms var(--ease-out); } .ds-switch:checked { background: var(--sign); } .ds-switch:checked::after { transform: translateX(16px); background: var(--sign-ink); } .ds-switch:focus-visible { outline: 2px solid var(--sign); outline-offset: 2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Concourse Departure Board",
+    "overview": "Every Sentinel pass is a departure. The globe is the window of a concourse, the full-width board under it prints when each satellite next photographs the chosen place, and yellow wayfinding signs point the way. The system is built from the materials of that hall, not from screen conventions: a board-black housing, graphite split-flap tiles divided by a hinge seam, flap-white condensed mono characters, signal-yellow plates in a hyperlegible sans, and one cancellation orange. The tone is civic and mechanical. It should read like public infrastructure that tells you the truth, including when the truth is \"cancelled\".\n\nDensity is the board's own: rows of fixed-width tiles, tight 2px seams between siblings, and plain sentences in the remarks. Everything over the globe is mounted on board material, never floated on glass. Depth comes from the housing casting a shadow up over the window and from two lifted objects (the sign and the dossier sheet). Motion is mechanical too: tiles riffle when a value changes, IMAGING NOW flashes in steps the way BOARDING does, and nothing fades for decoration.\n\nStated refusal, from the direction contract: floating dark-glass panels with neon edges. No backdrop blur, no glowing borders, no translucent cards.",
+    "keyCharacteristics": [
+      "Dark by use, not by default: a board in a dim hall, warm off-white characters on near-black graphite.",
+      "Two voices: Martian Mono at 78% width for what the board prints, Atkinson Hyperlegible Next for what a sign or a person says.",
+      "One wayfinding yellow, one cancellation orange; every status is written as a word, never only tinted.",
+      "Split-flap tiles are the signature: fixed cell counts, a 1px hinge seam, stepped riffles on change.",
+      "Flat, hard-stop surfaces; the only blurred shadows are the board's cast and the lift under the sign and the sheet."
+    ],
+    "rules": [
+      {
+        "name": "The Word With Every Colour Rule",
+        "body": "A status is never only tinted. Every colour on the board, the badges and the globe arrives with a word (SCHEDULED, MAY MISS, CANCELLED, STALE, No evidence yet) or a legend line, and badges add a shape. Test: switch to greyscale and every state must still be readable.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Cancellation Orange Rule",
+        "body": "Orange means withdrawn, too old, or failed, and nothing else. It is never decorative, never a hover, never a highlight.",
+        "section": "colors"
+      },
+      {
+        "name": "The Yellow Directs Rule",
+        "body": "Yellow marks what points the way or what is selected. When yellow fills a shape, its text is Sign Ink; when yellow is text, it sits on the housing black.",
+        "section": "colors"
+      },
+      {
+        "name": "The Board Prints, the Sign Speaks Rule",
+        "body": "Martian Mono is for what a board would print: times, countdowns, satellite and instrument names, statuses, coordinates, the clock, badges, and the controls mounted on the housing. Atkinson is for what a sign or a person says: the sign, headings, plate labels and every sentence. Prose is never set in mono.",
+        "section": "typography"
+      },
+      {
+        "name": "The Standing Heading Rule",
+        "body": "Plate and sheet headings stand alone in sentence-case Atkinson 800, with no small label above them. Tracked yellow mono capitals belong only to table column heads, where a departures board prints them itself.",
+        "section": "typography"
+      },
+      {
+        "name": "The Ten Pixel Floor Rule",
+        "body": "No text goes below the column-head size (0.66rem, about 10px). Smaller labels are cut, not shrunk.",
+        "section": "typography"
+      },
+      {
+        "name": "The Whole Row Rule",
+        "body": "The departures page is sized in rows: its column heads, the billed next departure and six more (four on short viewports), never a half row showing at the fold. Its scroll container carries no bottom padding, so no sliver of the next row leaks in.",
+        "section": "layout"
+      },
+      {
+        "name": "The Window and Board Rule",
+        "body": "The globe owns the window and the board owns the full width beneath it. HUD plates keep to the top-left column and the dossier keeps to the right edge, so the centre of the Earth stays clear.",
+        "section": "layout"
+      },
+      {
+        "name": "The Mounted, Not Floating Rule",
+        "body": "Anything over the globe is opaque board material with a 1px Housing Rule border and a 3px corner. Only the sign and the sheet carry the lift; plates sit flat on their border.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Three Radii Rule",
+        "body": "3px for containers and controls, 2px for tiles and badges, 1px for swatches and gauges. Nothing is rounder; nothing is pill-shaped.",
+        "section": "shapes"
+      },
+      {
+        "name": "The Hatch Rule",
+        "body": "Hatching marks a region that is not solid fact: the wide optical swath painted only for its last hours (yellow, 135°), the scrubber past the orbit-data limit (orange and housing black, 135°, 3px/7px), and photo frames still searching or rendering (vertical tile and housing stripes, 2px/6px). Solid fill means known.",
+        "section": "shapes"
+      },
+      {
+        "name": "The Riffle on Change Rule",
+        "body": "A tile moves only when its value changes. Changed cells riffle forward through the character sequence in 38ms steps, 3 to 6 steps each, staggered 14ms per cell and 45ms per row so the board settles top to bottom; the whole riffle stays under half a second. A value that changes more often than every 1.5s just lands, and under reduced motion every value lands at once.",
+        "section": "components"
+      }
+    ],
+    "dos": [
+      "**Do** print every board value (times, countdowns, satellites, instruments, statuses, the clock) as split-flap tiles: Martian Mono 600 at 78% width, Flap White on graphite halves with the 1px Hinge Seam, padded to the column's fixed cell count.",
+      "**Do** write every status as a word and pair every badge with a shape: circle official, diamond own-model, triangle forecast, square stale, hollow circle abstain.",
+      "**Do** give each surface one Signal Yellow sign for its primary action, with a wayfinding arrow, Sign Ink text, Atkinson 800 and the lift shadow.",
+      "**Do** mount everything over the globe on housing black (plates at 90%) with a 1px Housing Rule border and a 3px corner; answer hover by turning the border or characters yellow.",
+      "**Do** show selection by filling yellow with Sign Ink text: board tabs, the current nav link, pressed speed tiles, a switch that is on.",
+      "**Do** keep plate and sheet headings in sentence-case Atkinson 800 standing on their own.",
+      "**Do** reserve tracked yellow Martian Mono capitals (0.66rem, +0.12em) for table column heads.",
+      "**Do** hatch anything that is not solid fact, and fill solid only what is known.",
+      "**Do** move the board in steps: riffles on change, the 1.2s stepped flash for IMAGING NOW, the stepped live-clock blink. Ease (`cubic-bezier(0.16, 1, 0.3, 1)`) only the sheet's slide-in, the photo's develop and 120 to 160ms colour changes on controls, and switch all of it off under reduced motion.",
+      "**Do** drop columns before shrinking characters, and size the departures page to whole rows.",
+      "**Do** draw icons from the 24-unit wayfinding set (2.4 stroke, square caps, miter joins), and wait for both faces to load before baking text into canvas labels or signs."
+    ],
+    "donts": [
+      "**Don't** build floating dark-glass panels: no backdrop blur, no translucent cards, no glowing or neon borders.",
+      "**Don't** add a second accent hue. Yellow directs, orange cancels, everything else is housing neutral or Flap White.",
+      "**Don't** use Cancellation Orange for anything that is not withdrawn, too old or failed.",
+      "**Don't** tint a row, badge or mark without the word that says what the tint means.",
+      "**Don't** put a small label, kicker or eyebrow above a heading.",
+      "**Don't** mark an active row or card with a coloured side stripe; the yellow switch and its word already say it is on.",
+      "**Don't** set sentences in Martian Mono, and don't set tile values (times, names, instruments, statuses) in Atkinson.",
+      "**Don't** use smooth decorative gradients. Fills are flat or hard-stop: tile halves and hatching.",
+      "**Don't** use zero-blur offset block shadows; the tile bevel's 1px edge is the only hard edge, and the lift belongs to the sign and the sheet alone.",
+      "**Don't** round anything past 3px or make pills; circles are marks, not containers.",
+      "**Don't** crossfade or ease a changing board value; it riffles or it lands.",
+      "**Don't** set text below 0.66rem."
+    ]
+  }
+}

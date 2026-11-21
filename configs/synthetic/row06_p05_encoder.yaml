@@ -1,0 +1,8 @@
+# Row 6 — Your own encoder, under the same protocol
+extends: base.yaml
+name: row06_p05_encoder
+row: 6
+title: Project 05 encoder, example query
+question: Your own encoder, under the same protocol
+family: p05
+skip_reason: 'Project 05 has no trained encoder yet (README §4: row 6 is skipped and recorded as skipped)'

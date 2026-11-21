@@ -1,0 +1,7 @@
+# Row 4 — Do the extra bands matter for retrieval?
+extends: base.yaml
+name: row04_ssl4eo_example
+row: 4
+title: Major TOM SSL4EO (multispectral), example query
+question: Do the extra bands matter for retrieval?
+family: ssl4eo

@@ -1,0 +1,100 @@
+{
+ "measured": "2026-11-14",
+ "budget": {
+  "median_ms": 16.7,
+  "p95_ms": 33.3,
+  "source": "doc 09 §5"
+ },
+ "method": "headless Chromium with GPU (ANGLE gl-egl), 1440x900, one page at a time after the Playwright suite had finished (the author's desktop Chromium was open), clock x60, last <=600 frame-to-frame times after scene.postRender",
+ "version": "field-guide globe: full-window globe with cards and drawers, 3D terrain (Terrarium heightmaps to level 12), daily VIIRS + Black Marble, live EONET/USGS event pins, 19 satellites with coverage paint, place labels",
+ "runs": [
+  {
+   "renderer": "ANGLE (Intel, Mesa Intel(R) Arc(tm) Graphics (MTL), OpenGL ES 3.2)",
+   "config": "whole globe at load, default layers, live events, clock x60; 10 s window after 30 s",
+   "frames": 600,
+   "median_ms": 16.6,
+   "p95_ms": 21.3
+  },
+  {
+   "renderer": "ANGLE (Intel, Mesa Intel(R) Arc(tm) Graphics (MTL), OpenGL ES 3.2)",
+   "config": "Mont Blanc place: 3D relief at an oblique angle (27 km), snow-cover overlay, clock x60; 10 s window after 30 s",
+   "frames": 600,
+   "median_ms": 16.3,
+   "p95_ms": 23.4
+  },
+  {
+   "renderer": "ANGLE (Intel, Mesa Intel(R) Arc(tm) Graphics (MTL), OpenGL ES 3.2)",
+   "config": "Rondônia place: land-cover overlay over 3D relief (~400 km), clock x60; 10 s window after 30 s",
+   "frames": 600,
+   "median_ms": 16.6,
+   "p95_ms": 22.4
+  }
+ ],
+ "verdict": "within budget on this machine with terrain and an overlay on; the median is the 60 Hz vsync cap, and p95 rose from ~19 ms (no terrain) to 21-23 ms",
+ "note": "The Playwright run records a far slower figure (median ~175 ms) because its workers share one GPU; that number is not a measurement of the page.",
+ "previous": {
+  "measured": "2026-11-13",
+  "budget": {
+   "median_ms": 16.7,
+   "p95_ms": 33.3,
+   "source": "doc 09 §5"
+  },
+  "method": "headless Chromium with GPU (ANGLE gl-egl), 1440x900, one page alone, clock x60, last <=600 frame-to-frame times after scene.postRender",
+  "version": "Departure Board redesign: lit globe, VIIRS daily + Black Marble night imagery, 2048x1024 coverage paint, 14 satellites, departures board",
+  "runs": [
+   {
+    "renderer": "ANGLE OpenGL ES on Intel Arc iGPU (gl-egl)",
+    "config": "first 10 s after load, imagery streaming",
+    "frames": 564,
+    "median_ms": 16.7,
+    "p95_ms": 19.1
+   },
+   {
+    "renderer": "ANGLE OpenGL ES on Intel Arc iGPU (gl-egl)",
+    "config": "10 s window after 20 s settle",
+    "frames": 600,
+    "median_ms": 16.7,
+    "p95_ms": 18.5
+   }
+  ],
+  "verdict": "within budget on this machine; the median is the 60 Hz vsync cap",
+  "note": "The Playwright run records a far slower figure (median ~175 ms) because its workers share one GPU; that number is not a measurement of the page.",
+  "previous": {
+   "measured": "2026-11-13",
+   "method": "headless Chromium, 1440x900, first 10 s after load (imagery still streaming), clock x60, frame-to-frame time after scene.postRender",
+   "runs": [
+    {
+     "renderer": "ANGLE OpenGL ES on Intel Arc iGPU (gl-egl)",
+     "config": "full page",
+     "median_ms": 25.5,
+     "p95_ms": 45.4
+    },
+    {
+     "renderer": "ANGLE OpenGL ES on Intel Arc iGPU (gl-egl)",
+     "config": "no swath polygons",
+     "median_ms": 29.6,
+     "p95_ms": 42.3
+    },
+    {
+     "renderer": "ANGLE OpenGL ES on Intel Arc iGPU (gl-egl)",
+     "config": "no satellites at all",
+     "median_ms": 32.9,
+     "p95_ms": 43.5
+    },
+    {
+     "renderer": "ANGLE OpenGL ES on Intel Arc iGPU (gl-egl)",
+     "config": "msaaSamples 1",
+     "median_ms": 24.5,
+     "p95_ms": 37.8
+    },
+    {
+     "renderer": "SwiftShader (software)",
+     "config": "full page",
+     "median_ms": 412.9,
+     "p95_ms": 633.4
+    }
+   ],
+   "verdict": "Budget not met in headless measurement. The satellites and swaths add no measurable cost: the bare globe is as slow, so the time is the globe and imagery streaming on an integrated GPU through headless compositing. To be re-measured in a headed browser on target hardware before launch (P8-M6); not yet a launch pass."
+  }
+ }
+}

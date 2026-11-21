@@ -1,0 +1,7 @@
+# Row 8 — Is AlphaEarth's advantage temporal aggregation?
+extends: base.yaml
+name: row08_ssl4eo_annual_mean
+row: 8
+title: Row 4 encoder averaged over a year of clear scenes
+question: Is AlphaEarth's advantage temporal aggregation?
+family: ssl4eo_annual

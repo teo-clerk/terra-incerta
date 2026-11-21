@@ -1,0 +1,90 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "eoatlas"
+version = "0.1.0"
+description = "An interactive Earth observatory: embedding search, habitat and change on a live globe, each layer with a measured, spatially blocked trust panel"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+license = { text = "MIT" }
+authors = [{ name = "Teo Clerk" }]
+keywords = ["earth-observation", "embeddings", "alphaearth", "major-tom", "species-distribution", "sgp4", "copernicus"]
+dependencies = [
+    "numpy>=2.0",
+    "scipy>=1.13",
+    "pyyaml>=6.0",
+    "pydantic>=2.8",
+    "pyproj>=3.6",
+    "pyarrow>=16.0",
+    "sgp4>=2.23",
+    "httpx>=0.27",
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=5.0",
+    "ruff>=0.6",
+]
+
+[project.scripts]
+eoatlas-synth = "eoatlas.synth.cli:main"
+eoatlas-arena = "eoatlas.evaluation.cli:main"
+eoatlas-registry = "eoatlas.registry:main"
+eoatlas-elements = "eoatlas.orbits.elements:main"
+eoatlas-trust = "eoatlas.trust:main"
+eoatlas-lab = "eoatlas.lab:main"
+eoatlas-places = "eoatlas.places:main"
+eoatlas-legends = "eoatlas.legends:main"
+eoatlas-basemap = "eoatlas.basemap:main"
+eoatlas-s2fixtures = "eoatlas.s2fixtures:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/eoatlas"]
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-ra --strict-markers --import-mode=importlib -m \"not network\""
+markers = [
+    "slow: long-running test (seconds to a minute); deselect with -m 'not slow'",
+    "gpu: requires a CUDA device; skips automatically when none is present",
+    "network: hits a live service; excluded by default, run with -m network",
+    "data: requires the real layer store under $EOATLAS_DATA_ROOT",
+    "doc: asserts a number derived in docs/00-10; a failure means the code or the doc is wrong",
+]
+
+[tool.coverage.run]
+source = ["eoatlas"]
+branch = true
+omit = ["src/eoatlas/*/cli.py", "src/eoatlas/lab.py"]
+
+[tool.coverage.report]
+show_missing = true
+exclude_lines = [
+    "pragma: no cover",
+    "if __name__ == .__main__.:",
+    "raise NotImplementedError",
+    "if TYPE_CHECKING:",
+]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "NPY", "RUF"]
+ignore = [
+    "E501",    # line length is advisory; maths reads better unwrapped
+    "RUF001",  # Greek letters and unicode maths are intentional
+    "RUF002",
+    "RUF003",
+    "B905",
+    "SIM108",
+]

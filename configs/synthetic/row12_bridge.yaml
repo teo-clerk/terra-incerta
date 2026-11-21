@@ -1,0 +1,12 @@
+# Row 12 — Can text reach a space that has no text encoder?
+extends: base.yaml
+name: row12_bridge
+row: 12
+title: Text-to-AlphaEarth bridge
+question: Can text reach a space that has no text encoder?
+retrieval:
+  query: bridge
+habitat:
+  enabled: false
+change:
+  enabled: false

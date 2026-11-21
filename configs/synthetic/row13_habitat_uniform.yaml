@@ -1,0 +1,12 @@
+# Row 13 — Habitat without bias correction
+extends: base.yaml
+name: row13_habitat_uniform
+row: 13
+title: AlphaEarth habitat head, uniform background
+question: Habitat without bias correction
+retrieval:
+  enabled: false
+change:
+  enabled: false
+habitat:
+  background: uniform

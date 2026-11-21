@@ -1,0 +1,13 @@
+# Row 2 — How far does language alone get you on RGB?
+extends: base.yaml
+name: row02_siglip_text
+row: 2
+title: Major TOM SigLIP, text query
+question: How far does language alone get you on RGB?
+family: siglip
+retrieval:
+  query: text
+habitat:
+  enabled: false
+change:
+  enabled: false

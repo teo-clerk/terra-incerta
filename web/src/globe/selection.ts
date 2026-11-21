@@ -1,0 +1,109 @@
+// What the card shows, the trail the Back button walks, and the URL that shares it: #/?sat=60989,
+// #/?event=usgs-us7000ty43 or #/?lat=40.83&lon=14.14&name=Campi%20Flegrei. Anything malformed in a link is ignored,
+// never guessed at.
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { EVENT_ID } from "../events/types";
+import type { Place } from "../place/PlaceFinder";
+import { sightById, type Sight } from "../place/sights";
+import { hemi } from "../place/search";
+
+export const sightPlace = (s: Sight): Place => ({ lat: s.lat, lon: s.lon, name: s.name, sight: s.id });
+
+export type Selection = { kind: "satellite"; norad: number } | { kind: "event"; id: string } | { kind: "point"; place: Place };
+
+const MAX_HISTORY = 20;
+const MAX_NAME = 80;
+const SAME_POINT_DEG = 1e-4;
+const COORD_DIGITS = 4;
+
+/** A name from a link, made safe to print: control and direction-override characters removed, whitespace
+ * collapsed, and cut to MAX_NAME characters without splitting one in half. */
+export function cleanName(text: string): string {
+  const visible = text.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, " ").replace(/\s+/g, " ").trim();
+  return Array.from(visible).slice(0, MAX_NAME).join("");
+}
+
+export function parseDeepLink(hash: string): Selection | null {
+  const [route, query = ""] = hash.split("?", 2);
+  if (route !== "#/" && route !== "#" && route !== "") return null;
+  const params = new URLSearchParams(query);
+  const sat = params.get("sat");
+  if (sat !== null) return /^\d{1,7}$/.test(sat) ? { kind: "satellite", norad: Number(sat) } : null;
+  const event = params.get("event");
+  if (event !== null) return EVENT_ID.test(event) ? { kind: "event", id: event } : null;
+  const sightId = params.get("sight");
+  if (sightId !== null) {
+    const sight = /^[a-z-]{1,32}$/.test(sightId) ? sightById(sightId) : undefined;
+    return sight ? { kind: "point", place: sightPlace(sight) } : null;
+  }
+  const latText = params.get("lat"), lonText = params.get("lon");
+  if (!latText || !lonText) return null;
+  const lat = Number(latText), lon = Number(lonText);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
+  const name = cleanName(params.get("name") ?? "") || `${hemi(lat, "N", "S")} ${hemi(lon, "E", "W")}`;
+  return { kind: "point", place: { lat, lon, name } };
+}
+
+/** The address that reopens a selection. The visitor's own location is never written into it: the address bar
+ * is what gets copied and shared, and the Places drawer promises that location stays in this browser. */
+export function deepLink(sel: Selection | null): string {
+  if (!sel || (sel.kind === "point" && sel.place.mine)) return "#/";
+  if (sel.kind === "satellite") return `#/?sat=${sel.norad}`;
+  if (sel.kind === "event") return `#/?event=${encodeURIComponent(sel.id)}`;
+  if (sel.place.sight) return `#/?sight=${encodeURIComponent(sel.place.sight)}`;
+  const params = new URLSearchParams({ lat: sel.place.lat.toFixed(COORD_DIGITS), lon: sel.place.lon.toFixed(COORD_DIGITS), name: sel.place.name });
+  return `#/?${params.toString()}`;
+}
+
+export function sameSelection(a: Selection | undefined, b: Selection): boolean {
+  if (!a || a.kind !== b.kind) return false;
+  if (a.kind === "satellite" && b.kind === "satellite") return a.norad === b.norad;
+  if (a.kind === "event" && b.kind === "event") return a.id === b.id;
+  if (a.kind === "point" && b.kind === "point") {
+    return Math.abs(a.place.lat - b.place.lat) < SAME_POINT_DEG && Math.abs(a.place.lon - b.place.lon) < SAME_POINT_DEG
+      && (a.place.sight ?? null) === (b.place.sight ?? null);
+  }
+  return false;
+}
+
+export function pushSelection(stack: readonly Selection[], next: Selection): Selection[] {
+  if (sameSelection(stack.at(-1), next)) return [...stack];
+  return [...stack, next].slice(-MAX_HISTORY);
+}
+
+export interface SelectionState {
+  current: Selection | null;
+  canBack: boolean;
+  open: (sel: Selection) => void;
+  back: () => void;
+  close: () => void;
+}
+
+/** The card's history, starting from a deep link if the page was opened with one. The URL follows the card
+ * (replaceState, so Back in the browser leaves the page rather than walking cards), and a link pasted into the
+ * address bar of an open page opens its card. */
+export function useSelection(): SelectionState {
+  const [stack, setStack] = useState<Selection[]>(() => {
+    const initial = typeof window === "undefined" ? null : parseDeepLink(window.location.hash);
+    return initial ? [initial] : [];
+  });
+  const current = stack.at(-1) ?? null;
+  useEffect(() => {
+    const url = deepLink(current);
+    if (window.location.hash !== url) window.history.replaceState(null, "", url);
+  }, [current]);
+  useEffect(() => {
+    const onHash = () => {
+      const linked = parseDeepLink(window.location.hash);
+      if (linked) setStack((s) => pushSelection(s, linked));
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+  const open = useCallback((sel: Selection) => setStack((s) => pushSelection(s, sel)), []);
+  const back = useCallback(() => setStack((s) => s.slice(0, -1)), []);
+  const close = useCallback(() => setStack([]), []);
+  const canBack = stack.length > 1;
+  return useMemo(() => ({ current, canBack, open, back, close }), [current, canBack, open, back, close]);
+}

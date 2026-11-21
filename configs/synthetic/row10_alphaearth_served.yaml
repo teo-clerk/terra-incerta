@@ -1,0 +1,7 @@
+# Row 10 — The operational case: what the visitor actually gets
+extends: base.yaml
+name: row10_alphaearth_served
+row: 10
+title: Row 7, served at the coarse aggregation
+question: 'The operational case: what the visitor actually gets'
+level: served

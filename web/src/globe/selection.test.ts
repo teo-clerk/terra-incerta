@@ -1,0 +1,77 @@
+import { describe, expect, it } from "vitest";
+import { cleanName, deepLink, parseDeepLink, pushSelection, sameSelection, type Selection } from "./selection";
+
+describe("deep links: a card can be shared as a URL", () => {
+  it("round-trips a satellite and a point", () => {
+    const sat: Selection = { kind: "satellite", norad: 60989 };
+    const point: Selection = { kind: "point", place: { lat: 40.8267, lon: 14.1394, name: "Near Pozzuoli" } };
+    expect(parseDeepLink(deepLink(sat))).toEqual(sat);
+    expect(parseDeepLink(deepLink(point))).toEqual({ kind: "point", place: { lat: 40.8267, lon: 14.1394, name: "Near Pozzuoli" } });
+    expect(deepLink(null)).toBe("#/");
+  });
+  it("round-trips a live event by its feed and id, and refuses an id that is not one", () => {
+    const sel = { kind: "event" as const, id: "usgs-us7000ty43" };
+    expect(deepLink(sel)).toBe("#/?event=usgs-us7000ty43");
+    expect(parseDeepLink("#/?event=usgs-us7000ty43")).toEqual(sel);
+    expect(parseDeepLink("#/?event=../x")).toBeNull();
+    expect(parseDeepLink("#/?event=nasa-1")).toBeNull();
+    expect(sameSelection(sel, { kind: "event", id: "usgs-us7000ty43" })).toBe(true);
+    expect(sameSelection(sel, { kind: "event", id: "usgs-other" })).toBe(false);
+  });
+  it("tells a place worth a look from a plain point on the same spot", () => {
+    const plain: Selection = { kind: "point", place: { lat: 37.751, lon: 14.994, name: "Etna" } };
+    const sight: Selection = { kind: "point", place: { lat: 37.751, lon: 14.994, name: "Etna", sight: "etna" } };
+    expect(sameSelection(plain, sight)).toBe(false);
+    expect(sameSelection(sight, sight)).toBe(true);
+    expect(pushSelection([plain], sight)).toEqual([plain, sight]);
+  });
+  it("round-trips a place worth a look by its id, and refuses one it does not know", () => {
+    const linked = parseDeepLink("#/?sight=etna");
+    expect(linked).toEqual({ kind: "point", place: { lat: 37.751, lon: 14.994, name: "Etna", sight: "etna" } });
+    expect(deepLink(linked)).toBe("#/?sight=etna");
+    expect(parseDeepLink("#/?sight=atlantis")).toBeNull();
+    expect(parseDeepLink("#/?sight=__proto__")).toBeNull();
+  });
+  it("refuses anything malformed rather than guessing", () => {
+    expect(parseDeepLink("#/?sat=abc")).toBeNull();
+    expect(parseDeepLink("#/?sat=12345678")).toBeNull();
+    expect(parseDeepLink("#/?lat=95&lon=10")).toBeNull();
+    expect(parseDeepLink("#/?lat=45&lon=")).toBeNull();
+    expect(parseDeepLink("#/lab?sat=60989")).toBeNull();
+    expect(parseDeepLink("#/")).toBeNull();
+  });
+  it("names an unnamed point by its coordinates and cuts an over-long name", () => {
+    const parsed = parseDeepLink("#/?lat=10&lon=-20");
+    expect(parsed).toEqual({ kind: "point", place: { lat: 10, lon: -20, name: "10.00° N 20.00° W" } });
+    const long = parseDeepLink(`#/?lat=10&lon=20&name=${"x".repeat(200)}`);
+    expect(long?.kind === "point" && long.place.name.length).toBe(80);
+  });
+});
+
+describe("the Back button's history", () => {
+  const a: Selection = { kind: "satellite", norad: 1 };
+  const b: Selection = { kind: "satellite", norad: 2 };
+  it("adds a new card, ignores reopening the same one, and keeps at most 20", () => {
+    expect(pushSelection([a], b)).toEqual([a, b]);
+    expect(pushSelection([a, b], { kind: "satellite", norad: 2 })).toEqual([a, b]);
+    const long = Array.from({ length: 20 }, (_, i): Selection => ({ kind: "satellite", norad: i }));
+    expect(pushSelection(long, { kind: "satellite", norad: 99 })).toHaveLength(20);
+  });
+  it("treats two clicks within a metre or so as the same point", () => {
+    const p = (lat: number): Selection => ({ kind: "point", place: { lat, lon: 0, name: "x" } });
+    expect(sameSelection(p(1), p(1.000001))).toBe(true);
+    expect(sameSelection(p(1), p(1.01))).toBe(false);
+  });
+});
+
+describe("what a link may carry", () => {
+  it("never writes the visitor's own location into the address", () => {
+    expect(deepLink({ kind: "point", place: { lat: 45.4642, lon: 9.19, name: "You are here", mine: true } })).toBe("#/");
+  });
+  it("strips control and direction-override characters from a linked name and cuts it whole", () => {
+    expect(cleanName("Rome\u202Eemor\n\tcity")).toBe("Rome emor city");
+    expect(Array.from(cleanName("🛰".repeat(100)))).toHaveLength(80);
+    const sel = parseDeepLink("#/?lat=1&lon=2&name=%E2%80%AE%E2%80%AE");
+    expect(sel?.kind === "point" && sel.place.name).toBe("1.00° N 2.00° E");
+  });
+});

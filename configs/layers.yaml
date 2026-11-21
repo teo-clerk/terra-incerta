@@ -1,0 +1,405 @@
+# The layer registry (doc 08 §4). Schema: src/eoatlas/registry.py :: Layer. Unknown keys are an error.
+# Every string here was checked against SOURCES.md (verified 2026-11-13). Compile with `make registry`.
+#
+# Origin classes (doc 00 §4): official — an agency's product as released; own-model — an estimator fitted
+# here, which must carry a trust panel; forecast — a model prediction, with issue and valid times.
+layers:
+  - id: natural_earth
+    title: Natural Earth II (offline base)
+    origin: official
+    kind: reference
+    category: base
+    producer: Natural Earth (bundled with CesiumJS)
+    licence: Public domain
+    attribution: "Natural Earth II imagery (public domain), bundled with CesiumJS (Apache-2.0)"
+    data_date: "2012-01-01"
+    description: >-
+      A shaded-relief world map that ships with the globe library, so the page works with no network and no
+      token. It stops at about 20 km per pixel; zoom in with the Sentinel-2 mosaic switched on.
+    tiles: {type: tms-bundled, max_zoom: 2}
+    resolution_m: 20000
+    default_on: true
+
+  - id: s2_cloudless_2016
+    title: Sentinel-2 cloudless mosaic, 2016 (global)
+    origin: official
+    kind: observation
+    category: base
+    producer: EOX IT Services GmbH, from Copernicus Sentinel-2 data
+    licence: CC BY 4.0
+    licence_url: https://creativecommons.org/licenses/by/4.0/
+    attribution: "EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016)"
+    data_date: "2016-12-31"
+    description: >-
+      A cloud-free composite of a year of Sentinel-2 images, covering the whole globe. Only the 2016 and 2017
+      editions are released under a licence that allows any use (2018 onwards are non-commercial), and only
+      2016 covers the world, so it is the base of this public page.
+    caveat: "This view is from 2016. Anything built or burnt since then is not in it."
+    tiles:
+      type: xyz
+      url: "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg"
+      max_zoom: 15
+    resolution_m: 10
+    made_by: [40697]
+    default_on: true
+
+  - id: s2_cloudless_2017
+    title: Sentinel-2 cloudless mosaic, 2017 (Europe)
+    origin: official
+    kind: observation
+    category: base
+    producer: EOX IT Services GmbH, from Copernicus Sentinel-2 data
+    licence: CC BY 4.0
+    licence_url: https://creativecommons.org/licenses/by/4.0/
+    attribution: "EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2017)"
+    data_date: "2017-12-31"
+    description: >-
+      The 2017 edition, a year newer than the base and under the same licence, but it covers Europe only: its
+      tiles are blank white south of about 34° N (Lampedusa is in, the Libyan coast is not; checked 2026-11-13).
+    caveat: "Europe only: white beyond it is missing data, not snow."
+    tiles:
+      type: xyz
+      url: "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2017_3857/default/g/{z}/{y}/{x}.jpg"
+      max_zoom: 15
+    resolution_m: 10
+    made_by: [40697, 42063]
+
+  - id: viirs_true_colour
+    title: The day's Earth in true colour (NASA VIIRS)
+    origin: official
+    kind: observation
+    category: base
+    producer: NASA EOSDIS GIBS, from the VIIRS instrument on NOAA-20
+    licence: NASA open data (full and open sharing; acknowledgement requested)
+    licence_url: https://nasa-gibs.github.io/gibs-api-docs/#data-use-guidance-and-acknowledgements
+    attribution: "We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS). VIIRS NOAA-20 Corrected Reflectance."
+    description: >-
+      One day of VIIRS passes stitched into a world: real clouds, smoke and snow as they were on the day the clock
+      shows (UTC), up to the latest complete day. About 375 m per pixel at best, so it fades out as you zoom in and
+      the 10 m Sentinel-2 mosaic takes over. Not a Copernicus product: no Sentinel images the whole Earth every day
+      in true colour, so this NASA view is the page's daily picture.
+    caveat: "Stitched from one day of passes: seams where neighbouring orbits meet hours apart, and black where the last passes have not arrived yet."
+    tiles:
+      type: xyz
+      url: "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_NOAA20_CorrectedReflectance_TrueColor/default/{date}/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg"
+      max_zoom: 9
+      temporal: daily
+      lag_days: 1
+    resolution_m: 375
+    made_by: [43013]
+    lighting: day
+    min_view_km: 700
+    default_on: true
+
+  - id: viirs_false_colour
+    title: The day's Earth in false colour (NASA VIIRS, bands M11-I2-I1)
+    origin: official
+    kind: observation
+    category: base
+    producer: NASA EOSDIS GIBS, from the VIIRS instrument on NOAA-20
+    licence: NASA open data (full and open sharing; acknowledgement requested)
+    licence_url: https://nasa-gibs.github.io/gibs-api-docs/#data-use-guidance-and-acknowledgements
+    attribution: "We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS). VIIRS NOAA-20 Corrected Reflectance (Bands M11-I2-I1)."
+    description: >-
+      The same day of passes in three colours the eye cannot see: shortwave infrared (2.25 µm) as red, near infrared
+      (0.86 µm) as green and red light as blue. Plants glow green, fresh burn scars turn brown-red, and snow and ice
+      show bright cyan, easy to tell from white cloud. Water is black. Used to map fires and floods.
+    caveat: "False colour: green is not grass and cyan is not sky. Read it with the key in the card."
+    tiles:
+      type: xyz
+      url: "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_NOAA20_CorrectedReflectance_BandsM11-I2-I1/default/{date}/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg"
+      max_zoom: 9
+      temporal: daily
+      lag_days: 1
+    resolution_m: 375
+    made_by: [43013]
+    legend:
+      type: classes
+      typical: true
+      classes:
+        - {colour: "#2fa35a", label: "Plants"}
+        - {colour: "#a5502f", label: "Burn scar, bare soil"}
+        - {colour: "#3fd8e8", label: "Snow and ice"}
+        - {colour: "#e8e8e8", label: "Cloud"}
+        - {colour: "#101820", label: "Water"}
+    lighting: day
+    min_view_km: 700
+
+  - id: black_marble_night
+    title: City lights at night (NASA Black Marble 2016)
+    origin: official
+    kind: observation
+    category: night
+    producer: NASA EOSDIS GIBS, from VIIRS day-night band composites
+    licence: NASA open data (full and open sharing; acknowledgement requested)
+    licence_url: https://nasa-gibs.github.io/gibs-api-docs/#data-use-guidance-and-acknowledgements
+    attribution: "We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS). VIIRS Black Marble 2016."
+    data_date: "2016-12-31"
+    description: >-
+      A cloud-free composite of the Earth's night lights for 2016, shown only on the side of the globe where it
+      is night now. The lights are from 2016; the darkness is today's. Its pixels are 500 m, so it fades out as the
+      camera comes below 700 km and the 10 m mosaic takes over.
+    caveat: "These lights are from 2016, not tonight."
+    tiles:
+      type: xyz
+      url: "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/{z}/{y}/{x}.png"
+      max_zoom: 8
+    resolution_m: 500
+    made_by: [37849]
+    lighting: night
+    # Fades out below 700 km and is gone below 350 km, before a 500 m pixel covers more than about two of the
+    # screen's; the globe's night shading lifts over the same heights (web/src/globe/closeIn.ts).
+    min_view_km: 350
+    default_on: true
+
+  - id: worldcover_2021
+    title: Land cover (ESA WorldCover 2021)
+    origin: official
+    kind: retrieval
+    category: overlay
+    producer: ESA WorldCover consortium
+    licence: CC BY 4.0
+    licence_url: https://creativecommons.org/licenses/by/4.0/
+    attribution: "© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium"
+    data_date: "2021-12-31"
+    description: >-
+      Eleven land-cover classes at 10 m, classified from Sentinel-1 and Sentinel-2 by the WorldCover
+      consortium. It is a classification, so it has an accuracy of its own; the newest edition is 2021. It appears
+      once you zoom in to a region: from the whole globe its 10 m classes would only blur together.
+    resolution_m: 10
+    made_by: [39634, 40697, 42063]
+    legend:
+      type: classes
+      gaps: "No class here: outside the map's coverage."
+      classes:
+        - {colour: "#006400", label: "Tree cover"}
+        - {colour: "#ffbb22", label: "Shrubland"}
+        - {colour: "#ffff4c", label: "Grassland"}
+        - {colour: "#f096ff", label: "Cropland"}
+        - {colour: "#fa0000", label: "Built-up"}
+        - {colour: "#b4b4b4", label: "Bare or sparse vegetation"}
+        - {colour: "#f0f0f0", label: "Snow and ice"}
+        - {colour: "#0064c8", label: "Permanent water"}
+        - {colour: "#0096a0", label: "Herbaceous wetland"}
+        - {colour: "#00cf75", label: "Mangroves"}
+        - {colour: "#fae6a0", label: "Moss and lichen"}
+    tiles:
+      type: wmts-kvp
+      url: "https://wmts.terrascope.be/?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=esa-worldcover-map-10m-2021-v2_map&STYLE=default&TILEMATRIXSET=EPSG:3857&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&FORMAT=image/png&TIME=2021-01-01"
+      min_zoom: 6
+      max_zoom: 14
+    opacity: 0.75
+
+  - id: viirs_fires
+    title: Fires and hot spots (NASA VIIRS, 375 m)
+    origin: official
+    kind: retrieval
+    category: overlay
+    producer: NASA FIRMS via EOSDIS GIBS, from the VIIRS instrument on NOAA-20
+    licence: NASA open data (full and open sharing; acknowledgement requested)
+    licence_url: https://nasa-gibs.github.io/gibs-api-docs/#data-use-guidance-and-acknowledgements
+    attribution: "We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS). VIIRS NOAA-20 Thermal Anomalies 375 m (NASA FIRMS)."
+    description: >-
+      Every 375 m pixel where VIIRS sensed more heat than its surroundings during the day's passes, by day or by
+      night. Most are fires: wildfires, farm burning, gas flares. A red dot does not mean the whole pixel is burning;
+      a fire a few tens of metres across can be enough to set it off.
+    caveat: "A hot spot is not always a fire: volcanoes, gas flares and hot industrial roofs show too. Cloud and thick smoke hide fires."
+    tiles:
+      type: wms
+      url: "https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=VIIRS_NOAA20_Thermal_Anomalies_375m_All&STYLES=&CRS=EPSG:3857&BBOX={westProjected},{southProjected},{eastProjected},{northProjected}&WIDTH=256&HEIGHT=256&FORMAT=image/png&TRANSPARENT=TRUE&TIME={date}"
+      max_zoom: 9
+      temporal: daily
+      lag_days: 1
+    resolution_m: 375
+    made_by: [43013]
+    legend:
+      type: classes
+      gaps: "No hot spot detected here that day (or cloud hid it)."
+      classes:
+        - {colour: "#f02828", label: "Hot spot in a 375 m pixel"}
+
+  - id: aerosol_depth
+    title: Smoke, dust and haze (aerosol optical depth, MODIS)
+    origin: official
+    kind: retrieval
+    category: overlay
+    producer: NASA EOSDIS GIBS, from MODIS on Terra and Aqua (MCDAODHD, Naval Research Laboratory and University of North Dakota)
+    licence: NASA open data (full and open sharing; acknowledgement requested)
+    licence_url: https://nasa-gibs.github.io/gibs-api-docs/#data-use-guidance-and-acknowledgements
+    attribution: "We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS). MODIS Combined Value-Added Aerosol Optical Depth (MCDAODHD)."
+    description: >-
+      How much sunlight the air itself blocks, from smoke, desert dust, sea salt and pollution. 0.1 is a clear day, 1
+      is thick haze and 3 or more is a smoke plume or dust storm you could not see the sun through. Measured from how
+      much brighter the air makes dark ground and sea look to MODIS, in 10 km boxes.
+    caveat: "Gaps are normal: aerosol is only retrieved over dark ground or sea without cloud. Terra and Aqua are drifting and near their end."
+    tiles:
+      type: xyz
+      url: "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/MODIS_Combined_Value_Added_AOD/default/{date}/GoogleMapsCompatible_Level6/{z}/{y}/{x}.png"
+      max_zoom: 6
+      temporal: daily
+      lag_days: 2
+    resolution_m: 10000
+    made_by: [25994, 27424]
+    legend: {type: colormap, colormap: MODIS_Combined_Value_Added_AOD, gaps: "No reading: cloud, bright desert or snow, night, or a gap between passes."}
+    opacity: 0.8
+
+  - id: sea_temperature
+    title: Sea surface temperature (MUR, 1 km)
+    origin: official
+    kind: retrieval
+    category: overlay
+    producer: NASA JPL MUR MEaSUREs Project via PO.DAAC and EOSDIS GIBS
+    licence: NASA open data (full and open sharing; acknowledgement requested)
+    licence_url: https://nasa-gibs.github.io/gibs-api-docs/#data-use-guidance-and-acknowledgements
+    attribution: "We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS). GHRSST Level 4 MUR Global Foundation SST Analysis v4.1, JPL MUR MEaSUREs Project, doi:10.5067/GHGMR-4FJ04."
+    description: >-
+      The temperature of the top of the sea, one gap-free map a day. It blends night-time readings from infrared
+      radiometers (MODIS on Terra and Aqua, AVHRR on NOAA satellites), microwave radiometers that see through cloud
+      (AMSR2, WindSat) and thermometers on ships and buoys, interpolated onto a 1 km grid.
+    caveat: "A blend, not a photo: under persistent cloud the 1 km detail is interpolated from coarser microwave data."
+    tiles:
+      type: xyz
+      url: "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/GHRSST_L4_MUR_Sea_Surface_Temperature/default/{date}/GoogleMapsCompatible_Level7/{z}/{y}/{x}.png"
+      max_zoom: 7
+      temporal: daily
+      lag_days: 2
+    resolution_m: 1000
+    made_by: [25994, 27424]
+    legend: {type: colormap, colormap: GHRSST_Sea_Surface_Temperature, gaps: "No reading: land, or sea ice."}
+    opacity: 0.85
+
+  - id: sea_temperature_anomaly
+    title: Sea temperature against normal (MUR anomaly)
+    origin: official
+    kind: retrieval
+    category: overlay
+    producer: NASA JPL MUR MEaSUREs Project via PO.DAAC and EOSDIS GIBS
+    licence: NASA open data (full and open sharing; acknowledgement requested)
+    licence_url: https://nasa-gibs.github.io/gibs-api-docs/#data-use-guidance-and-acknowledgements
+    attribution: "We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS). GHRSST Level 4 MUR SST Anomaly, JPL MUR MEaSUREs Project."
+    description: >-
+      How much warmer or cooler the sea is than usual for this day of the year. Red patches that last for weeks are
+      marine heatwaves, which bleach coral and move fish; El Niño shows as a red tongue along the equatorial Pacific.
+      Same MUR analysis as the temperature layer, minus a long-term mean for the date.
+    caveat: "The 'normal' is a climatology from earlier years of satellite data, so a warming ocean drifts red over time."
+    tiles:
+      type: xyz
+      url: "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/GHRSST_L4_MUR_Sea_Surface_Temperature_Anomalies/default/{date}/GoogleMapsCompatible_Level7/{z}/{y}/{x}.png"
+      max_zoom: 7
+      temporal: daily
+      lag_days: 2
+    resolution_m: 1000
+    made_by: [25994, 27424]
+    legend: {type: colormap, colormap: GHRSST_Sea_Surface_Temperature_Anomalies, gaps: "No reading: land, or sea ice."}
+    opacity: 0.85
+
+  - id: rain_rate
+    title: Rain and snow, day average (NASA IMERG)
+    origin: official
+    kind: retrieval
+    category: overlay
+    producer: NASA GPM IMERG via EOSDIS GIBS
+    licence: NASA open data (full and open sharing; acknowledgement requested)
+    licence_url: https://nasa-gibs.github.io/gibs-api-docs/#data-use-guidance-and-acknowledgements
+    attribution: "We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS). GPM IMERG Precipitation Rate (daily), NASA Precipitation Processing System."
+    description: >-
+      Rain and snow averaged over the day, in millimetres an hour, merged from the GPM Core Observatory's radar and a
+      constellation of microwave radiometers on partner satellites, with infrared from weather satellites to fill the
+      gaps between their passes. Storm bands and tropical cyclones show as bright spirals.
+    caveat: "A day average: a 10 mm/h reading can be a steady day of rain or one hour of downpour. 10 km boxes."
+    tiles:
+      type: xyz
+      url: "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/IMERG_Precipitation_Rate/default/{date}/GoogleMapsCompatible_Level6/{z}/{y}/{x}.png"
+      max_zoom: 6
+      temporal: daily
+      lag_days: 2
+    resolution_m: 10000
+    made_by: []
+    legend: {type: colormap, colormap: GPM_Precipitation_Rate, gaps: "No rain or snow here that day, or less than 0.1 mm an hour."}
+    opacity: 0.9
+
+  - id: sea_ice
+    title: Sea ice cover (MUR, from OSI SAF)
+    origin: official
+    kind: retrieval
+    category: overlay
+    producer: NASA JPL MUR MEaSUREs Project, with ice from EUMETSAT OSI SAF, via EOSDIS GIBS
+    licence: NASA open data (full and open sharing; acknowledgement requested)
+    licence_url: https://nasa-gibs.github.io/gibs-api-docs/#data-use-guidance-and-acknowledgements
+    attribution: "We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS). GHRSST Level 4 MUR sea ice fraction (EUMETSAT OSI SAF), JPL MUR MEaSUREs Project."
+    description: >-
+      The share of each patch of polar sea covered by ice, from 0 to 100 %, measured by microwave radiometers that see
+      through cloud and polar night. Arctic ice is smallest in September and largest in March; Antarctic ice the
+      other way round, so drag the clock across the months to watch one grow while the other shrinks.
+    caveat: "Microwave footprints are about 10 km across: ice edges and narrow channels are smoothed."
+    tiles:
+      type: xyz
+      url: "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/GHRSST_L4_MUR_Sea_Ice_Concentration/default/{date}/GoogleMapsCompatible_Level7/{z}/{y}/{x}.png"
+      max_zoom: 7
+      temporal: daily
+      lag_days: 2
+    resolution_m: 10000
+    made_by: []
+    legend: {type: colormap, colormap: GHRSST_Sea_Ice_Concentration, gaps: "No ice here (open water or land)."}
+    opacity: 0.85
+
+  - id: snow_cover
+    title: Snow cover (NASA VIIRS)
+    origin: official
+    kind: retrieval
+    category: overlay
+    producer: NASA EOSDIS GIBS, from the VIIRS instrument on NOAA-20
+    licence: NASA open data (full and open sharing; acknowledgement requested)
+    licence_url: https://nasa-gibs.github.io/gibs-api-docs/#data-use-guidance-and-acknowledgements
+    attribution: "We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS). VIIRS NOAA-20 NDSI Snow Cover."
+    description: >-
+      Where the ground was snow-covered on the day's sunlit passes, from the Normalised Difference Snow Index: snow is
+      bright in visible light and dark in shortwave infrared, which cloud is not. The number is the index × 100, from
+      1 to 100: higher means a stronger snow signal, usually a pixel more fully covered, but it is not a percentage of
+      cover. Measured at 375 m and served here on tiles of about 500 m.
+    caveat: "Clouds hide the snow under them, so a cloudy day shows gaps, not bare ground."
+    tiles:
+      type: xyz
+      url: "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_NOAA20_NDSI_Snow_Cover/default/{date}/GoogleMapsCompatible_Level8/{z}/{y}/{x}.png"
+      max_zoom: 8
+      temporal: daily
+      lag_days: 1
+    resolution_m: 500
+    made_by: [43013]
+    legend: {type: colormap, colormap: MODIS_NDSI_Snow_Cover, gaps: "No reading: cloud, night, open water, or no snow."}
+    opacity: 0.9
+
+  - id: osm_reference
+    title: OpenStreetMap (reference map)
+    origin: official
+    kind: reference
+    category: map
+    producer: OpenStreetMap contributors
+    licence: ODbL 1.0 (data); tiles under the OSMF tile usage policy
+    licence_url: https://www.openstreetmap.org/copyright
+    attribution: "© OpenStreetMap contributors"
+    data_date: "2026-11-13"
+    live: true
+    description: >-
+      Streets and place names drawn by volunteers, updated continuously (the date is when this entry was checked). Served by the OpenStreetMap Foundation on a best-effort
+      basis, so it is off by default and never the base of the page.
+    tiles: {type: xyz, url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png", max_zoom: 19}
+    opacity: 0.85
+
+  - id: natural_earth_names
+    title: Names, borders and coastlines
+    origin: official
+    kind: reference
+    category: map
+    producer: Natural Earth, drawn by this page
+    licence: Public domain
+    licence_url: https://www.naturalearthdata.com/about/terms-of-use/
+    attribution: "Borders, coastlines and names: Natural Earth (public domain)"
+    data_date: "2026-11-13"
+    description: >-
+      Country borders, coastlines, and the names of countries, seas and towns, drawn by this page in its own type
+      from Natural Earth's public-domain maps (borders at 1:50 million, coastlines at 1:110 million; the date is when
+      the files were fetched). More towns appear as you zoom in. Borders are drawn where Natural Earth draws them,
+      which is not a statement about any dispute.
+    tiles: {type: none}
+    default_on: true

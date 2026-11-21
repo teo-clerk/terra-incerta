@@ -1,0 +1,10 @@
+# Row 14 — Does correcting observer bias change the map?
+extends: base.yaml
+name: row14_habitat_target_group
+row: 14
+title: AlphaEarth habitat head, target-group background
+question: Does correcting observer bias change the map?
+retrieval:
+  enabled: false
+change:
+  enabled: false

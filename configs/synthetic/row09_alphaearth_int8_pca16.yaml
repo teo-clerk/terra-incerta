@@ -1,0 +1,7 @@
+# Row 9 — What does compression for serving cost?
+extends: base.yaml
+name: row09_alphaearth_int8_pca16
+row: 9
+title: Row 7, int8 and PCA to 16 dimensions
+question: What does compression for serving cost?
+compress: int8_pca16

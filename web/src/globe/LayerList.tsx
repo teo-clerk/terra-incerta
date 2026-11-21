@@ -1,0 +1,123 @@
+// The Layers drawer: every layer grouped by the role it plays. Each row says the day it shows and its pixel size;
+// one tap deeper, what it is, who made it, under what licence and how old it is (R1). In a stack of pictures the
+// top of the list draws on top.
+
+import { exclusiveGroup } from "../layers/choice";
+import { dayWords, type Shown } from "../layers/days";
+import { ageText, boardDate, layerAge, resolutionText } from "../lib/format";
+import type { Category, Layer } from "../lib/types";
+import { OriginBadge, safeHref } from "../ui/OriginBadge";
+
+type Props = {
+  layers: Layer[];
+  enabled: Record<string, boolean>;
+  opacity: Record<string, number>;
+  failing: Record<string, boolean>;
+  shown: Record<string, Shown>;
+  loading: Record<string, string>;
+  /** Satellite names by NORAD number, for the "made by" links. */
+  satelliteNames: Record<number, string>;
+  onToggle: (id: string, on: boolean) => void;
+  onOpacity: (id: string, value: number) => void;
+  onSatellite: (norad: number) => void;
+};
+
+const GROUPS: { category: Category; title: string; note: string }[] = [
+  { category: "overlay", title: "Read on top", note: "Something measured, drawn over the picture, one at a time. Each follows the clock's day: drag the time strip back to see last week." },
+  { category: "base", title: "The picture underneath", note: "Photographs of the whole Earth, stitched from many passes. The day's pictures follow the clock, one at a time." },
+  { category: "map", title: "Names and borders", note: "So you always know where you are." },
+  { category: "night", title: "At night", note: "Shown only where it is night now." },
+];
+
+function dateText(layer: Layer, shown: Shown | undefined, loading: string | undefined): string {
+  if (loading) return `loading ${boardDate(new Date(`${loading}T00:00:00Z`))}…`;
+  if (layer.live) return `checked ${layer.data_date}, live service`;
+  if (layer.tiles.temporal === "daily") return shown ? `${dayWords(shown)} (UTC)` : "follows the clock";
+  return `${layer.data_date} (${ageText(layerAge(layer).ageDays)} old)`;
+}
+
+function MadeBy({ norads, names, onSatellite }: { norads: number[]; names: Record<number, string>; onSatellite: (n: number) => void }) {
+  return (
+    <>
+      {norads.map((n, i) => (
+        <span key={n}>{i > 0 && ", "}<button type="button" className="link-button" onClick={() => onSatellite(n)}>{names[n] ?? `NORAD ${n}`}</button></span>
+      ))}
+    </>
+  );
+}
+
+type CardProps = {
+  layer: Layer; on: boolean; alpha: number; isFailing: boolean; date: string; names: Record<number, string>;
+  /** The group note's id, for switches that are one at a time. */
+  describedBy?: string;
+  onToggle: (on: boolean) => void; onOpacity: (v: number) => void; onSatellite: (n: number) => void;
+};
+
+function LayerCard({ layer, on, alpha, isFailing, date, names, describedBy, onToggle, onOpacity, onSatellite }: CardProps) {
+  const inputId = `layer-${layer.id}`;
+  const licenceHref = safeHref(layer.licence_url);
+  const { stale } = layerAge(layer);
+  // Drawn by the page from a bundled file, not tiles: no opacity, and a failure means the file, not a provider.
+  const drawn = layer.tiles.type === "none";
+  const where = layer.lighting === "night" ? "Night side only" : layer.lighting === "day" ? "Sunlit side only" : null;
+  const summary = [date, layer.resolution_m ? `${resolutionText(layer.resolution_m)} pixels` : null].filter(Boolean).join(" · ");
+  return (
+    <li className={on ? "layer-card on" : "layer-card"}>
+      <div className="layer-title">
+        <input id={inputId} type="checkbox" className="switch" checked={on} aria-describedby={describedBy} onChange={(e) => onToggle(e.target.checked)} />
+        <label htmlFor={inputId}>{layer.title}</label>
+        <OriginBadge origin={layer.origin} />
+        {stale && <span className="badge badge-stale">Stale</span>}
+      </div>
+      <p className="layer-line">{summary}</p>
+      {on && layer.caveat && <p className="caveat">{layer.caveat}</p>}
+      {on && isFailing && <p className="caveat" role="status">{drawn ? "This page could not load its map file, so the names and borders are missing." : "Tiles are failing to load from this provider: what you see may be incomplete."}</p>}
+      <details className="deeper">
+        <summary>What it is, and how sure</summary>
+        <p>{layer.description}</p>
+        <dl className="meta">
+          <dt>Producer</dt><dd>{layer.producer}</dd>
+          <dt>Licence</dt><dd>{licenceHref ? <a href={licenceHref} target="_blank" rel="noopener noreferrer">{layer.licence}</a> : layer.licence}</dd>
+          <dt>Data date</dt><dd>{date}</dd>
+          {layer.resolution_m && <><dt>Pixel</dt><dd>{resolutionText(layer.resolution_m)}</dd></>}
+          {layer.made_by.length > 0 && <><dt>Made by</dt><dd><MadeBy norads={layer.made_by} names={names} onSatellite={onSatellite} /></dd></>}
+          {where && <><dt>Shown</dt><dd>{where}{layer.min_view_km ? `, fading out below ${layer.min_view_km} km` : ""}</dd></>}
+        </dl>
+        {!on && layer.caveat && <p className="caveat">{layer.caveat}</p>}
+        {!drawn && (
+          <label className="opacity">
+            Opacity
+            <input type="range" min={0} max={1} step={0.05} value={alpha} onChange={(e) => onOpacity(Number(e.target.value))} />
+          </label>
+        )}
+      </details>
+    </li>
+  );
+}
+
+export function LayerList({ layers, enabled, opacity, failing, shown, loading, satelliteNames, onToggle, onOpacity, onSatellite }: Props) {
+  return (
+    <div className="layer-groups">
+      {GROUPS.map((g) => {
+        // A stack is listed top first; overlays are one at a time, so they keep the registry's order of interest.
+        const members = layers.filter((l) => l.category === g.category);
+        const inGroup = g.category === "overlay" ? members : members.reverse();
+        if (!inGroup.length) return null;
+        return (
+          <section key={g.category} aria-labelledby={`layers-${g.category}`}>
+            <h3 id={`layers-${g.category}`} className="drawer-h">{g.title}</h3>
+            <p className="drawer-note" id={`layers-${g.category}-note`}>{g.note}</p>
+            <ul className="layer-list">
+              {inGroup.map((layer) => (
+                <LayerCard key={layer.id} layer={layer} on={enabled[layer.id] ?? false} alpha={opacity[layer.id] ?? layer.opacity}
+                  isFailing={failing[layer.id] ?? false} date={dateText(layer, shown[layer.id], loading[layer.id])} names={satelliteNames}
+                  describedBy={exclusiveGroup(layer) ? `layers-${g.category}-note` : undefined}
+                  onToggle={(on) => onToggle(layer.id, on)} onOpacity={(v) => onOpacity(layer.id, v)} onSatellite={onSatellite} />
+              ))}
+            </ul>
+          </section>
+        );
+      })}
+    </div>
+  );
+}

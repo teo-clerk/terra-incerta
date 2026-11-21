@@ -1,0 +1,526 @@
+// The observatory's main view: a full-screen globe where every marker opens a card. Drawers on the left list what
+// can be explored (layers, live events, satellites, places); the card on the right explains what was opened; the
+// time strip at the bottom runs the clock the satellites, the daily pictures and the events follow.
+
+import { JulianDate } from "@cesium/core";
+import { PerspectiveFrustum } from "@cesium/engine";
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { leadEvent, leadLine, orbitPlan, seeSentence } from "../events/describe";
+import { EventList } from "../events/EventList";
+import { latestReport } from "../events/track";
+import { EVENT_KINDS, type EarthEvent, type EventKind } from "../events/types";
+import { useEventLayer } from "../events/useEventLayer";
+import { useEvents } from "../events/useEvents";
+import { SatelliteList } from "../fieldguide/SatelliteList";
+import { useDepartures } from "../fieldguide/useDepartures";
+import type { Loaded } from "../lib/data";
+import type { ElementsFile, LayerRegistry } from "../lib/types";
+import { PlaceFinder, type Place } from "../place/PlaceFinder";
+import { describePoint } from "../place/search";
+import { lastLocalTime, sightById, type Sight } from "../place/sights";
+import { SearchBox } from "../place/SearchBox";
+import { useElevation } from "../place/useElevation";
+import { usePlaceIndex } from "../place/usePlaceIndex";
+import { positionUnreliable, subPoint } from "../satellites/orbit";
+import { solarElevationDeg } from "../satellites/sun";
+import type { Found } from "../sentinel2/find";
+import { metresPerDegreeLon } from "../sentinel2/grid";
+import type { Mode } from "../sentinel2/bands";
+import { PairKey } from "../sentinel2/PairKey";
+import { SceneKey } from "../sentinel2/SceneKey";
+import { SplitHandle } from "../sentinel2/SplitHandle";
+import { usePair, type FireTarget } from "../sentinel2/usePair";
+import { useScene } from "../sentinel2/useScene";
+import { usePrefersReducedMotion } from "../ui/FlapText";
+import { Icon } from "../ui/Icon";
+import { TimeDock } from "../ui/TimeDock";
+import { EventSlot, PointSlot, SatelliteSlot } from "./CardSlot";
+import { cameraHeightKm, HOME, tiltView, zoomStep } from "./cesium";
+import { heightToFit } from "./framing";
+import { Chooser } from "./Chooser";
+import { FirstRun, firstRunSeen, rememberFirstRun } from "./FirstRun";
+import { LayerKey } from "../layers/LayerKey";
+import { nowShowing, useCameraHeight, useCameraPitch, useClockDate, useSettledDay, useViewCentre, useViewer } from "./hooks";
+import { LayerList } from "./LayerList";
+import { NowShowing } from "./NowShowing";
+import type { ScreenPoint } from "./picking";
+import { parseDeepLink, sameSelection, sightPlace, useSelection } from "./selection";
+import { flyOblique, flyOver, ONE_SHEET_QUERY } from "./flight";
+import { useFleet } from "./useFleet";
+import { useFontsReady, useMapLayer, usePicking, usePlaceSign, useSatelliteLayer } from "./useGlobeScene";
+import { useImagery } from "./useImagery";
+import { useLayerKey } from "./useLayerKey";
+import { useRideAlong } from "./useRideAlong";
+import { useTestHook } from "./useTestHook";
+
+type Props = { registry: Loaded<LayerRegistry>; elements: Loaded<ElementsFile> };
+type Drawer = "layers" | "events" | "satellites" | "places";
+type ChooserState = { hits: ScreenPoint[]; x: number; y: number };
+
+const FLY_HEIGHT_M = 2.4e6;
+const DAY_MS = 86_400_000;
+const MINE_FLY_HEIGHT_M = 1.2e6;
+const SATELLITE_VIEW_M = 9e6;
+const FLY_S = 1.6;
+const SIGHT_FLY_S = 2.4;
+const TILT_S = 1.2;
+/** Steeper than this the view counts as looking down; flatter, as tilted. */
+const TILTED_ABOVE_DEG = -70;
+const TABS: { id: Drawer; label: string; icon: "layers" | "pulse" | "satellite" | "pin" }[] = [
+  { id: "layers", label: "Layers", icon: "layers" },
+  { id: "events", label: "Events", icon: "pulse" },
+  { id: "satellites", label: "Satellites", icon: "satellite" },
+  { id: "places", label: "Places", icon: "pin" },
+];
+const NAMES_LAYER = "natural_earth_names";
+const HOME_PLACE: Place = { lat: HOME.lat, lon: HOME.lon, name: HOME.name };
+const ALL_KINDS = Object.fromEntries(EVENT_KINDS.map((k) => [k, true])) as Record<EventKind, boolean>;
+
+function initialPlace(): Place {
+  const sel = parseDeepLink(window.location.hash);
+  return sel?.kind === "point" ? sel.place : HOME_PLACE;
+}
+
+export default function GlobeView({ registry, elements }: Props) {
+  const container = useRef<HTMLDivElement>(null);
+  const credits = useRef<HTMLDivElement>(null);
+  const viewer = useViewer(container, credits);
+  const fontsReady = useFontsReady();
+  const reduceMotion = usePrefersReducedMotion();
+  const [clockDate, refreshClock] = useClockDate(viewer);
+  const heightKm = useCameraHeight(viewer);
+  const centre = useViewCentre(viewer);
+  const tilted = useCameraPitch(viewer) > TILTED_ABOVE_DEG;
+  const layers = registry.status === "ready" ? registry.data.layers : null;
+  const clockDay = useSettledDay(clockDate);
+  const imagery = useImagery(viewer, layers, heightKm, clockDay);
+  const places = usePlaceIndex();
+  const fleet = useFleet(elements);
+  const live = useEvents();
+  const [eventKinds, setEventKinds] = useState(ALL_KINDS);
+  const eventLayer = useEventLayer(viewer, live.events, eventKinds);
+  const [link] = useState(() => parseDeepLink(window.location.hash));
+  const { open: openSelection, back, close, current, canBack } = useSelection();
+  const [lastPlace, setLastPlace] = useState<Place>(initialPlace);
+  const [drawer, setDrawer] = useState<Drawer | null>(null);
+  // On a phone the card and the drawer share one sheet: whichever was opened last is in front.
+  const [front, setFront] = useState<"card" | "drawer">("card");
+  // Asking for a picture once lets every place opened afterwards look for its own, until the visitor stops it.
+  const [sceneAsked, setSceneAsked] = useState(false);
+  // The live picture's view; kept from place to place, and set by a place worth a look that has its own.
+  const [sceneMode, setSceneMode] = useState<Mode>("true");
+  // A fire's two pictures open side by side in infrared, where a burn scar shows best.
+  const [pairMode, setPairMode] = useState<Mode>("infrared");
+  const [chooser, setChooser] = useState<ChooserState | null>(null);
+  const [hinted, setHinted] = useState(firstRunSeen);
+  const [speed, setSpeed] = useState(60);
+  const [playing, setPlaying] = useState(true);
+  const [clockWindow, setClockWindow] = useState<{ start: Date; stop: Date } | null>(null);
+
+  const place = current?.kind === "point" ? current.place : lastPlace;
+  const point = useMemo(() => ({ lat: place.lat, lon: place.lon, heightKm: 0 }), [place]);
+  const rows = useDepartures(fleet.tracked, point, clockDate, fleet.errorModel);
+  const elevation = useElevation(viewer, current?.kind === "point" ? place.lat : null, current?.kind === "point" ? place.lon : null);
+  const selectedNorad = current?.kind === "satellite" ? current.norad : null;
+  const satRecord = selectedNorad === null ? null : fleet.find(selectedNorad);
+  const satTracked = selectedNorad === null ? null : fleet.tracked.find((t) => t.record.norad === selectedNorad) ?? null;
+  const eventId = current?.kind === "event" ? current.id : null;
+  const selectedEvent = useMemo(() => (eventId ? live.events.find((e) => e.id === eventId) ?? null : null), [eventId, live.events]);
+  const feedsReady = Object.values(live.feeds).every((f) => f.status === "ready");
+  const feedFailed = Object.values(live.feeds).some((f) => f.status === "error");
+  const layerIds = useMemo(() => new Set(layers?.map((l) => l.id) ?? []), [layers]);
+  const ride = useRideAlong(viewer, selectedNorad, !!satTracked && !positionUnreliable(satTracked, clockDate));
+  const key = useLayerKey(layers, imagery, heightKm, current?.kind === "point" ? point : null);
+  const satelliteNames = useMemo(() => Object.fromEntries([...fleet.tracked.map((t) => t.record), ...fleet.missing]
+    .map((r) => [r.norad, r.name.replace(" Michael Freilich", "")])), [fleet.tracked, fleet.missing]);
+
+  const satLayer = useSatelliteLayer(viewer, fontsReady, fleet.tracked, setClockWindow);
+  const signText = place.mine ? "You are here" : place.name;
+  usePlaceSign(viewer, fontsReady, point, signText);
+  const sign = useMemo(() => ({ point, text: signText }), [point, signText]);
+  const namesFailed = useMapLayer(viewer, imagery.enabled[NAMES_LAYER] ?? false, places.index, satLayer, sign);
+  // A volcano or sea ice is pictured at its last reported place, as a point would be; a fire as a pair.
+  const eventPoint = useMemo(() => {
+    if (selectedEvent?.kind !== "volcano" && selectedEvent?.kind !== "ice") return null;
+    const r = latestReport(selectedEvent);
+    return { lat: r.lat, lon: r.lon };
+  }, [selectedEvent]);
+  const fireTarget = useMemo<FireTarget | null>(() => {
+    if (selectedEvent?.kind !== "fire") return null;
+    const r = latestReport(selectedEvent);
+    return { id: selectedEvent.id, lat: r.lat, lon: r.lon, firstReport: selectedEvent.reports[0].at };
+  }, [selectedEvent]);
+  // A volcano opens in infrared (hot lava glows), sea ice in true colour, until the visitor picks another view for
+  // that event; a point keeps the view chosen from place to place.
+  const eventKind = selectedEvent?.kind ?? null;
+  const eventDefault: Mode | null = eventKind === "volcano" ? "infrared" : eventKind === "ice" ? "true" : null;
+  const [eventMode, setEventMode] = useState<{ id: string; mode: Mode } | null>(null);
+  const chooseEventMode = useCallback((mode: Mode) => setEventMode(eventId ? { id: eventId, mode } : null), [eventId]);
+  const shownSceneMode = eventId && eventDefault ? (eventMode?.id === eventId ? eventMode.mode : eventDefault) : sceneMode;
+  const scenePoint = current?.kind === "point" ? point : current?.kind === "event" ? eventPoint : null;
+  const scene = useScene(viewer, scenePoint, sceneAsked, clockDate.getTime(), shownSceneMode);
+  const pair = usePair(viewer, current?.kind === "event" ? fireTarget : null, sceneAsked, clockDate.getTime(), pairMode);
+  useTestHook(viewer, satLayer, eventLayer, refreshClock, current?.kind === "event" && fireTarget ? pair : scene);
+
+  // An open event is the place its passes and sign are for: where it was last reported. Keyed on the values, not the
+  // event object, which a refreshed feed replaces (that would cancel a fly-in waiting for the pictures).
+  const eventAt = selectedEvent ? latestReport(selectedEvent) : null;
+  const eventLat = eventAt?.lat ?? null, eventLon = eventAt?.lon ?? null, eventTitle = selectedEvent?.title ?? null;
+  useEffect(() => {
+    if (eventLat === null || eventLon === null || eventTitle === null) return;
+    setLastPlace({ lat: eventLat, lon: eventLon, name: eventTitle });
+  }, [eventLat, eventLon, eventTitle]);
+
+  const fly = useCallback((lon: number, lat: number, height: number) => {
+    if (viewer) flyOver(viewer, lon, lat, height, reduceMotion ? 0 : FLY_S);
+  }, [viewer, reduceMotion]);
+
+  /** Bring a satellite into view if it is off screen or behind the Earth. */
+  const showSatellite = useCallback((norad: number) => {
+    if (!viewer || satLayer?.screenPoints().some((p) => p.id === `sat-${norad}`)) return;
+    const t = fleet.tracked.find((x) => x.record.norad === norad);
+    const sub = t ? subPoint(t, JulianDate.toDate(viewer.clock.currentTime)) : null;
+    if (sub) fly(sub.lon, sub.lat, Math.max(SATELLITE_VIEW_M, cameraHeightKm(viewer) * 1000));
+  }, [viewer, satLayer, fleet.tracked, fly]);
+
+  /** On a phone a card replaces the drawer (they share the sheet); on a wider screen both stay open. */
+  const cardToFront = useCallback(() => {
+    setFront("card");
+    if (window.matchMedia(ONE_SHEET_QUERY).matches) setDrawer(null);
+  }, []);
+
+  const openPoint = useCallback((p: Place) => {
+    setLastPlace(p);
+    cardToFront();
+    openSelection({ kind: "point", place: p });
+  }, [openSelection, cardToFront]);
+
+  const openSatellite = useCallback((norad: number, focus: boolean) => {
+    cardToFront();
+    openSelection({ kind: "satellite", norad });
+    if (focus) showSatellite(norad);
+  }, [openSelection, showSatellite, cardToFront]);
+
+  const openEvent = useCallback((e: EarthEvent, focus: boolean) => {
+    cardToFront();
+    openSelection({ kind: "event", id: e.id });
+    if (focus) { const r = latestReport(e); fly(r.lon, r.lat, FLY_HEIGHT_M); }
+  }, [openSelection, cardToFront, fly]);
+
+  const pickEvent = useCallback((e: EarthEvent) => openEvent(e, true), [openEvent]);
+  const toggleKind = useCallback((kind: EventKind, on: boolean) => setEventKinds((prev) => ({ ...prev, [kind]: on })), []);
+
+  const openHit = useCallback((h: ScreenPoint) => {
+    if (h.kind === "satellite") { openSatellite(Number(h.id.slice(4)), false); return; }
+    const e = live.events.find((x) => `evt-${x.id}` === h.id);
+    if (e) openEvent(e, false);
+  }, [openSatellite, openEvent, live.events]);
+
+  const focusGlobe = useCallback(() => container.current?.focus({ preventScroll: true }), []);
+  const closeCard = useCallback(() => { close(); focusGlobe(); }, [close, focusGlobe]);
+  const dismissChooser = useCallback(() => { setChooser(null); focusGlobe(); }, [focusGlobe]);
+
+  const pickHandlers = useMemo(() => ({
+    onMarkers: (hits: ScreenPoint[], x: number, y: number) => {
+      if (hits.length === 1) { setChooser(null); openHit(hits[0]); }
+      else setChooser({ hits, x, y });
+    },
+    onGround: (lat: number, lon: number) => {
+      setChooser(null);
+      openPoint({ lat, lon, name: describePoint(places.index, lat, lon).title });
+    },
+  }), [openHit, openPoint, places.index]);
+  usePicking(viewer, satLayer, eventLayer, { norad: selectedNorad, event: eventId }, pickHandlers);
+
+  // A shared link lands on what it names: a point is flown to; a satellite once it is drawn; an event once its
+  // feed has arrived. A place worth a look lands through the sight effect further down. If the visitor has opened
+  // something else meanwhile, the link has been overtaken and does not land.
+  const landed = useRef(false);
+  const linkedEvent = link?.kind === "event" ? live.events.find((e) => e.id === link.id) ?? null : null;
+  useEffect(() => {
+    if (!viewer || landed.current) return;
+    if (!link || (link.kind === "point" && link.place.sight) || !sameSelection(current ?? undefined, link)) { landed.current = true; return; }
+    if (link.kind === "satellite" && !satLayer) return;
+    // Until every feed has answered (a failed one can be asked again), the linked event may still turn up.
+    if (link.kind === "event" && !linkedEvent && !feedsReady) return;
+    landed.current = true;
+    if (link.kind === "point") fly(link.place.lon, link.place.lat, FLY_HEIGHT_M);
+    else if (link.kind === "satellite") showSatellite(link.norad);
+    else if (linkedEvent) { const r = latestReport(linkedEvent); fly(r.lon, r.lat, FLY_HEIGHT_M); }
+  }, [viewer, link, current, satLayer, linkedEvent, feedsReady, fly, showSatellite]);
+
+  // A link to an event the feeds no longer list (or never did) opens nothing. While a feed has failed the link is
+  // kept: "Try again" may bring its event back.
+  useEffect(() => {
+    if (eventId && feedsReady && !selectedEvent) close();
+  }, [eventId, feedsReady, selectedEvent, close]);
+
+  // A link to a satellite this page does not know opens nothing, so it should not hold a selection either.
+  useEffect(() => {
+    if (elements.status === "ready" && selectedNorad !== null && !satRecord) close();
+  }, [elements.status, selectedNorad, satRecord, close]);
+
+  const hasCard = (current?.kind === "satellite" && !!satRecord) || (current?.kind === "event" && !!selectedEvent) || current?.kind === "point";
+  // Opening anything ends the first-run hint for good.
+  useEffect(() => {
+    if (hasCard && !hinted) { setHinted(true); rememberFirstRun(); }
+  }, [hasCard, hinted]);
+
+  const setClock = useCallback((d: Date) => {
+    if (!viewer) return;
+    viewer.clock.currentTime = JulianDate.fromDate(d);
+    refreshClock();
+  }, [viewer, refreshClock]);
+  /** A time kept inside the time strip's window. */
+  const inWindow = useCallback((ms: number) => {
+    const lo = clockWindow?.start.getTime() ?? Number.NEGATIVE_INFINITY, hi = clockWindow?.stop.getTime() ?? Number.POSITIVE_INFINITY;
+    return new Date(Math.min(hi, Math.max(lo, ms)));
+  }, [clockWindow]);
+  /** A whole day on the clock; the daily layers follow. */
+  const stepDay = useCallback((days: 1 | -1) => {
+    if (!viewer) return;
+    setClock(inWindow(JulianDate.toDate(viewer.clock.currentTime).getTime() + days * DAY_MS));
+  }, [viewer, inWindow, setClock]);
+
+  /** Overlays the last hold switched on, so the next hold can switch them off again rather than pile them up.
+   * Base layers are left alone: they swap within their group, and switching one off would leave none. */
+  const heldOverlays = useRef<readonly string[]>([]);
+  /** Set the clock to a moment and hold it there, so the pictures of that day stay on screen; switch on what shows
+   * it. An open drawer would hide the key of what was switched on, so it closes (handing focus to the card if the
+   * drawer had it). */
+  const holdAt = (ms: number, layerList: readonly string[]) => {
+    const drawerHadFocus = document.getElementById("drawer")?.contains(document.activeElement) ?? false;
+    setDrawer(null);
+    setClock(inWindow(ms));
+    setPlaying(false);
+    if (viewer) viewer.clock.shouldAnimate = false;
+    const wanted = layerList.filter((id) => layerIds.has(id));
+    heldOverlays.current.filter((id) => !wanted.includes(id)).forEach((id) => imagery.toggle(id, false));
+    heldOverlays.current = wanted.filter((id) => !imagery.enabled[id] && layers?.find((l) => l.id === id)?.category === "overlay");
+    wanted.forEach((id) => imagery.toggle(id, true));
+    if (drawerHadFocus) requestAnimationFrame(() => document.querySelector<HTMLElement>(".card .card-title")?.focus({ preventScroll: true }));
+  };
+  /** Fly to an event, set the clock to its day and switch on what shows it. */
+  const seeFromOrbit = (e: EarthEvent) => {
+    const plan = orbitPlan(e, layerIds, Date.now());
+    const r = latestReport(e);
+    fly(r.lon, r.lat, plan.heightM);
+    holdAt(plan.at, plan.layers);
+  };
+  /** Look straight down on a picture, with the clock at the moment it was taken (when the clock can go back that far),
+   * so the satellites and the daily layers show that moment too. */
+  const seeScene = (found: Found) => {
+    const r = found.region;
+    const widthM = (r.east - r.west) * metresPerDegreeLon((r.north + r.south) / 2);
+    const frustum = viewer?.camera.frustum;
+    const fov = frustum instanceof PerspectiveFrustum && frustum.fov !== undefined ? frustum.fov : Math.PI / 3;
+    const aspect = viewer ? viewer.canvas.clientWidth / Math.max(1, viewer.canvas.clientHeight) : 1;
+    fly((r.west + r.east) / 2, (r.south + r.north) / 2, heightToFit(widthM, fov, aspect));
+    const taken = found.scene.taken.getTime();
+    if (!clockWindow || taken >= clockWindow.start.getTime()) holdAt(taken, []);
+  };
+  // The first ask flies to the picture once it is found; later places only find theirs, and the card offers Fly in.
+  // Opening another place, or a search that ends without a picture, cancels the pending flight.
+  const flyWhenFound = useRef(false);
+  const askScene = useCallback((on: boolean) => { flyWhenFound.current = on; setSceneAsked(on); }, []);
+  // Wider view (and back) flies to the new picture once it is found, as the first ask does.
+  const sceneView = useMemo(() => ({ ...scene, setWide: (on: boolean) => { flyWhenFound.current = true; scene.setWide(on); } }), [scene]);
+  const sceneFound = scene.state.kind === "ready" ? scene.state.found : null;
+  const sceneEnded = scene.state.kind === "none" || scene.state.kind === "error";
+  useEffect(() => { flyWhenFound.current = false; }, [point]);
+  useEffect(() => { if (sceneEnded) flyWhenFound.current = false; }, [sceneEnded]);
+  const seeSceneRef = useRef(seeScene);
+  useEffect(() => { seeSceneRef.current = seeScene; });
+  useEffect(() => {
+    if (!sceneFound || !flyWhenFound.current) return;
+    flyWhenFound.current = false;
+    seeSceneRef.current(sceneFound);
+  }, [sceneFound]);
+  // A fire's pair is flown to the same way, with the clock at the newer picture (the older shows too).
+  const pairFound = pair.state.kind === "ready" ? pair.state.after : null;
+  const pairEnded = pair.state.kind === "none" || pair.state.kind === "error";
+  useEffect(() => { if (pairEnded) flyWhenFound.current = false; }, [pairEnded]);
+  useEffect(() => {
+    if (!pairFound || !flyWhenFound.current) return;
+    flyWhenFound.current = false;
+    seeSceneRef.current(pairFound);
+  }, [pairFound]);
+  const eventFound = pairFound ?? sceneFound;
+  // Stable handlers for the event's picture section, which is memoised against the clock's ticks.
+  const eventFoundRef = useRef(eventFound);
+  const holdAtRef = useRef(holdAt);
+  useEffect(() => { eventFoundRef.current = eventFound; holdAtRef.current = holdAt; });
+  const flyToEventPicture = useCallback(() => { const f = eventFoundRef.current; if (f) seeSceneRef.current(f); }, []);
+  const holdEventPicture = useCallback(() => { const f = eventFoundRef.current; if (f) holdAtRef.current(f.scene.taken.getTime(), []); }, []);
+  /** A place worth a look, seen at an angle that shows its shape, at the local time that shows it best. */
+  const shownSight = useRef<string | null>(null);
+  const showSight = (s: Sight) => {
+    shownSight.current = s.id;
+    if (viewer) flyOblique(viewer, { lon: s.lon, lat: s.lat, groundM: s.groundM, ...s.view }, reduceMotion ? 0 : SIGHT_FLY_S);
+    holdAt(lastLocalTime(Date.now(), s.lon, s.localHour), s.layers);
+    if (s.picture) setSceneMode(s.picture);
+  };
+  // The open card's place worth a look is shown once each time it becomes the open card: opened from the list,
+  // followed from a link, or reached with Back. It waits for the layer list (so its layers can be switched on) and
+  // for the satellites, whose first drawing resets the clock. Running after the card is drawn also lets a phone
+  // frame it against the card's real height.
+  const openSightId = current?.kind === "point" ? current.place.sight ?? null : null;
+  const fleetSettled = !!satLayer || elements.status === "error" || (elements.status === "ready" && fleet.tracked.length === 0);
+  const sightReady = !!viewer && !!layers && fleetSettled;
+  useEffect(() => {
+    if (!openSightId) { shownSight.current = null; return; }
+    if (!sightReady || shownSight.current === openSightId) return;
+    const s = sightById(openSightId);
+    // showSight is this render's, so it reads this render's clock window, layers and imagery.
+    if (s) showSight(s);
+  }, [openSightId, sightReady]);
+  /** Asked for again while open, a place is flown back to; otherwise opening its card shows it. */
+  const openSight = (s: Sight) => {
+    if (openSightId !== s.id) openPoint(sightPlace(s));
+    else if (sightReady) showSight(s);
+  };
+  const lead = useMemo(() => leadEvent(live.events, Date.now()), [live.events]);
+
+  // Page Up and Page Down step the clock a day while the globe (or nothing) has focus; anywhere else they keep
+  // their usual job of scrolling a drawer or a card.
+  useEffect(() => {
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if ((e.key !== "PageUp" && e.key !== "PageDown") || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+      const target = e.target as Node | null;
+      if (target && target !== document.body && !container.current?.contains(target)) return;
+      e.preventDefault();
+      stepDay(e.key === "PageUp" ? 1 : -1);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [stepDay]);
+
+  // Escape walks back: the chooser, then an open drawer, then the card's history, then the card itself.
+  useEffect(() => {
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      if (chooser) dismissChooser();
+      else if (drawer) setDrawer(null);
+      else if (canBack) back();
+      else if (current) closeCard();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [chooser, drawer, canBack, current, back, closeCard, dismissChooser]);
+
+  const handlePick = (p: Place) => {
+    openPoint(p);
+    fly(p.lon, p.lat, p.mine ? MINE_FLY_HEIGHT_M : FLY_HEIGHT_M);
+  };
+  const handleSpeed = (m: number) => {
+    setSpeed(m);
+    setPlaying(true);
+    if (viewer) { viewer.clock.multiplier = m; viewer.clock.shouldAnimate = true; }
+  };
+  const handlePlay = (on: boolean) => {
+    setPlaying(on);
+    if (viewer) viewer.clock.shouldAnimate = on;
+  };
+  const zoom = (direction: 1 | -1) => { if (viewer) zoomStep(viewer, direction); };
+  const handleGlobeKey = (event: KeyboardEvent) => {
+    // Ctrl/Cmd with + or − is the browser's own page zoom: leave it alone.
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key === "+" || event.key === "=") zoom(1);
+    else if (event.key === "-" || event.key === "_") zoom(-1);
+  };
+  const showDrawer = (id: Drawer) => { setDrawer(id); setFront("drawer"); };
+  const toggleDrawer = (id: Drawer) => { if (drawer === id) setDrawer(null); else showDrawer(id); };
+  const setLayers = (ids: string[], on: boolean) => ids.forEach((id) => imagery.toggle(id, on));
+
+  const failure = registry.status === "error" ? registry.message : elements.status === "error" ? elements.message : null;
+  const centreInDark = centre ? solarElevationDeg(clockDate, centre.lat, centre.lon) < 0 : false;
+  const showing = layers ? nowShowing(layers, imagery.enabled, heightKm, centreInDark) : null;
+  const showFirstRun = !hinted && !hasCard && !drawer && !failure;
+  const common = { now: clockDate, rows, fleet, places: places.index, onBack: canBack ? back : null, onClose: closeCard };
+
+  return (
+    <div className={`globe-wrap front-${front}${hasCard ? " has-card" : ""}${drawer ? " has-drawer" : ""}`}>
+      <div ref={container} className="globe" role="application" tabIndex={0} onKeyDown={handleGlobeKey}
+        aria-label="Globe lit by the real sun. Click a satellite, an event or a place to open its card, or use the Layers, Events, Satellites and Places lists. Plus and minus keys zoom." />
+      <SplitHandle viewer={viewer} view={pair} onLeave={focusGlobe} />
+      <div className="hud-top">
+        <SearchBox index={places.index} failed={places.failed} onPick={handlePick} />
+        <nav className="hud-tabs" aria-label="Explore">
+          {TABS.map((t) => (
+            <button key={t.id} type="button" className="hud-tab" aria-expanded={drawer === t.id} aria-controls={drawer === t.id ? "drawer" : undefined}
+              aria-describedby={t.id === "events" && feedFailed ? "events-feed-failed" : undefined} onClick={() => toggleDrawer(t.id)}>
+              <Icon name={t.icon} size={16} /> {t.label}
+              {t.id === "events" && feedFailed && <span className="tab-badge" aria-hidden="true">!</span>}
+            </button>
+          ))}
+        </nav>
+        {feedFailed && <span id="events-feed-failed" className="visually-hidden">An event feed did not load.</span>}
+        {drawer && (
+          <section id="drawer" className="drawer" aria-label={TABS.find((t) => t.id === drawer)?.label}>
+            {drawer === "layers" && layers && (
+              <LayerList layers={layers} enabled={imagery.enabled} opacity={imagery.opacity}
+                failing={namesFailed ? { ...imagery.failing, [NAMES_LAYER]: true } : imagery.failing}
+                shown={imagery.shown} loading={imagery.loading} satelliteNames={satelliteNames}
+                onToggle={imagery.toggle} onOpacity={imagery.setAlpha} onSatellite={(n) => openSatellite(n, true)} />
+            )}
+            {drawer === "events" && (
+              <EventList events={live.events} feeds={live.feeds} kinds={eventKinds} at={clockDate} selected={eventId} onRetry={live.retry}
+                onKind={toggleKind} onSelect={pickEvent} />
+            )}
+            {drawer === "satellites" && (
+              <SatelliteList tracked={fleet.tracked} missing={fleet.missing} at={clockDate} selected={selectedNorad} onSelect={(n) => openSatellite(n, true)} />
+            )}
+            {drawer === "places" && <PlaceFinder current={place} openSight={openSightId} onPick={handlePick} onSight={openSight} />}
+          </section>
+        )}
+      </div>
+      {showFirstRun && (
+        <FirstRun lead={lead ? { title: lead.title, line: leadLine(lead, Date.now()), onOpen: () => { openEvent(lead, false); seeFromOrbit(lead); } } : null}
+          onSatellites={() => showDrawer("satellites")} onDismiss={() => { setHinted(true); rememberFirstRun(); }} />
+      )}
+      {failure && <div className="error-box overlay" role="alert">This page could not load its data: {failure}</div>}
+      {chooser && (
+        <Chooser key={`${chooser.x},${chooser.y}`} hits={chooser.hits} x={chooser.x} y={chooser.y} onClose={dismissChooser}
+          onChoose={(h) => { setChooser(null); openHit(h); }} />
+      )}
+      {current?.kind === "satellite" && satRecord && (
+        <SatelliteSlot {...common} record={satRecord} t={satTracked} placeName={place.mine ? "your location" : place.name}
+          riding={ride.riding === satRecord.norad} enabled={imagery.enabled}
+          onRide={(on) => (on ? ride.start(satRecord.norad) : ride.stop())} onLayers={setLayers} />
+      )}
+      {current?.kind === "event" && selectedEvent && (
+        <EventSlot {...common} event={selectedEvent} seeText={seeSentence(selectedEvent, orbitPlan(selectedEvent, layerIds, Date.now()))}
+          onSee={() => seeFromOrbit(selectedEvent)} onSatellite={(n) => openSatellite(n, true)}
+          pair={pair} scene={sceneView} sceneAsked={sceneAsked} onSceneAsk={askScene} onSceneFly={flyToEventPicture}
+          onSceneMoment={holdEventPicture} onSceneMode={chooseEventMode} onPairMode={setPairMode} />
+      )}
+      {current?.kind === "point" && (
+        <PointSlot {...common} place={place} elevation={elevation} overlay={key?.here ?? null} scene={sceneView} sceneAsked={sceneAsked}
+          onSceneAsk={askScene} onSceneFly={() => sceneFound && seeScene(sceneFound)}
+          onSceneMoment={() => sceneFound && holdAt(sceneFound.scene.taken.getTime(), [])} onSceneMode={setSceneMode} onSatellite={(n) => openSatellite(n, true)} />
+      )}
+      <div className="hud-corner">
+        <NowShowing layer={showing} shown={showing ? imagery.shown[showing.id] ?? null : null}
+          loading={showing ? imagery.loading[showing.id] ?? null : null} onOpenLayers={() => showDrawer("layers")}>
+          <PairKey viewer={viewer} view={pair} active={!drawer} />
+          <SceneKey viewer={viewer} view={scene} active={!drawer} />
+          {key && (
+            <LayerKey viewer={viewer} layer={key.layer} views={key.views} keyLoading={key.keyLoading} palette={key.palette} day={key.day}
+              dayText={key.dayText} failing={key.failing} active={!drawer} onOpenLayers={() => showDrawer("layers")} />
+          )}
+        </NowShowing>
+      </div>
+      <div className="zoom-plates" role="group" aria-label="Zoom">
+        <button type="button" className="tile-button icon-only" onClick={() => zoom(1)} aria-label="Zoom in"><Icon name="plus" size={18} /></button>
+        <button type="button" className="tile-button icon-only" onClick={() => zoom(-1)} aria-label="Zoom out"><Icon name="minus" size={18} /></button>
+        <button type="button" className="tile-button tilt-button" aria-pressed={tilted} onClick={() => viewer && tiltView(viewer, !tilted, reduceMotion ? 0 : TILT_S)}
+          title="Look across the ground to see mountains in 3D">3D</button>
+      </div>
+      <div ref={credits} className="credits" />
+      <footer className="hud-bottom">
+        <TimeDock at={clockDate} window={clockWindow} withdrawAt={fleet.withdrawAt} withdrawBefore={fleet.withdrawBefore} speed={speed} playing={playing}
+          onPlay={handlePlay} onSpeed={handleSpeed} onNow={() => setClock(new Date())} onScrub={setClock} onStepDay={stepDay} />
+      </footer>
+    </div>
+  );
+}

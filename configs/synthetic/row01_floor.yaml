@@ -1,0 +1,7 @@
+# Row 1 — The floor. Is anything learned at all?
+extends: base.yaml
+name: row01_floor
+row: 1
+title: Raw features + NDVI/NDWI quantiles; env-layer habitat; dNDVI
+question: The floor. Is anything learned at all?
+family: floor

@@ -1,0 +1,44 @@
+# =============================================================================
+#  Project 08 — the Embedding Arena, SYNTHETIC world (MILESTONES §6)
+#  BASE CONFIGURATION: defaults inherited by every row.
+# =============================================================================
+#  Each rowNN_*.yaml declares `extends: base.yaml` and overrides only the fields
+#  that define its row, so a diff between two row files shows exactly what the
+#  ablation varies. Schema: src/eoatlas/config.py :: ArenaRow. Unknown keys are
+#  an ERROR, not a warning.
+#
+#  The synthetic world plants every effect the Arena must recover. Its results
+#  test the pipeline; they say nothing about the Earth.
+# =============================================================================
+name: base
+row: 99
+title: base
+question: defaults only; never run
+world: synthetic
+family: alphaearth
+level: native            # native | served (the coarser aggregation the public gets; row 10)
+compress: none           # none | int8_pca16 (row 9)
+skip_reason: null
+retrieval:
+  enabled: true
+  query: example         # example | text | bridge
+  k: 100
+  exclusion: true        # remove candidates within the exclusion radius of the protocol (doc 06 §4)
+  queries_per_class: 30
+  bridge_combine: max    # max | prototype (doc 07 §3)
+  bridge_seeds: 20
+habitat:
+  enabled: true
+  background: target_group   # target_group | uniform (rows 13-14)
+  split: block               # block | random (row 11)
+  n_background: 10000
+  seeds: [0, 1, 2]
+change:
+  enabled: true
+  alpha: 0.01
+evaluation:
+  n_boot: 1000
+  alpha: 0.05
+  seed: 2026
+  latency_queries: 200
+  latency_warmup: 20
