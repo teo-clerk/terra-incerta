@@ -61,15 +61,16 @@ export function usePerimeters(viewer: CesiumWidget | null, o: Options): Perimete
     () => import("./perimetersFamily"), (f, signal) => f.loadPerimeters(signal));
   const data = load.state === "ready" ? load.data : null;
   const matches = useMemo(() => (data ? matchAll(data.perimeters, events) : new Map<string, string>()), [data, events]);
-  // The layer is rebuilt only when the matched set itself changes, not each time a feed refresh replaces the events.
+  // The matched set changes as the events arrive; the layer hides those marks without being rebuilt.
   const matchedKey = [...matches.keys()].sort().join(",");
   const matched = useMemo(() => new Set(matchedKey ? matchedKey.split(",") : []), [matchedKey]);
   useEffect(() => {
     if (!viewer || !family || !data || !on) return;
-    const l = family.addPerimeters(viewer, data.perimeters, data.file.trueAt.getTime(), matched);
+    const l = family.addPerimeters(viewer, data.perimeters, data.file.trueAt.getTime());
     setLayer(l);
     return () => { l.stop(); setLayer(null); };
-  }, [viewer, family, data, on, matched]);
+  }, [viewer, family, data, on]);
+  useEffect(() => { layer?.setMatched(matched); }, [layer, matched]);
   useEffect(() => { layer?.setVisible(visible); }, [layer, visible]);
   useEffect(() => { layer?.highlight(selected); }, [layer, selected]);
 
@@ -87,7 +88,7 @@ export function usePerimeters(viewer: CesiumWidget | null, o: Options): Perimete
   }, [byEvent, family]);
 
   const listLoad = !on ? { state: "off" as const }
-    : data ? { state: "ready" as const, perimeters: data.perimeters, trueAt: data.file.trueAt, matched }
+    : data ? { state: "ready" as const, perimeters: data.perimeters, trueAt: data.file.trueAt, partial: data.file.partial, matched }
       : load.state === "failed" ? load : { state: "loading" as const };
   const drawer = family
     ? createElement(family.PerimeterList, { on, load: listLoad, at, now, selected, onSwitch: setOn, onRetry: retry, onSelect: onOpen })

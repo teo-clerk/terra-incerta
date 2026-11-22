@@ -30,6 +30,10 @@ MAX_PAGE_BYTES = 8_000_000
 MAX_PERIMETERS = 400
 MAX_VERTICES = 2_000
 """One perimeter's outline, all its rings together."""
+MAX_RAW_VERTICES = 50_000
+"""An outline larger than this as answered is left out before simplifying (which grows with the square of its size)."""
+MAX_ACRES = 1e8
+"""The page refuses a larger area (web/src/fires/perimeter.ts): a number above it is a typing slip, not kept."""
 NAME_LEN = 120
 PLACES = 4
 """About 10 m: a fire of a few hundred square metres keeps an outline (at 100 m it would round to a point)."""
@@ -59,6 +63,8 @@ def _polygons(geometry: object) -> tuple[Polygons, list[float]] | None:
         return None
     kept = [rings for rings in polygons if isinstance(rings, list) and rings]
     if not kept or not all(_rings_ok(rings) for rings in kept):
+        return None
+    if sum(len(ring) for rings in kept for ring in rings) > MAX_RAW_VERTICES:
         return None
     points = [p for rings in kept for ring in rings for p in ring]
     centre = [round(sum(float(p[0]) for p in points) / len(points), PLACES), round(sum(float(p[1]) for p in points) / len(points), PLACES)]
@@ -93,11 +99,11 @@ def _one(feature: object, now: datetime) -> dict[str, Any] | None:
     return {
         "id": ident,
         "name": od.text(p.get("poly_IncidentName"), NAME_LEN),
-        "acres": _number(p.get("attr_IncidentSize")),
-        "mapped_acres": _number(p.get("poly_GISAcres")),
+        "acres": _number(p.get("attr_IncidentSize"), 0, MAX_ACRES),
+        "mapped_acres": _number(p.get("poly_GISAcres"), 0, MAX_ACRES),
         "contained": int(contained) if contained is not None else None,
         "state": state.removeprefix("US-") if state else None,
-        "kind": p.get("attr_IncidentTypeCategory") if p.get("attr_IncidentTypeCategory") in KINDS else None,
+        "kind": kind if isinstance(kind := p.get("attr_IncidentTypeCategory"), str) and kind in KINDS else None,
         "discovered": _when(p.get("attr_FireDiscoveryDateTime"), now),
         "updated": _when(p.get("poly_DateCurrent"), now),
         "cause": od.text(p.get("attr_FireCause"), NAME_LEN),
@@ -108,17 +114,35 @@ def _one(feature: object, now: datetime) -> dict[str, Any] | None:
     }
 
 
-def normalise(payload: object, *, now: datetime) -> list[dict[str, Any]]:
-    """Every well-formed incident once; an answer that is not a feature collection is refused whole."""
+def _size(row: dict[str, Any]) -> float:
+    return max(row["acres"] or 0.0, row["mapped_acres"] or 0.0)
+
+
+def read(payload: object, *, now: datetime) -> tuple[list[dict[str, Any]], list[str]]:
+    """Every well-formed incident once, the largest kept when there are more than the page takes, and what was left
+    out in words; an answer that is not a feature collection, or holds no perimeter at all, is refused whole (an empty
+    answer is far likelier an outage than a country without a fire, and refusing it keeps the last file)."""
     features = payload.get("features") if isinstance(payload, dict) else None
     if not isinstance(features, list):
         raise ValueError("the perimeters answer is not a feature collection")
+    if not features:
+        raise ValueError("the perimeters answer holds no perimeter")
     rows: dict[str, dict[str, Any]] = {}
     for feature in features:
         row = _one(feature, now)
         if row is not None and row["id"] not in rows:
             rows[row["id"]] = row
-    return list(rows.values())[:MAX_PERIMETERS]
+    notes = []
+    if dropped := len(features) - len(rows):
+        notes.append(f"{dropped} malformed, repeated or too detailed to draw")
+    ranked = sorted(rows.values(), key=_size, reverse=True)
+    if len(ranked) > MAX_PERIMETERS:
+        notes.append(f"the {len(ranked) - MAX_PERIMETERS} smallest of {len(ranked)} (the {MAX_PERIMETERS} largest are kept)")
+    return ranked[:MAX_PERIMETERS], notes
+
+
+def normalise(payload: object, *, now: datetime) -> list[dict[str, Any]]:
+    return read(payload, now=now)[0]
 
 
 def _more(payload: dict[str, Any]) -> bool:
@@ -143,10 +167,11 @@ def fetch(client: httpx.Client) -> dict[str, Any]:
 
 
 def build(payload: object, *, now: datetime) -> dict[str, Any]:
+    records, notes = read(payload, now=now)
     return envelope(
         "perimeters", version=1, true_at=now, generated=now,
         source="NIFC WFIGS Interagency Perimeters, current (services3.arcgis.com), the United States' wildfires",
         licence="Public information with a liability disclaimer and no stated restriction on use (NIFC Open Data)",
         attribution="Fire perimeters: NIFC, WFIGS interagency perimeters",
-        records=normalise(payload, now=now),
+        records=records, partial=notes,
     )

@@ -35,7 +35,7 @@ export function PerimeterCard({ perimeter: p, wildfire, file, now, onBack, onClo
         <p>
           {wildfire ? `It is the perimeter of ${wildfire} in NASA EONET's list, drawn under that wildfire's mark.`
             : "No wildfire in NASA EONET's list matches it within 10 km, so it has a mark of its own."} {file.attribution},{" "}
-          {ageSentence(file.trueAt, now)}.
+          {ageSentence(file.trueAt, now)}.{file.partial.length > 0 && ` Missing from this file: ${file.partial.join("; ")}.`}
         </p>
       </Deeper>
     </Card>

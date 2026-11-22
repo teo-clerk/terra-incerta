@@ -111,6 +111,22 @@ class TestGeometry:
         assert g is not None and len(g.track) == 3 and len(g.forecast) == 2
         assert [p["class"] for p in g.track] == ["HU", "HU", "TS"]
 
+    def test_a_point_with_no_coordinates_leaves_that_storm_out_not_the_feed(self):
+        broken = json.loads(geometry())
+        broken["features"][0]["geometry"]["coordinates"] = []
+        feed = gdacs.build(events(event()), {1001350: json.dumps(broken).encode()}, now=NOW)
+        assert feed["records"][0]["track"] == [] and feed["partial"] == ["the track and cone of XAVIER-26"]
+
+    def test_a_cone_offered_but_unreadable_is_named(self):
+        off_earth = [[200.0, -9.0], [201.0, -10.0], [200.0, -11.0], [200.0, -9.0]]
+        feed = gdacs.build(events(event()), {1001350: geometry(cone=off_earth)}, now=NOW)
+        assert feed["records"][0]["cone"] is None and feed["partial"] == ["the cone of XAVIER-26 (offered, but not readable)"]
+        assert gdacs.build(events(event()), {1001350: geometry(cone=None)}, now=NOW)["partial"] == []
+
+    def test_a_wind_that_rounds_to_the_page_s_limit_is_not_kept(self):
+        [r] = gdacs.current_events(json.loads(events(event(severitydata={"severity": 499.7, "severityunit": "km/h"}))), now=NOW)
+        assert r.max_wind_kmh is None
+
     def test_no_cone_is_said_as_none(self):
         g = gdacs.read_geometry(json.loads(geometry(cone=None)), now=NOW)
         assert g is not None and g.cone is None

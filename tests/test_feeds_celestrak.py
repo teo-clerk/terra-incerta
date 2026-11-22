@@ -2,6 +2,7 @@
 one by one, the run stopped at the first failure with the last good answers kept (50 errors in two hours gets the
 address firewalled)."""
 
+import gzip
 import json
 import os
 from datetime import UTC, datetime, timedelta
@@ -133,3 +134,11 @@ def test_unpacking_nothing_or_an_empty_file_leaves_the_cache_alone_and_a_damaged
     (tmp_path / "bad.gz").write_bytes(b"not gzip")
     with pytest.raises(OSError):
         ck.unpack(tmp_path / "bad.gz", cache)
+
+
+def test_a_packed_cache_that_inflates_past_its_cap_stops_the_run(tmp_path, monkeypatch):
+    monkeypatch.setattr(ck, "MAX_CACHE_BYTES", 1_000)
+    (tmp_path / "bomb.gz").write_bytes(gzip.compress(b"0" * 100_000))
+    with pytest.raises(OSError, match="inflates past"):
+        ck.unpack(tmp_path / "bomb.gz", tmp_path / "gp_groups.json")
+    assert not (tmp_path / "gp_groups.json").exists()

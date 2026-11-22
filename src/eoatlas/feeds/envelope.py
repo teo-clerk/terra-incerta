@@ -8,7 +8,7 @@ from typing import Any
 MAX_TEXT = 500
 """Credits and terms are sentences, not documents."""
 
-_INSTANT = re.compile(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z$")
+_INSTANT = re.compile(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z\Z")
 
 
 def instant(t: datetime) -> str:

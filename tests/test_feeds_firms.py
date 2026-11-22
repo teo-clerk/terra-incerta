@@ -141,9 +141,16 @@ class TestBuild:
         with pytest.raises(ValueError):
             firms.build({s.name: None for s in firms.SOURCES}, now=NOW)
 
-    def test_no_fire_anywhere_is_a_feed_too(self):
-        feed = firms.build({s.name: (VIIRS + "\n").encode() for s in firms.SOURCES}, now=NOW)
-        assert feed["records"]["id"] == [] and feed["true_at"] == "2026-11-22T12:00:00Z"
+    def test_no_fire_anywhere_is_refused_so_the_last_file_is_kept(self):
+        # The Earth always has fires burning: files with none in 24 hours are stale, not a quiet planet.
+        with pytest.raises(ValueError, match="stale"):
+            firms.build({s.name: (VIIRS + "\n").encode() for s in firms.SOURCES}, now=NOW)
+
+    def test_a_malformed_row_or_a_byte_order_mark_costs_that_row_not_the_file(self):
+        huge = '"' + "x" * 200_000 + '"'  # longer than the csv module's field limit: csv.Error, not ValueError
+        text = "\ufeff" + "\n".join([VIIRS, viirs(10.0, 20.0), "1,2,3", huge, viirs(10.1, 20.1, conf="\u00b2")]) + "\n"
+        got = firms.parse(text, now=NOW)
+        assert [(d.lat, d.lon) for d in got] == [(10.0, 20.0)]
 
 
 class TestFetch:

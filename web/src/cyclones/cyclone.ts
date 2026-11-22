@@ -6,6 +6,8 @@
 import { stormKey } from "../events/match";
 import { greatCircleKm } from "../events/track";
 import { isHttpsOrNull } from "../feeds/links";
+import { CYCLONE_TRACKLESS_WITHIN_MS } from "../families/clockRules";
+import { hasUniqueIds } from "../feeds/unique";
 import { uncertaintyInk } from "../uncertainty/ink";
 
 export interface CyclonePoint {
@@ -89,21 +91,23 @@ function isCycloneRecord(v: unknown): v is CycloneRecord {
 }
 
 export const isCycloneRecords = (v: unknown): v is CycloneRecord[] =>
-  Array.isArray(v) && v.length <= MAX_CYCLONES && v.every(isCycloneRecord);
+  Array.isArray(v) && v.length <= MAX_CYCLONES && v.every(isCycloneRecord) && hasUniqueIds(v);
 
 export const decodeCyclones = (records: readonly CycloneRecord[], source: CycloneSource): Cyclone[] => records.map((r) => ({
   ...r, source, key: stormKey(r.name), issuedMs: r.issued ? Date.parse(r.issued) : null,
   trackMs: r.track.map((p) => Date.parse(p.at)), forecastMs: r.forecast.map((p) => Date.parse(p.at)),
 }));
 
-/** How near its file's time a cyclone with no track at all is drawn. */
-export const TRACKLESS_WITHIN_MS = DAY_MS;
+const TRACKLESS_WITHIN_MS = CYCLONE_TRACKLESS_WITHIN_MS;
 
-/** From its first track point to its last forecast point; with no track at all, within a day of its file's time. */
+/** From its first track point to its last forecast point; with no forecast, until a day after its file's time (a storm
+ * in the file is active then, so it does not vanish after its last analysed point); with nothing at all, within a day
+ * of its file's time. */
 export function cycloneShownAt(c: Cyclone, ms: number, fileTrueAtMs: number): boolean {
   const times = [...c.trackMs, ...c.forecastMs];
   if (times.length === 0) return Math.abs(ms - fileTrueAtMs) <= TRACKLESS_WITHIN_MS;
-  return ms >= times[0] && ms <= times[times.length - 1];
+  const end = c.forecastMs.length > 0 ? times[times.length - 1] : Math.max(times[times.length - 1], fileTrueAtMs + TRACKLESS_WITHIN_MS);
+  return ms >= times[0] && ms <= end;
 }
 
 /** Longitude b moved by whole turns to within 180° of a, so a step across the date line is short. */

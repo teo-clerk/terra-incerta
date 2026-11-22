@@ -30,6 +30,8 @@ export interface CycloneHit extends ScreenPoint {
 export interface CycloneLayer {
   near: (x: number, y: number, radius: number) => CycloneHit[];
   highlight: (selected: string | null) => void;
+  /** The cyclones an EONET storm's mark already stands for: their own marks hide (no rebuild). */
+  setMatched: (matched: ReadonlySet<string>) => void;
   setVisible: (on: boolean) => void;
   /** What is drawn now: for the tests. */
   drawn: () => { marks: number; tracks: number; forecasts: number; cones: number };
@@ -66,15 +68,16 @@ function hierarchy(rings: number[][][]) {
   return new PolygonHierarchy(Cartesian3.fromDegreesArray(outer.flat()), holes.map((h) => new PolygonHierarchy(Cartesian3.fromDegreesArray(h.flat()))));
 }
 
-type Drawn = { c: Cyclone; mark: Entity | null; track: Entity; forecast: Entity | null; cones: Entity[]; trackKey: string };
+type Drawn = { c: Cyclone; mark: Entity; track: Entity; forecast: Entity | null; cones: Entity[]; trackKey: string };
 
-export function addCyclones(viewer: CesiumWidget, cyclones: readonly Cyclone[], trueAtMs: Readonly<Record<string, number>>, matched: ReadonlySet<string>): CycloneLayer {
+export function addCyclones(viewer: CesiumWidget, cyclones: readonly Cyclone[], trueAtMs: Readonly<Record<string, number>>): CycloneLayer {
   let visible = false;
+  let matched: ReadonlySet<string> = new Set();
   let selected: string | null = null;
   let minute = Number.NaN;
   const clockMs = () => JulianDate.toDate(viewer.clock.currentTime).getTime();
   const drawn: Drawn[] = cyclones.map((c) => {
-    const mark = matched.has(c.id) ? null : viewer.entities.add({
+    const mark = viewer.entities.add({
       id: `cyclone-${c.id}`, show: false, position: Cartesian3.fromDegrees(c.lon, c.lat, 0),
       billboard: { image: glyph(), width: PIN_PX, height: PIN_PX, verticalOrigin: VerticalOrigin.CENTER },
       label: {
@@ -82,14 +85,15 @@ export function addCyclones(viewer: CesiumWidget, cyclones: readonly Cyclone[], 
         horizontalOrigin: HorizontalOrigin.LEFT, pixelOffset: LABEL_OFFSET, scaleByDistance: new NearFarScalar(1.5e6, 1.0, 4.0e7, 0.7),
       },
     });
-    const track = viewer.entities.add({ id: `cyclone-track-${c.id}`, show: false, polyline: { positions: [], width: LINE_PX, material: ink } });
+    // "/" is not allowed in a record's id, so no derived id can equal another record's own (cyclone-<id>).
+    const track = viewer.entities.add({ id: `cyclone/track/${c.id}`, show: false, polyline: { positions: [], width: LINE_PX, material: ink } });
     const ahead = c.track.length ? [c.track[c.track.length - 1], ...c.forecast] : c.forecast;
     const forecast = ahead.length < 2 ? null : viewer.entities.add({
-      id: `cyclone-forecast-${c.id}`, show: false,
+      id: `cyclone/forecast/${c.id}`, show: false,
       polyline: { positions: degrees(ahead), width: LINE_PX, material: new PolylineDashMaterialProperty({ color: ink, dashLength: DASH_PX }) },
     });
     const cones = (c.cone ?? []).map((rings, i) => viewer.entities.add({
-      id: `cyclone-cone-${c.id}-${i}`, show: false,
+      id: `cyclone/cone/${c.id}/${i}`, show: false,
       polygon: { hierarchy: hierarchy(rings), material: new ColorMaterialProperty(ink.withAlpha(CONE_ALPHA)) },
     }));
     return { c, mark, track, forecast, cones, trackKey: "" };
@@ -114,11 +118,9 @@ export function addCyclones(viewer: CesiumWidget, cyclones: readonly Cyclone[], 
         cone.show = alpha > 0;
         if (cone.polygon && alpha > 0) cone.polygon.material = new ColorMaterialProperty(ink.withAlpha(CONE_ALPHA * alpha));
       }
-      if (d.mark) {
-        d.mark.show = shown;
-        const p = positionAt(d.c, ms);
-        d.mark.position = new ConstantPositionProperty(Cartesian3.fromDegrees(p.lon, p.lat, 0));
-      }
+      d.mark.show = shown && !matched.has(d.c.id);
+      const p = positionAt(d.c, ms);
+      d.mark.position = new ConstantPositionProperty(Cartesian3.fromDegrees(p.lon, p.lat, 0));
     }
     viewer.scene.requestRender();
   };
@@ -136,7 +138,7 @@ export function addCyclones(viewer: CesiumWidget, cyclones: readonly Cyclone[], 
       const width = new ConstantProperty(on ? SELECTED_LINE_PX : LINE_PX);
       if (d.track.polyline) d.track.polyline.width = width;
       if (d.forecast?.polyline) d.forecast.polyline.width = width;
-      if (d.mark?.label) d.mark.label.show = new ConstantProperty(on);
+      if (d.mark.label) d.mark.label.show = new ConstantProperty(on);
     }
     selected = id;
     viewer.scene.requestRender();
@@ -149,7 +151,7 @@ export function addCyclones(viewer: CesiumWidget, cyclones: readonly Cyclone[], 
       const now = JulianDate.now();
       const hits: CycloneHit[] = [];
       for (const { c, mark } of drawn) {
-        if (!mark?.show) continue;
+        if (!mark.show) continue;
         const at = mark.position?.getValue(now);
         const win = at && occluder.isPointVisible(at) ? SceneTransforms.worldToWindowCoordinates(scene, at) : undefined;
         const d = win ? Math.hypot(win.x - x, win.y - y) : Number.POSITIVE_INFINITY;
@@ -159,8 +161,9 @@ export function addCyclones(viewer: CesiumWidget, cyclones: readonly Cyclone[], 
     },
     highlight: select,
     setVisible: (on) => { visible = on; apply(); },
+    setMatched: (set) => { matched = set; apply(); },
     drawn: () => ({
-      marks: drawn.filter((d) => d.mark?.show).length, tracks: drawn.filter((d) => d.track.show).length,
+      marks: drawn.filter((d) => d.mark.show).length, tracks: drawn.filter((d) => d.track.show).length,
       forecasts: drawn.filter((d) => d.forecast?.show).length, cones: drawn.reduce((n, d) => n + d.cones.filter((k) => k.show).length, 0),
     }),
     stop: () => {

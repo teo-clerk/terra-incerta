@@ -54,6 +54,9 @@ function ClockPopover({ id, at, now, window: w, withdrawAt, withdrawBefore, spee
   const rel = relation(at, now);
   const note = outOfRange(at, withdrawAt, withdrawBefore);
   const noteId = `${id}-note`;
+  const familyId = `${id}-families`;
+  // The scrubber's description names both notes, so a keyboard user scrubbing hears why the globe is empty there.
+  const describedBy = [note ? noteId : null, familyNote ? familyId : null].filter(Boolean).join(" ") || null;
   return (
     // Focusable but not in the tab order: a press on its text keeps focus inside the clock, so Escape stays the popover's.
     <div id={id} className="clock-pop" role="group" aria-label="Clock controls" tabIndex={-1}>
@@ -84,9 +87,9 @@ function ClockPopover({ id, at, now, window: w, withdrawAt, withdrawBefore, spee
           </button>
         </div>
       </div>
-      {w && <Scrubber window={w} at={at} now={now} withdrawAt={withdrawAt} withdrawBefore={withdrawBefore} noteId={note ? noteId : null} onScrub={onScrub} />}
+      {w && <Scrubber window={w} at={at} now={now} withdrawAt={withdrawAt} withdrawBefore={withdrawBefore} noteId={describedBy} onScrub={onScrub} />}
       {note && <p id={noteId} className="clock-note">{note}</p>}
-      {familyNote && <p className="clock-note">{familyNote}</p>}
+      {familyNote && <p id={familyId} className="clock-note">{familyNote}</p>}
     </div>
   );
 }

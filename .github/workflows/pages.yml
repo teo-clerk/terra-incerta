@@ -43,6 +43,8 @@ jobs:
             mkdir -p /tmp/feeds
             git archive FETCH_HEAD data/feeds | tar -x -C /tmp/feeds
             for f in /tmp/feeds/data/feeds/*.json; do
+              # A link on the branch would copy a file from this runner into the site: only regular files are laid.
+              if [ -L "$f" ] || [ ! -f "$f" ]; then echo "Skipping $f: not a regular file"; continue; fi
               name="$(basename "$f")"
               case "$name" in catalogue.json|launches.json|perimeters.json|fires.json|cyclones-gdacs.json|cyclones-nhc.json) cp "$f" "web/dist/data/feeds/$name" ;; esac
             done

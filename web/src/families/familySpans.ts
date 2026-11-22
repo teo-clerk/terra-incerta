@@ -2,12 +2,12 @@
 // each draws at the clock's time (the plan's clock table): the clock's popover names the families that have nothing
 // at the thumb's time, rather than leaving the globe silently empty there.
 
-import { TRACKLESS_WITHIN_MS } from "../cyclones/cyclone";
 import type { FamilySpan } from "../feeds/spans";
-import { SHOWN_AFTER_LAST_MS } from "../fires/fire";
-import { SHOWN_WITHIN_MS } from "../fires/perimeter";
-import { SHOWN_AFTER_MS as LAUNCH_SEEN_AHEAD_MS, SHOWN_BEFORE_MS as LAUNCH_KEPT_AFTER_MS } from "../launches/launch";
 import { formatDate } from "../lib/format";
+import {
+  CYCLONE_TRACKLESS_WITHIN_MS as TRACKLESS_WITHIN_MS, FIRE_SHOWN_AFTER_LAST_MS as SHOWN_AFTER_LAST_MS,
+  LAUNCH_SHOWN_AFTER_MS as LAUNCH_SEEN_AHEAD_MS, LAUNCH_SHOWN_BEFORE_MS as LAUNCH_KEPT_AFTER_MS, PERIMETER_SHOWN_WITHIN_MS as SHOWN_WITHIN_MS,
+} from "./clockRules";
 
 const hhmm = (ms: number) => new Date(ms).toISOString().slice(11, 16);
 
@@ -37,8 +37,10 @@ export function fireSpan(fires: readonly { firstMs: number; lastMs: number }[], 
 
 /** A cyclone is drawn from its first track point to its last forecast point; one with no track, within a day of its file. */
 export function cycloneSpan(cyclones: readonly { trackMs: readonly number[]; forecastMs: readonly number[]; fileTrueAtMs: number }[]): FamilySpan | null {
-  const times = cyclones.flatMap((c) => (c.trackMs.length + c.forecastMs.length > 0 ? [...c.trackMs, ...c.forecastMs]
-    : [c.fileTrueAtMs - TRACKLESS_WITHIN_MS, c.fileTrueAtMs + TRACKLESS_WITHIN_MS]));
+  const times = cyclones.flatMap((c) => {
+    if (c.trackMs.length + c.forecastMs.length === 0) return [c.fileTrueAtMs - TRACKLESS_WITHIN_MS, c.fileTrueAtMs + TRACKLESS_WITHIN_MS];
+    return c.forecastMs.length > 0 ? [...c.trackMs, ...c.forecastMs] : [...c.trackMs, c.fileTrueAtMs + TRACKLESS_WITHIN_MS];
+  });
   if (times.length === 0) return null;
   const from = Math.min(...times), to = Math.max(...times);
   return { label: "cyclone forecasts", fromMs: from, toMs: to,

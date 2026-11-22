@@ -2,6 +2,8 @@
 // (written by src/eoatlas/feeds/perimeters.py from NIFC's WFIGS service) and checked again here; its area in hectares
 // (the polygon's own mapped area first, the incident's reported size otherwise) and its containment in words.
 
+import { PERIMETER_SHOWN_WITHIN_MS } from "../families/clockRules";
+import { hasUniqueIds } from "../feeds/unique";
 import { formatDate } from "../lib/format";
 
 type Ring = number[][];
@@ -31,6 +33,8 @@ export interface Perimeter extends PerimeterRecord {
   lon: number;
   rings: Ring[];
   hectares: number | null;
+  /** The incident's own reported size, when the outline here is much smaller (a complex's small outline, say). */
+  reportedHectares: number | null;
   updatedMs: number | null;
   discoveredMs: number | null;
 }
@@ -43,10 +47,10 @@ const HECTARES_PER_KM2 = 100;
 /** Above this a fire is given in square kilometres. */
 const KM2_FROM_HA = 10_000;
 const INSTANT = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/;
-const HOUR_MS = 3_600_000;
-/** A perimeter is drawn while the clock is within two days of the file's time: it is a snapshot, not a history. */
-export const SHOWN_WITHIN_MS = 48 * HOUR_MS;
+const SHOWN_WITHIN_MS = PERIMETER_SHOWN_WITHIN_MS;
 const KINDS = new Set(["WF", "RX", "CX"]);
+/** The reported size is told beside the mapped one when it is more than this many times larger. */
+const REPORTED_DIFFERS = 2;
 
 const isTextOrNull = (v: unknown) => v === null || (typeof v === "string" && v.length > 0 && v.length <= MAX_TEXT);
 const isInstantOrNull = (v: unknown) => v === null || (typeof v === "string" && INSTANT.test(v) && Number.isFinite(Date.parse(v)));
@@ -71,16 +75,20 @@ function isPerimeterRecord(v: unknown): v is PerimeterRecord {
 }
 
 export const isPerimeterRecords = (v: unknown): v is PerimeterRecord[] =>
-  Array.isArray(v) && v.length <= MAX_PERIMETERS && v.every(isPerimeterRecord);
+  Array.isArray(v) && v.length <= MAX_PERIMETERS && v.every(isPerimeterRecord) && hasUniqueIds(v);
 
 export const decodePerimeters = (records: readonly PerimeterRecord[]): Perimeter[] => records.map((r) => {
-  const acres = r.mapped_acres ?? r.acres;
+  // A mapped area of 0 means "not mapped", not an empty fire.
+  const mapped = r.mapped_acres !== null && r.mapped_acres > 0 ? r.mapped_acres : null;
+  const acres = mapped ?? r.acres;
+  const reported = mapped !== null && r.acres !== null && r.acres > REPORTED_DIFFERS * mapped ? r.acres : null;
   return {
     ...r,
     lat: r.centre[1],
     lon: r.centre[0],
     rings: r.polygons.flat(),
     hectares: acres === null ? null : acres * HECTARES_PER_ACRE,
+    reportedHectares: reported === null ? null : reported * HECTARES_PER_ACRE,
     updatedMs: r.updated ? Date.parse(r.updated) : null,
     discoveredMs: r.discovered ? Date.parse(r.discovered) : null,
   };
@@ -97,10 +105,14 @@ export function areaWords(hectares: number | null): string {
 const KIND_WORDS = { WF: "Wildfire", RX: "Prescribed burn", CX: "Complex of fires" } as const;
 export const kindWords = (p: Perimeter): string => (p.kind ? KIND_WORDS[p.kind] : "Fire");
 
+/** "202 ha", or "12 ha outlined of 811 km² reported" when the outline is a small part of the incident. */
+export const areaSentence = (p: Perimeter): string =>
+  p.reportedHectares === null ? areaWords(p.hectares) : `${areaWords(p.hectares)} outlined of ${areaWords(p.reportedHectares)} reported`;
+
 /** "Mapped 21 Nov 2026, 18:00 UTC: 202 ha, 40 % contained." */
 export function perimeterSummary(p: Perimeter): string {
   const contained = p.contained === null ? "containment not reported" : `${p.contained} % contained`;
-  if (p.updatedMs === null) return `${areaWords(p.hectares)}; ${contained}.`;
+  if (p.updatedMs === null) return `${areaSentence(p)}; ${contained}.`;
   const d = new Date(p.updatedMs);
-  return `Mapped ${formatDate(d)}, ${d.toISOString().slice(11, 16)} UTC: ${areaWords(p.hectares)}, ${contained}.`;
+  return `Mapped ${formatDate(d)}, ${d.toISOString().slice(11, 16)} UTC: ${areaSentence(p)}, ${contained}.`;
 }

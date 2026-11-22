@@ -20,6 +20,8 @@ describe("reading the launches file", () => {
 
   it("refuses a link that is not https, a place off the Earth and an unknown status", () => {
     expect(isLaunchRecords([record({ webcast: "javascript:alert(1)" })])).toBe(false);
+    expect(isLaunchRecords([record(), record()])).toBe(false); // ids are unique within a file
+    expect(isLaunchRecords([record({ window: ["2026-11-23T10:00:00Z", "2026-11-23T09:00:00Z"] })])).toBe(false);
     expect(isLaunchRecords([record({ webcast: "https://user:pw@example.org/" })])).toBe(false);
     expect(isLaunchRecords([record({ info: "https://" })])).toBe(false);
     expect(isLaunchRecords([record({ info: "http://example.org/" })])).toBe(false);

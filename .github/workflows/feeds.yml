@@ -47,21 +47,25 @@ jobs:
         with:
           python-version: "3.12"
       - run: uv sync --frozen
-      - name: Restore the download cache from the feeds branch (a fresh runner has none)
+      # "No feeds branch yet" (ls-remote exits 2) is a first run; any other failure to reach it stops the run, so a
+      # network blip never makes a fresh runner ask CelesTrak for everything again inside its two-hour rule.
+      - name: Restore the download cache and each outside feed's last file from the feeds branch
         run: |
-          mkdir -p feeds-state
-          if git fetch --depth 1 origin feeds; then
+          mkdir -p feeds-state out/data/feeds
+          set +e
+          git ls-remote --exit-code origin refs/heads/feeds >/dev/null
+          found=$?
+          set -e
+          if [ "$found" -eq 0 ]; then
+            git fetch --depth 1 origin feeds
             git show FETCH_HEAD:state/gp_groups.json.gz > feeds-state/gp_groups.json.gz || true
-          fi
-          uv run --no-sync python -m eoatlas.feeds.cli unpack
-      - name: Restore each outside feed's last file, so one that is not refreshed this run keeps it
-        run: |
-          mkdir -p out/data/feeds
-          if git rev-parse -q --verify FETCH_HEAD >/dev/null; then
             for f in launches perimeters fires cyclones-gdacs cyclones-nhc; do
               git show "FETCH_HEAD:data/feeds/$f.json" > "$RUNNER_TEMP/$f.json" 2>/dev/null && mv "$RUNNER_TEMP/$f.json" "out/data/feeds/$f.json" || true
             done
+          elif [ "$found" -ne 2 ]; then
+            echo "Could not reach the feeds branch (git ls-remote exit $found)"; exit 1
           fi
+          uv run --no-sync python -m eoatlas.feeds.cli unpack
       - name: Ask CelesTrak, each URL at most once per update
         run: uv run --no-sync python -m eoatlas.feeds.cli celestrak
       - name: Write the feeds, the curated elements and the cache for next time
@@ -71,19 +75,24 @@ jobs:
           uv run --no-sync python -m eoatlas.feeds.cli pack --packed out/state/gp_groups.json.gz
       - name: Launches (Launch Library 2, two requests)
         continue-on-error: true
+        timeout-minutes: 4
         run: uv run --no-sync python -m eoatlas.feeds.cli launches --out out/data/feeds
       - name: Fire perimeters (NIFC WFIGS, one to five pages)
         continue-on-error: true
+        timeout-minutes: 6
         run: uv run --no-sync python -m eoatlas.feeds.cli perimeters --out out/data/feeds
       - name: Fire detections (NASA FIRMS, three files, no key)
         continue-on-error: true
+        timeout-minutes: 6
         run: uv run --no-sync python -m eoatlas.feeds.cli fires --out out/data/feeds
       - name: Cyclones from NOAA NHC (the status; the summary layers only while a storm is active)
         continue-on-error: true
+        timeout-minutes: 6
         run: uv run --no-sync python -m eoatlas.feeds.cli nhc --out out/data/feeds
       - name: Cyclones from GDACS (its daily run only, a minute between requests)
         if: github.event.schedule == '7 4 * * *'
         continue-on-error: true
+        timeout-minutes: 15
         run: uv run --no-sync python -m eoatlas.feeds.cli gdacs --out out/data/feeds
       # Several files (the feeds, the elements, the packed cache) go to the publish job, so they travel as an artifact.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
@@ -112,10 +121,17 @@ jobs:
           python3 - <<'PY'
           import json, pathlib, re
           root = pathlib.Path("/tmp/feeds")
+          # The fetch job ran third-party code: only regular files, each of a bounded size, are taken from it.
+          for p in root.rglob("*"):
+              assert not p.is_symlink(), f"{p} is a link"
+              assert p.is_dir() or p.is_file(), f"{p} is not a regular file"
+              assert p.is_dir() or p.stat().st_size < 20_000_000, f"{p} is too large"
           d = json.loads((root / "elements.json").read_text())
           assert {"generated", "fetched", "attribution", "epsilon", "error_model", "satellites"} <= d.keys(), "missing keys"
           assert isinstance(d["satellites"], list) and d["satellites"], "no satellites"
           assert all(isinstance(s, dict) and {"norad", "name", "omm", "epoch"} <= s.keys() for s in d["satellites"]), "not satellite records"
+          assert len(d["satellites"]) <= 200, "more satellites than the curated fleet"
+          assert all(isinstance(s["norad"], int) and isinstance(s["name"], str) and len(s["name"]) <= 64 for s in d["satellites"]), "odd satellite fields"
           feeds = sorted((root / "data" / "feeds").iterdir())
           names = {p.name for p in feeds}
           known = {f"{n}.json" for n in ("catalogue", "launches", "perimeters", "fires", "cyclones-gdacs", "cyclones-nhc")}

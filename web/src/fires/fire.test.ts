@@ -26,6 +26,8 @@ describe("reading the fires file", () => {
     expect(isFireRecords(records({ first: [0, -5] }))).toBe(false);
     expect(isFireRecords(records({ last: [688, 200] }))).toBe(false);
     expect(isFireRecords(records({ base: "yesterday" }))).toBe(false);
+    expect(isFireRecords(records({ id: ["f123", "f123"] }))).toBe(false); // ids are unique within a file
+    expect(isFireRecords(records({ n: [34, 0], night: [12, 0] }))).toBe(false); // a fire is seen at least once
     expect(isFireRecords(records({ sats: [99, 8] }))).toBe(false);
   });
 

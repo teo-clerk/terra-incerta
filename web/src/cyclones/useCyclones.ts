@@ -74,10 +74,11 @@ export function useCyclones(viewer: CesiumWidget | null, o: Options): CyclonesVi
   useEffect(() => {
     if (!viewer || !family || !data || !on) return;
     const ms = Object.fromEntries(Object.entries(trueAt).map(([s, t]) => [s, t.getTime()]));
-    const l = family.addCyclones(viewer, data.cyclones, ms, matched);
+    const l = family.addCyclones(viewer, data.cyclones, ms);
     setLayer(l);
     return () => { l.stop(); setLayer(null); };
-  }, [viewer, family, data, on, matched, trueAt]);
+  }, [viewer, family, data, on, trueAt]);
+  useEffect(() => { layer?.setMatched(matched); }, [layer, matched]);
   useEffect(() => { layer?.setVisible(visible); }, [layer, visible]);
   useEffect(() => { layer?.highlight(selected); }, [layer, selected]);
 
@@ -108,7 +109,9 @@ export function useCyclones(viewer: CesiumWidget | null, o: Options): CyclonesVi
     ? createElement(family.CycloneCard, { key: shown.id, cyclone: shown, file, now, onBack, onClose })
     : selected !== null && load.state === "failed"
       ? createElement(FamilyUnavailable, { kicker: "Tropical cyclone", message: load.message, onRetry: retry, onBack, onClose })
-      : null;
+      : shown && !file
+        ? createElement(FamilyUnavailable, { kicker: "Tropical cyclone", message: "its forecast file is not loaded", onRetry: retry, onBack, onClose })
+        : null;
   const layers = useMemo(() => (layer ? [layer] : NO_LAYERS), [layer]);
   const span = useMemo(() => (on && data
     ? cycloneSpan(data.cyclones.map((c) => ({ ...c, fileTrueAtMs: data.files[c.source]?.trueAt.getTime() ?? 0 }))) : null), [on, data]);

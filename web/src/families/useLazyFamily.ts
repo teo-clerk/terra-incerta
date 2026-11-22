@@ -15,11 +15,12 @@ export interface LazyFamily<M, D> {
 }
 
 export function useLazyFamily<M, D>(wanted: boolean, chunk: () => Promise<M>, fetchData: (m: M, signal: AbortSignal) => Promise<D>): LazyFamily<M, D> {
-  const [asked, setAsked] = useState(false);
+  // A one-way latch, set while rendering (React's pattern for state that follows a prop), not one render late in an effect.
+  const [asked, setAsked] = useState(wanted);
+  if (wanted && !asked) setAsked(true);
   const [module, setModule] = useState<M | null>(null);
   const [load, setLoad] = useState<FamilyLoad<D>>({ state: "idle" });
   const [attempt, setAttempt] = useState(0);
-  useEffect(() => { if (wanted) setAsked(true); }, [wanted]);
   // The chunk and the fetcher are the family's own constants; a new identity is not a reason to fetch again.
   const [fns] = useState(() => ({ chunk, fetchData }));
   useEffect(() => {

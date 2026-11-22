@@ -28,6 +28,8 @@ export interface PerimeterLayer {
   setVisible: (on: boolean) => void;
   /** Outlines drawn now: for the tests. */
   shownOutlines: () => number;
+  /** The perimeters an EONET wildfire's mark already stands for: their own marks hide (no rebuild). */
+  setMatched: (matched: ReadonlySet<string>) => void;
   stop: () => void;
 }
 
@@ -51,18 +53,20 @@ function glyph(): HTMLCanvasElement {
 
 const ink = Color.fromCssColorString(FAMILY_INK.perimeter);
 
-export function addPerimeters(viewer: CesiumWidget, perimeters: readonly Perimeter[], trueAtMs: number, matched: ReadonlySet<string>): PerimeterLayer {
+export function addPerimeters(viewer: CesiumWidget, perimeters: readonly Perimeter[], trueAtMs: number): PerimeterLayer {
   let visible = false;
+  let matched: ReadonlySet<string> = new Set();
   let selected: string | null = null;
   let minute = Number.NaN;
   const clockMs = () => JulianDate.toDate(viewer.clock.currentTime).getTime();
   const drawn = perimeters.map((p) => {
     const outlines: Entity[] = p.rings.map((ring, i) => viewer.entities.add({
-      id: `perimeter-ring-${p.id}-${i}`,
+      // "/" is not allowed in a record's id, so no derived id can equal another record's own (perimeter-<id>).
+      id: `perimeter/ring/${p.id}/${i}`,
       show: false,
       polyline: { positions: Cartesian3.fromDegreesArray(ring.flat()), width: LINE_PX, material: ink, clampToGround: true },
     }));
-    const mark = matched.has(p.id) ? null : viewer.entities.add({
+    const mark = viewer.entities.add({
       id: `perimeter-${p.id}`,
       show: false,
       position: Cartesian3.fromDegrees(p.centre[0], p.centre[1], 0),
@@ -83,7 +87,7 @@ export function addPerimeters(viewer: CesiumWidget, perimeters: readonly Perimet
     for (const { p, outlines, mark } of drawn) {
       const show = visible && perimeterShownAt(p, trueAtMs, ms);
       for (const o of outlines) o.show = show;
-      if (mark) mark.show = show;
+      mark.show = show && !matched.has(p.id);
     }
     viewer.scene.requestRender();
   };
@@ -94,7 +98,7 @@ export function addPerimeters(viewer: CesiumWidget, perimeters: readonly Perimet
       if (p.id !== id && p.id !== selected) continue;
       const on = p.id === id;
       for (const o of outlines) if (o.polyline) o.polyline.width = new ConstantProperty(on ? SELECTED_LINE_PX : LINE_PX);
-      if (mark?.label) mark.label.show = new ConstantProperty(on);
+      if (mark.label) mark.label.show = new ConstantProperty(on);
     }
     selected = id;
     viewer.scene.requestRender();
@@ -112,7 +116,7 @@ export function addPerimeters(viewer: CesiumWidget, perimeters: readonly Perimet
       const occluder = new EllipsoidalOccluder(Ellipsoid.WGS84, camera.positionWC);
       const hits: PerimeterHit[] = [];
       for (const { p, mark } of drawn) {
-        if (!mark?.show) continue;
+        if (!mark.show) continue;
         const at = Cartesian3.fromDegrees(p.centre[0], p.centre[1], 0);
         const win = occluder.isPointVisible(at) ? SceneTransforms.worldToWindowCoordinates(scene, at) : undefined;
         const d = win ? Math.hypot(win.x - x, win.y - y) : Number.POSITIVE_INFINITY;
@@ -122,13 +126,14 @@ export function addPerimeters(viewer: CesiumWidget, perimeters: readonly Perimet
     },
     highlight: select,
     setVisible: (on) => { visible = on; apply(); },
+    setMatched: (set) => { matched = set; apply(); },
     shownOutlines: () => drawn.reduce((n, { outlines }) => n + outlines.filter((o) => o.show).length, 0),
     stop: () => {
       stopTick();
       if (viewer.isDestroyed()) return;
       for (const { outlines, mark } of drawn) {
         for (const o of outlines) viewer.entities.remove(o);
-        if (mark) viewer.entities.remove(mark);
+        viewer.entities.remove(mark);
       }
       viewer.scene.requestRender();
     },

@@ -36,9 +36,10 @@ export function LaunchCard({ launch: l, file, at, now, onBack, onClose }: Props)
       {l.fail_reason && <p>{l.fail_reason}</p>}
       {(l.webcast || l.info) && (
         <p className="card-links">
-          {l.webcast && <a href={l.webcast} target="_blank" rel="noopener noreferrer">Watch the webcast</a>}
+          {/* Launch Library 2's links are edited by its community: each says which site it opens. */}
+          {l.webcast && <><a href={l.webcast} target="_blank" rel="noopener noreferrer">Watch the webcast</a> (opens {new URL(l.webcast).hostname})</>}
           {l.webcast && l.info && " · "}
-          {l.info && <a href={l.info} target="_blank" rel="noopener noreferrer">The provider&rsquo;s page</a>}
+          {l.info && <><a href={l.info} target="_blank" rel="noopener noreferrer">The provider&rsquo;s page</a> (opens {new URL(l.info).hostname})</>}
         </p>
       )}
       <Deeper title="How sure">

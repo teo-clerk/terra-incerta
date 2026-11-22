@@ -49,15 +49,15 @@ MAX_POINTS = 80
 MAX_CONE_VERTICES = 400
 PLACES = 2
 SYNOPTIC_H = 6
-_ID = re.compile(r"^(?:al|ep|cp)\d{6}$")
-_ADV = re.compile(r"^\d{1,3}[A-Za-z]?$")
-_SOURCE = re.compile(r"^((?:al|ep|cp)\d{6})-(\d{1,3}[a-z]?)_5day_(pts|lin|pgn)$", re.IGNORECASE)
+_ID = re.compile(r"^(?:al|ep|cp)\d{6}\Z")
+_ADV = re.compile(r"^\d{1,3}[A-Za-z]?\Z")
+_SOURCE = re.compile(r"^((?:al|ep|cp)\d{6})-(\d{1,3}[a-z]?)_5day_(pts|lin|pgn)\Z", re.IGNORECASE)
 _PAST = re.compile(r"^((?:al|ep|cp)\d{6})", re.IGNORECASE)
-_DTG = re.compile(r"^(\d{4})(\d{2})(\d{2})(\d{2})$")
-_VALID = re.compile(r"^(\d{2})/(\d{2})(\d{2})$")
+_DTG = re.compile(r"^(\d{4})(\d{2})(\d{2})(\d{2})\Z")
+_VALID = re.compile(r"^(\d{2})/(\d{2})(\d{2})\Z")
 _TEXT_BAD = re.compile(r"[\x00-\x1f<>]")
 _DV = {"D": "TD", "S": "TS", "H": "HU", "M": "MH"}
-_CLASS = re.compile(r"^[A-Z]{1,4}$")
+_CLASS = re.compile(r"^[A-Z]{1,4}\Z")
 _OUTLOOK = {"al": "atlc", "ep": "epac", "cp": "cpac"}
 log = logging.getLogger("eoatlas.feeds")
 
@@ -112,8 +112,11 @@ def _number(value: object, low: float, high: float) -> float | None:
 def _report(value: object, sid: str) -> str:
     """The advisory's own page on www.nhc.noaa.gov, else the basin's outlook (GEV's officialLink rule)."""
     if isinstance(value, str) and len(value) <= 256:
-        u = urlsplit(value)
-        if (u.scheme == "https" and u.netloc == "www.nhc.noaa.gov" and not u.query and not u.fragment
+        try:
+            u = urlsplit(value)
+        except ValueError:  # "https://[x": not a link at all
+            u = None
+        if (u is not None and u.scheme == "https" and u.netloc == "www.nhc.noaa.gov" and not u.query and not u.fragment
                 and re.fullmatch(r"/text/[A-Z0-9]+\.shtml", u.path)):
             return value
     return f"https://www.nhc.noaa.gov/gtwo.php?basin={_OUTLOOK[sid[:2]]}&fdays=7"
@@ -312,6 +315,9 @@ def build(status: bytes, answers: Mapping[int, bytes | None], *, now: datetime) 
         if storms and layers[layer] is None:
             missing.append(name)
     records = [record(s, layers, now=now) for s in storms]
+    if layers.get(7) is not None:
+        missing += [f"the cone of {s.name} (offered, but not readable)" for s, r in zip(storms, records, strict=True)
+                    if r["cone"] is None and len(_of(layers[7], s, "pgn")) == 1 and r["forecast"]]
     return envelope(
         "cyclones-nhc", version=1, true_at=max((s.issued for s in storms), default=now), generated=now,
         source="NOAA NHC CurrentStorms.json and the NHC tropical weather summary map service (mapservices.weather.noaa.gov)",

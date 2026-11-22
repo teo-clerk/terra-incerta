@@ -3,6 +3,8 @@
 // is known ("sometime in December" is not a countdown), and its status in words.
 
 import { isHttpsOrNull as isHttps } from "../feeds/links";
+import { LAUNCH_SHOWN_AFTER_MS, LAUNCH_SHOWN_BEFORE_MS } from "../families/clockRules";
+import { hasUniqueIds } from "../feeds/unique";
 import { formatDate } from "../lib/format";
 
 export type Precision = "SEC" | "MIN" | "HR" | "DAY" | "W" | "M" | "Q1" | "Q2" | "Q3" | "Q4" | "H1" | "H2" | "Y" | "NET";
@@ -43,12 +45,9 @@ const STATUSES = new Set<string>(["Go", "TBD", "TBC", "Success", "Failure", "Par
 const INSTANT = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/;
 const MAX_LAUNCHES = 60;
 const MAX_TEXT = 500;
-const HOUR_MS = 3_600_000;
-const DAY_MS = 24 * HOUR_MS;
 /** The globe draws a launch from a day before the clock's time to two weeks after it. */
-/** A launch is drawn while the clock is up to 14 days before it and a day after it (families/familySpans.ts reads these). */
-export const SHOWN_BEFORE_MS = DAY_MS;
-export const SHOWN_AFTER_MS = 14 * DAY_MS;
+const SHOWN_BEFORE_MS = LAUNCH_SHOWN_BEFORE_MS;
+const SHOWN_AFTER_MS = LAUNCH_SHOWN_AFTER_MS;
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const ORDINALS = ["first", "second", "third", "fourth"];
 
@@ -62,7 +61,7 @@ function isLaunchRecord(v: unknown): v is LaunchRecord {
   const window = r.window;
   return isText(r.id) && isText(r.name) && isInstant(r.net)
     && (r.precision === null || (typeof r.precision === "string" && PRECISIONS.has(r.precision)))
-    && (window === null || (Array.isArray(window) && window.length === 2 && window.every(isInstant)))
+    && (window === null || (Array.isArray(window) && window.length === 2 && window.every(isInstant) && Date.parse(window[0]) <= Date.parse(window[1])))
     && typeof r.status === "string" && STATUSES.has(r.status)
     && (r.probability === null || (typeof r.probability === "number" && r.probability >= 0 && r.probability <= 100))
     && ["status_text", "provider", "rocket", "mission", "mission_type", "mission_text", "orbit", "pad", "site", "country", "fail_reason"].every((k) => isTextOrNull(r[k]))
@@ -71,7 +70,7 @@ function isLaunchRecord(v: unknown): v is LaunchRecord {
 }
 
 export const isLaunchRecords = (v: unknown): v is LaunchRecord[] =>
-  Array.isArray(v) && v.length <= MAX_LAUNCHES && v.every(isLaunchRecord);
+  Array.isArray(v) && v.length <= MAX_LAUNCHES && v.every(isLaunchRecord) && hasUniqueIds(v);
 
 export const decodeLaunches = (records: readonly LaunchRecord[]): Launch[] =>
   records.map((r) => ({ ...r, netMs: Date.parse(r.net) })).sort((a, b) => a.netMs - b.netMs);

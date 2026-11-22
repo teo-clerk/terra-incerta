@@ -92,6 +92,11 @@ class TestStatus:
                                                                          "url": "https://evil.example/text/X.shtml"}))), now=NOW).storms
         assert s.report == "https://www.nhc.noaa.gov/gtwo.php?basin=atlc&fdays=7"
 
+    def test_a_report_link_that_is_not_a_link_falls_back_to_the_outlook(self):
+        [s] = nhc.parse_status(json.loads(status(storm(forecastAdvisory={"advNum": "12", "issuance": "2024-10-08T15:00:00.000Z",
+                                                                         "url": "https://[x"}))), now=NOW).storms
+        assert s.report.startswith("https://www.nhc.noaa.gov/gtwo.php")
+
     def test_an_answer_without_a_storm_list_is_refused(self):
         with pytest.raises(ValueError):
             nhc.parse_status({"storms": []}, now=NOW)

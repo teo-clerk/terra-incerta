@@ -8,6 +8,7 @@ from __future__ import annotations
 import logging
 import math
 import re
+import time
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -22,12 +23,14 @@ from eoatlas.naturalearth import write_json_atomic
 USER_AGENT = "eoatlas-feeds/0.1"
 """Generic: no name, address or contact detail of anyone."""
 TIMEOUT_S = 60.0
+"""httpx's timeout is per read: a source trickling bytes could hold a run for its whole job; DEADLINE_S bounds the answer."""
+DEADLINE_S = 180.0
 YEAR = timedelta(days=366)
 PLACES = 3
 """Three decimals of a degree: about 100 m, finer than any perimeter or cone is known."""
 _CONTROL = re.compile("[\x00-\x1f\x7f-\x9f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]")
 """Control characters, and the invisible and direction-changing ones that could make a name read as another."""
-_ID = re.compile(r"^[A-Za-z0-9_.:-]{1,64}$")
+_ID = re.compile(r"^[A-Za-z0-9_.:-]{1,64}\Z")
 """The ids a page's link may carry (web/src/globe/selection.ts, FAMILY_ID)."""
 _SPACES = re.compile(r"\s+")
 log = logging.getLogger("eoatlas.feeds")
@@ -36,6 +39,7 @@ __all__ = [
     "MAX_TEXT",
     "USER_AGENT",
     "TooLarge",
+    "TooSlow",
     "epoch_ms_instant",
     "fetch_capped",
     "https_link",
@@ -56,12 +60,18 @@ class TooLarge(ValueError):
     """An answer longer than its cap, refused before it is parsed."""
 
 
+class TooSlow(httpx.ReadTimeout):
+    """An answer still arriving after DEADLINE_S, refused as a timeout."""
+
+
 def make_client(**kwargs: Any) -> httpx.Client:
     return httpx.Client(timeout=TIMEOUT_S, headers={"User-Agent": USER_AGENT}, follow_redirects=False, **kwargs)
 
 
-def fetch_capped(client: httpx.Client, url: str, *, max_bytes: int, params: dict[str, Any] | None = None) -> bytes:
-    """The answer's bytes, read in pieces and refused past ``max_bytes``; a refusal (4xx, 5xx) raises."""
+def fetch_capped(client: httpx.Client, url: str, *, max_bytes: int, params: dict[str, Any] | None = None,
+                 deadline_s: float = DEADLINE_S) -> bytes:
+    """The answer's bytes, read in pieces and refused past ``max_bytes`` or ``deadline_s``; a refusal (4xx, 5xx) raises."""
+    stop = time.monotonic() + deadline_s
     with client.stream("GET", url, params=params) as response:
         response.raise_for_status()
         declared = response.headers.get("content-length")
@@ -72,6 +82,8 @@ def fetch_capped(client: httpx.Client, url: str, *, max_bytes: int, params: dict
             body.extend(piece)
             if len(body) > max_bytes:
                 raise TooLarge(f"{url} answered more than {max_bytes} bytes")
+            if time.monotonic() > stop:
+                raise TooSlow(f"{url} was still answering after {deadline_s:.0f} s")
     return bytes(body)
 
 
@@ -210,12 +222,18 @@ def simplified(coords: Coords, max_vertices: int) -> Coords | None:
     return out
 
 
+def _closed(ring: Coords) -> Coords:
+    """A ring ending where it starts, as the page requires (GeoJSON rings should, but an answer may not)."""
+    return ring if not ring or ring[0] == ring[-1] else [*ring, ring[0]]
+
+
 def simplified_polygons(polygons: list[list[Coords]], max_vertices: int) -> list[list[Coords]] | None:
     """Polygons (each a list of rings, the first its outline) with at most ``max_vertices`` vertices in all: every ring
-    simplified with one tolerance, raised until they fit; a ring that falls below four vertices is dropped (a polygon
-    whose outline does), and None if nothing is left or a vertex is off the Earth."""
+    closed, then simplified with one tolerance, raised until they fit; a ring that falls below four vertices is dropped
+    (a polygon whose outline does), and None if nothing is left or a vertex is off the Earth."""
     if not all(len(p) >= 2 and lat_lon(p[1], p[0]) for rings in polygons for ring in rings for p in ring):
         return None
+    polygons = [[_closed(ring) for ring in rings] for rings in polygons]
     tolerance = 0.0
     while True:
         out: list[list[Coords]] = []

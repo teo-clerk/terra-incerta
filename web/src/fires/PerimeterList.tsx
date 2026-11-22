@@ -4,13 +4,13 @@
 
 import { FAMILY_INK } from "../globe/ink";
 import { ageSentence } from "../feeds/state";
-import { areaWords, perimeterShownAt, type Perimeter } from "./perimeter";
+import { areaSentence, perimeterShownAt, type Perimeter } from "./perimeter";
 
 export type PerimeterLoad =
   | { state: "off" }
   | { state: "loading" }
   | { state: "failed"; message: string }
-  | { state: "ready"; perimeters: readonly Perimeter[]; trueAt: Date; matched: ReadonlySet<string> };
+  | { state: "ready"; perimeters: readonly Perimeter[]; trueAt: Date; partial: readonly string[]; matched: ReadonlySet<string> };
 
 type Props = {
   on: boolean;
@@ -30,8 +30,9 @@ function statusText(load: PerimeterLoad, shown: number, now: Date): string {
   if (load.state === "loading") return "Loading the mapped perimeters from this site…";
   if (load.state === "failed") return `The mapped perimeters did not load (${load.message}).`;
   if (load.state === "off") return "";
-  if (shown === 0) return `None drawn at the clock's time: the file holds the perimeters ${ageSentence(load.trueAt, now)}, shown for two days either side.`;
-  return `${shown} drawn at the clock's time, ${load.matched.size} of them on wildfires listed above; perimeters ${ageSentence(load.trueAt, now)}.`;
+  const missing = load.partial.length ? ` Missing from the file: ${load.partial.join("; ")}.` : "";
+  if (shown === 0) return `None drawn at the clock's time: the file holds the perimeters ${ageSentence(load.trueAt, now)}, shown for two days either side.${missing}`;
+  return `${shown} drawn at the clock's time, ${load.matched.size} of them on wildfires listed above; perimeters ${ageSentence(load.trueAt, now)}.${missing}`;
 }
 
 export function PerimeterList({ on, load, at, now, selected, onSwitch, onRetry, onSelect }: Props) {
@@ -61,7 +62,7 @@ export function PerimeterList({ on, load, at, now, selected, onSwitch, onRetry, 
                 <button type="button" className={selected === p.id ? "sat-row selected" : "sat-row"} aria-current={selected === p.id || undefined} onClick={() => onSelect(p)}>
                   <span className="event-glyph glyph-perimeter" style={{ color: FAMILY_INK.perimeter }} aria-hidden="true" />
                   <span className="sat-name">{p.name ?? "Unnamed fire"}</span>
-                  <span className="sat-kind">{areaWords(p.hectares)}{p.state ? ` · ${p.state}` : ""}</span>
+                  <span className="sat-kind">{areaSentence(p)}{p.state ? ` · ${p.state}` : ""}</span>
                   <span className="sat-status tone-muted">{p.contained === null ? "" : `${p.contained} %`}</span>
                 </button>
               </li>

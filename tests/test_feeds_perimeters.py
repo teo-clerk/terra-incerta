@@ -98,6 +98,26 @@ class TestNormalise:
         assert len(row["name"]) <= 120 and row["contained"] is None
 
 
+class TestPageLimits:
+    def test_an_area_the_page_would_refuse_and_a_kind_that_is_not_a_word_are_left_out(self):
+        [row] = pm.normalise({"features": [feature(attr_IncidentSize=999_999_999, attr_IncidentTypeCategory=["WF"])]}, now=NOW)
+        assert row["acres"] is None and row["kind"] is None and row["mapped_acres"] == 498.2
+
+    def test_more_than_the_page_takes_keeps_the_largest_and_says_so(self):
+        feats = [feature(attr_UniqueFireIdentifier=f"2026-NMGNF-{i:06d}", attr_IncidentSize=float(i), poly_GISAcres=None)
+                 for i in range(1, pm.MAX_PERIMETERS + 6)]
+        records, notes = pm.read({"features": feats}, now=NOW)
+        assert len(records) == pm.MAX_PERIMETERS and records[0]["acres"] == pm.MAX_PERIMETERS + 5
+        assert notes == [f"the 5 smallest of {pm.MAX_PERIMETERS + 5} (the {pm.MAX_PERIMETERS} largest are kept)"]
+
+    def test_an_outline_too_detailed_to_simplify_is_left_out_and_counted(self):
+        ring = [[-105.0 + 1e-5 * i, 35.0 + 1e-5 * (i % 7)] for i in range(pm.MAX_RAW_VERTICES + 10)]
+        ring.append(ring[0])
+        huge = feature({"type": "Polygon", "coordinates": [ring]}, attr_UniqueFireIdentifier="2026-NMGNF-999999")
+        records, notes = pm.read({"features": [feature(), huge]}, now=NOW)
+        assert len(records) == 1 and notes == ["1 malformed, repeated or too detailed to draw"]
+
+
 class TestFetch:
     def test_follows_pages_while_the_service_says_there_are_more(self):
         asked = []
@@ -134,9 +154,10 @@ class TestBuild:
         assert feed["attribution"] == "Fire perimeters: NIFC, WFIGS interagency perimeters"
         assert feed["records"][0]["id"] == "2026-NMGNF-000123"
 
-    def test_no_perimeter_at_all_is_a_feed_too(self):
-        # Out of season the service may list none: that is an answer, not a failure.
-        assert pm.build({"features": []}, now=NOW)["records"] == []
+    def test_an_answer_with_no_perimeter_is_refused_so_the_last_file_is_kept(self):
+        # Far likelier an outage than a country without a fire; the page says the kept file's age.
+        with pytest.raises(ValueError, match="no perimeter"):
+            pm.build({"features": []}, now=NOW)
 
 
 def test_the_committed_sample_is_a_perimeters_feed():

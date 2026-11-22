@@ -24,6 +24,7 @@ describe("reading a cyclones file", () => {
 
   it("refuses times out of order, a place off the Earth, an open cone ring or a link that is not https", () => {
     expect(isCycloneRecords([record()])).toBe(true);
+    expect(isCycloneRecords([record(), record()])).toBe(false); // ids are unique within a file
     expect(isCycloneRecords([record({ forecast: [point(20, -165, -10)] })])).toBe(false);
     expect(isCycloneRecords([record({ track: [point(0, -161, -95)] })])).toBe(false);
     expect(isCycloneRecords([record({ cone: [[[[-164, -9], [-166.5, -10.4], [-166.3, -12.1], [-165, -9]]]] })])).toBe(false);

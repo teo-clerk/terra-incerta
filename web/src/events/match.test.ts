@@ -57,6 +57,14 @@ describe("matching a perimeter to an EONET wildfire", () => {
     expect(matchPerimeter(square(31.1, -88.9, 0.05), events)).toBe("eonet-EONET_2");
   });
 
+  it("matches across the date line: a ring from 179.9° E to 179.9° W around a report at 179.95° E", () => {
+    const aleutian = event("eonet-EONET_9", "fire", "Wildfire on Amchitka", 51.5, 179.95);
+    const ring = [[[179.9, 51.45], [-179.9, 51.45], [-179.9, 51.55], [179.9, 51.55], [179.9, 51.45]]];
+    expect(matchPerimeter(ring, [aleutian])).toBe("eonet-EONET_9");
+    // Just outside, on the far side of 180°: within 10 km of the edge, not 40,000.
+    expect(matchPerimeter([[[-179.95, 51.45], [-179.85, 51.45], [-179.85, 51.55], [-179.95, 51.55], [-179.95, 51.45]]], [aleutian])).toBe("eonet-EONET_9");
+  });
+
   it("does not match a perimeter far from every wildfire", () => {
     expect(matchPerimeter(square(31.2, -87.5, 0.05), events)).toBeNull();
   });

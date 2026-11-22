@@ -2,13 +2,15 @@
 // where their 0.05° cells touch, read from fires.json (written by src/eoatlas/feeds/firms.py) column by column and
 // checked again here; who saw it, when, and how strong, in words.
 
+import { FIRE_SHOWN_AFTER_LAST_MS } from "../families/clockRules";
+import { uniqueIds } from "../feeds/unique";
+
 const MAX_FIRES = 20_000;
 const MAX_MINUTES = 48 * 60;
 const ALL_SATELLITES = 15;
 const INSTANT = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/;
 const FIRE_ID = /^f\d{1,9}$/;
 const MINUTE_MS = 60_000;
-const DAY_MS = 24 * 3_600_000;
 const MIN_PX = 3;
 const MAX_PX = 9;
 const PX_PER_DECADE = 1.5;
@@ -42,7 +44,7 @@ const CHECKS: Record<Exclude<Column, "id">, (v: unknown, i: number, r: Record<st
   lon: (v) => typeof v === "number" && Math.abs(v) <= 180,
   span_km: isAmount,
   area_km: isAmount,
-  n: isCount(1e6),
+  n: (v) => isCount(1e6)(v) && (v as number) >= 1,
   frp_max: isAmount,
   frp_sum: isAmount,
   first: isCount(MAX_MINUTES),
@@ -55,7 +57,7 @@ export function isFireRecords(v: unknown): v is FireRecords {
   if (typeof v !== "object" || v === null) return false;
   const r = v as Record<string, unknown>;
   const ids = r.id;
-  if (!Array.isArray(ids) || ids.length > MAX_FIRES || !ids.every((id) => typeof id === "string" && FIRE_ID.test(id))) return false;
+  if (!Array.isArray(ids) || ids.length > MAX_FIRES || !ids.every((id) => typeof id === "string" && FIRE_ID.test(id)) || !uniqueIds(ids)) return false;
   if (!(r.base === null ? ids.length === 0 : typeof r.base === "string" && INSTANT.test(r.base) && Number.isFinite(Date.parse(r.base)))) return false;
   if (!isCount(1e7)(r.detections) || !isCount(1e7)(r.fires)) return false;
   const cols = r as Record<string, unknown[]>;
@@ -73,8 +75,7 @@ export function decodeFires(r: FireRecords): Fire[] {
 }
 
 /** Drawn from its first detection until a day after its last: what FIRMS's 24 hours can say at the clock's time. */
-/** How long after its last detection a fire is still drawn. */
-export const SHOWN_AFTER_LAST_MS = DAY_MS;
+const SHOWN_AFTER_LAST_MS = FIRE_SHOWN_AFTER_LAST_MS;
 export const fireShownAt = (f: Fire, clockMs: number): boolean => clockMs >= f.firstMs && clockMs <= f.lastMs + SHOWN_AFTER_LAST_MS;
 
 export const pointPx = (frpSum: number): number =>

@@ -58,10 +58,13 @@ export function matchFire(p: { lat: number; lon: number }, events: readonly Eart
 type Ring = readonly (readonly number[])[];
 
 /** Inside a ring of [lon, lat] vertices (even-odd rule). */
+/** A vertex's longitude moved by whole turns to within 180° of the point's, so a ring across the date line is whole. */
+const nearLon = (lon: number, x: number) => x + 360 * Math.round((lon - x) / 360);
+
 function inside(ring: Ring, lon: number, lat: number): boolean {
   let hit = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const [xi, yi] = ring[i], [xj, yj] = ring[j];
+    const xi = nearLon(lon, ring[i][0]), yi = ring[i][1], xj = nearLon(lon, ring[j][0]), yj = ring[j][1];
     if (yi > lat !== yj > lat && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) hit = !hit;
   }
   return hit;
@@ -72,8 +75,8 @@ function kmToEdge(ring: Ring, lon: number, lat: number): number {
   const kx = KM_PER_DEG_LON_AT_EQUATOR * Math.cos(lat * RAD);
   let best = Number.POSITIVE_INFINITY;
   for (let i = 1; i < ring.length; i++) {
-    const ax = (ring[i - 1][0] - lon) * kx, ay = (ring[i - 1][1] - lat) * KM_PER_DEG_LAT;
-    const bx = (ring[i][0] - lon) * kx, by = (ring[i][1] - lat) * KM_PER_DEG_LAT;
+    const ax = (nearLon(lon, ring[i - 1][0]) - lon) * kx, ay = (ring[i - 1][1] - lat) * KM_PER_DEG_LAT;
+    const bx = (nearLon(lon, ring[i][0]) - lon) * kx, by = (ring[i][1] - lat) * KM_PER_DEG_LAT;
     const dx = bx - ax, dy = by - ay;
     const t = dx === 0 && dy === 0 ? 0 : Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy)));
     best = Math.min(best, Math.hypot(ax + t * dx, ay + t * dy));

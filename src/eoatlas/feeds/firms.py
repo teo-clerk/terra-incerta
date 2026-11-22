@@ -57,8 +57,8 @@ MAX_FIRE_KM = 30.0
 MAX_FIRES = 20_000
 KM_PER_DEG = 111.195
 _REQUIRED = ("latitude", "longitude", "acq_date", "acq_time", "confidence", "frp")
-_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
-_TIME = re.compile(r"^\d{1,4}$")
+_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}\Z")
+_TIME = re.compile(r"^\d{1,4}\Z")
 _KEPT_WORDS = frozenset({"nominal", "n", "high", "h"})
 MODIS_LOW_BELOW = 30
 """MODIS's confidence is a percentage; FIRMS calls under 30 low."""
@@ -109,7 +109,7 @@ def acquired(date: str, time: str) -> datetime | None:
 
 def _kept(confidence: str) -> bool:
     c = confidence.strip().lower()
-    return int(c) >= MODIS_LOW_BELOW if c.isdigit() else c in _KEPT_WORDS
+    return int(c) >= MODIS_LOW_BELOW if c.isascii() and c.isdigit() else c in _KEPT_WORDS
 
 
 def _frp(value: str) -> float:
@@ -123,7 +123,7 @@ def _frp(value: str) -> float:
 def parse(text: str, *, now: datetime, default: int = 0) -> list[Detection]:
     """The detections of one file within [now − 24 h, now + 2 h] and not of low confidence; an answer that is not a
     FIRMS CSV (an error page, a key message) raises ValueError, so it is told apart from a day without fires."""
-    body = text.lstrip()
+    body = text.lstrip("\ufeff \t\r\n")
     reader = csv.reader(io.StringIO(body))
     header = [h.strip().lower() for h in next(reader, [])]
     if not body or body[0] == "<" or not all(f in header for f in _REQUIRED):
@@ -132,7 +132,14 @@ def parse(text: str, *, now: datetime, default: int = 0) -> list[Detection]:
     sat, dn = col.get("satellite"), col.get("daynight")
     oldest, newest = now - WINDOW, now + SKEW
     out: list[Detection] = []
-    for row in reader:
+    rows = iter(reader)
+    while True:
+        try:
+            row = next(rows)
+        except StopIteration:
+            break
+        except csv.Error:  # one row too long or malformed: that row, not the file
+            continue
         if len(row) < len(header) or not _kept(row[col["confidence"]]):
             continue
         lat_text, lon_text = row[col["latitude"]].strip(), row[col["longitude"]].strip()
@@ -276,6 +283,9 @@ def build(answers: Mapping[str, bytes | None], *, now: datetime) -> dict[str, An
             missing.append(source.name)
     if len(missing) == len(SOURCES):
         raise ValueError("no FIRMS file was answered")
+    if not detections:
+        # The Earth always has fires burning: none in 24 hours means stale or empty files, not a quiet planet.
+        raise ValueError("no detection in the last 24 hours in any FIRMS file; the files look stale")
     fires = join(detections)
     newest = max((d.at for d in detections), default=now)
     return envelope(

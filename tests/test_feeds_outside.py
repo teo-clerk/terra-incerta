@@ -161,6 +161,19 @@ def a_feed(feed: str = "launches") -> dict:
                     records=[{"a": 1}], generated=NOW)
 
 
+class TestPageRules:
+    def test_an_id_with_a_trailing_newline_is_refused(self):
+        assert od.safe_id("2026-NMGNF-000123\n") is None and od.safe_id("2026-NMGNF-000123") == "2026-NMGNF-000123"
+
+    def test_an_open_ring_comes_back_closed(self):
+        [[ring]] = od.simplified_polygons([[[[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]]]], 100)
+        assert ring[0] == ring[-1] and len(ring) == 5
+
+    def test_an_answer_still_arriving_past_its_deadline_is_refused(self):
+        with client_answering(b"x" * 10) as client, pytest.raises(od.TooSlow):
+            od.fetch_capped(client, "https://example.org/f", max_bytes=100, deadline_s=-1)
+
+
 class TestRunFeed:
     def test_writes_the_feed_it_built(self, tmp_path):
         assert od.run_feed("launches", a_feed, tmp_path) is True

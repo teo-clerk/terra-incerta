@@ -56,6 +56,9 @@ describe("the span of time each family has data for", () => {
       max_wind_kmh: null, severity: null, issued: null, track: [], forecast: [], cone: null, report: null }], "GDACS");
     const cs = cycloneSpan([{ ...c, fileTrueAtMs: T }])!;
     expect(edges(cs.fromMs, cs.toMs).map((ms) => cycloneShownAt(c, ms, T))).toEqual([false, true, true, false]);
+    const tracked = { ...c, track: [{ at: "2026-11-21T06:00:00Z", lon: 0, lat: 0, class: null }], trackMs: [Date.parse("2026-11-21T06:00:00Z")] };
+    const ts = cycloneSpan([{ ...tracked, fileTrueAtMs: T }])!;
+    expect(edges(ts.fromMs, ts.toMs).map((ms) => cycloneShownAt(tracked, ms, T))).toEqual([false, true, true, false]);
   });
 
   it("are said in one sentence when the clock is outside them", () => {

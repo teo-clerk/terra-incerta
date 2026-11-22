@@ -11,6 +11,7 @@ from __future__ import annotations
 import gzip
 import json
 import logging
+import zlib
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -41,11 +42,27 @@ class Fetched:
     answered: tuple[str, ...] = ()
 
 
+MAX_CACHE_BYTES = 200 * 1024 * 1024
+"""The cache unpacked is a few megabytes; the packed file comes from the feeds branch, so its size is bounded too."""
+
+
+def _gunzip(raw: bytes) -> bytes:
+    """gzip's bytes inflated, refused past MAX_CACHE_BYTES (a crafted file could otherwise fill the runner's memory)."""
+    inflate = zlib.decompressobj(wbits=16 + zlib.MAX_WBITS)
+    try:
+        out = inflate.decompress(raw, MAX_CACHE_BYTES)
+    except zlib.error as exc:
+        raise gzip.BadGzipFile(f"the packed cache is damaged ({exc})") from exc
+    if inflate.unconsumed_tail or len(out) >= MAX_CACHE_BYTES:
+        raise gzip.BadGzipFile(f"the packed cache inflates past {MAX_CACHE_BYTES} bytes")
+    return out
+
+
 def _read(cache: Path) -> tuple[dict[str, list[dict]], dict[str, datetime]]:
     if not cache.exists():
         return {}, {}
     raw = cache.read_bytes()
-    data = json.loads(gzip.decompress(raw) if raw[:2] == b"\x1f\x8b" else raw)
+    data = json.loads(_gunzip(raw) if raw[:2] == b"\x1f\x8b" else raw)
     times = {u: datetime.fromisoformat(t) for u, t in data.get("url_fetched", {}).items()}
     return dict(data.get("url_records", {})), times
 
@@ -127,4 +144,4 @@ def unpack(packed: Path, cache: Path) -> None:
     the cache as it is; a damaged one raises, so the run stops before asking CelesTrak anything again too soon."""
     if packed.exists() and packed.stat().st_size > 0:
         cache.parent.mkdir(parents=True, exist_ok=True)
-        cache.write_bytes(gzip.decompress(packed.read_bytes()))
+        cache.write_bytes(_gunzip(packed.read_bytes()))

@@ -27,11 +27,15 @@ export async function loadCyclones(signal: AbortSignal): Promise<LoadedCyclones>
   const files: LoadedCyclones["files"] = {};
   const missing: string[] = [];
   const cyclones: Cyclone[] = [];
+  const seen = new Set<string>();
   answers.forEach((a, i) => {
     const { source } = FEEDS[i];
     if (a.status === "rejected") { missing.push(source); return; }
     files[source] = a.value;
-    cyclones.push(...decodeCyclones(a.value.records, source));
+    // Each file's ids are unique (isCycloneRecords); across the two, the first file's (NHC's) record keeps an id.
+    const fresh = a.value.records.filter((r) => !seen.has(r.id));
+    for (const r of fresh) seen.add(r.id);
+    cyclones.push(...decodeCyclones(fresh, source));
   });
   if (missing.length === FEEDS.length) {
     const first = answers[0];

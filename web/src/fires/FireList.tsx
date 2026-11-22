@@ -1,6 +1,7 @@
 // The fire detections' section of the Events drawer (fusion phase 4, stage 3): a switch, the file's state in one status
 // line, and the ten strongest fires no EONET wildfire matches as buttons.
 
+import { useMemo } from "react";
 import { FAMILY_INK } from "../globe/ink";
 import { ageSentence } from "../feeds/state";
 import { formatDate } from "../lib/format";
@@ -25,6 +26,7 @@ type Props = {
 };
 
 const LISTED = 10;
+const MINUTE_MS = 60_000;
 const DAY_MS = 86_400_000;
 
 function statusText(load: FireLoad, shown: number, at: Date, now: Date): string {
@@ -42,10 +44,14 @@ function statusText(load: FireLoad, shown: number, at: Date, now: Date): string 
 }
 
 export function FireList({ on, load, at, now, selected, nameOf, onSwitch, onRetry, onSelect }: Props) {
-  const ms = at.getTime();
+  // Up to 20,000 fires: what is drawn can only change once a clock minute, so the filtering waits for a new minute.
+  const minute = Math.floor(at.getTime() / MINUTE_MS);
   const ready = load.state === "ready" ? load : null;
-  const shown = ready ? ready.fires.filter((f) => f.detections >= ready.minDetections && fireShownAt(f, ms)) : [];
-  const strongest = ready ? shown.filter((f) => !ready.matched.has(f.id)).slice(0, LISTED) : [];
+  // The load object is new each render; its arrays and sets are not, so they are what the memos follow.
+  const fires = ready?.fires, least = ready?.minDetections ?? 1, matched = ready?.matched;
+  const shown = useMemo(() => (fires ? fires.filter((f) => f.detections >= least && fireShownAt(f, minute * MINUTE_MS)) : []),
+    [fires, least, minute]);
+  const strongest = useMemo(() => (matched ? shown.filter((f) => !matched.has(f.id)).slice(0, LISTED) : []), [matched, shown]);
   return (
     <section aria-labelledby="events-fires">
       <div className="event-group-head">
