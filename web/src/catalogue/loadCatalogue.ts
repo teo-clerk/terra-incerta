@@ -3,8 +3,7 @@
 // answering through Starlink's eleven thousand objects.
 
 import type { CesiumWidget } from "@cesium/engine";
-import { isFeedEnvelope } from "../feeds/envelope";
-import { dataUrl } from "../lib/data";
+import { loadFeedFile } from "../feeds/load";
 import { decodeObjects, isCatalogueRecords, type CatalogueObject, type FeedName } from "./decode";
 import { addCatalogue, type CatalogueLayer } from "./layer";
 
@@ -24,10 +23,7 @@ const nextTask = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
 /** Fetches and decodes one catalogue file; the curated satellites (``fleet``) are left out, drawn once, as curated. */
 export async function loadFeed(feed: FeedName, fleet: ReadonlySet<number>, signal: AbortSignal): Promise<LoadedFeed> {
-  const response = await fetch(dataUrl(`feeds/${feed}.json`), { signal, credentials: "omit" });
-  if (!response.ok) throw new Error(`The ${feed} file answered ${response.status}.`);
-  const file: unknown = await response.json();
-  if (!isFeedEnvelope(file, feed) || !isCatalogueRecords(file.records)) throw new Error(`The ${feed} file is not in the expected form.`);
+  const file = await loadFeedFile(feed, isCatalogueRecords, signal);
   const records = file.records;
   const objects: CatalogueObject[] = [];
   let unusable = 0;
@@ -41,8 +37,7 @@ export async function loadFeed(feed: FeedName, fleet: ReadonlySet<number>, signa
     }
   }
   return {
-    feed, trueAt: new Date(file.true_at), generated: new Date(file.generated), partial: file.partial,
-    attribution: file.attribution, objects, unusable,
+    feed, trueAt: file.trueAt, generated: file.generated, partial: file.partial, attribution: file.attribution, objects, unusable,
   };
 }
 

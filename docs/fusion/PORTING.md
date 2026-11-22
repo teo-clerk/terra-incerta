@@ -16,7 +16,7 @@ in [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md).
 1. **Port logic, rewrite drawing.** Parsing, models, motion, pass prediction and shaders are ported. God's Eye
    View's own drawing engine, label overlay, camera verbs and Vue interface are not: drawing follows Terra
    Incerta's existing patterns and uses only Cesium's public API.
-2. **TypeScript.** A port is rewritten in TypeScript with explicit types on its exports, immutable data, no
+2. **TypeScript (or Python for a feed job).** A port is rewritten in TypeScript with explicit types on its exports, immutable data, no
    `console.log`, and files under 800 lines.
 3. **Tests first.** A pure module's `*.test.mjs` tests are rewritten for vitest and pass before the module is
    used. Before Terra Incerta code is changed to receive a port, a test pins down what that code does today.
@@ -28,6 +28,15 @@ in [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md).
    ```
 
    A file that only borrows an idea (no code) says so instead: `// Idea from God's Eye View: <path>`.
+
+   From phase 4, God's Eye View's server-side parsers (`server/providers/`, `src/data/`) are ported to Python, into
+   the feed jobs (`src/eoatlas/feeds/`), because the site has no server: the job does what God's Eye View's development
+   server did. Their tests are rewritten for pytest, and the header is a Python comment:
+
+   ```python
+   # Ported from God's Eye View 0.3.0 (MIT, © 2026 Bilawal Sidhu): <original path>
+   # Changes: <one line on what differs from the original>.
+   ```
 5. **The ledger.** Each port adds a row below in the same commit.
 6. **Assets.** A model, catalogue, image or data file is copied only if its own licence allows it. It gets a row
    in THIRD_PARTY_NOTICES.md and a credit on About. The trademarked name and logo are never used, and the

@@ -22,7 +22,7 @@ export function positionAt(reports: readonly Report[], at: number): { lat: numbe
   return { lat: a.lat + (b.lat - a.lat) * f, lon: Math.abs(lon) === 180 ? lon : wrapLon(lon) };
 }
 
-function greatCircleKm(a: Report, b: Report): number {
+export function greatCircleKm(a: Report, b: Report): number {
   const dLat = (b.lat - a.lat) * RAD, dLon = lonStep(a.lon, b.lon) * RAD;
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * RAD) * Math.cos(b.lat * RAD) * Math.sin(dLon / 2) ** 2;
   return 2 * EARTH_RADIUS_KM * Math.asin(Math.min(1, Math.sqrt(h)));

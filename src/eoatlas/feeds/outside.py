@@ -1,0 +1,209 @@
+"""The rules every feed job applies to outside data (fusion phase 4, docs/plans/2026-11-fusion-phase4.md): each answer
+is capped in bytes before it is parsed; text is cleaned and cut; links are kept only if https; coordinates and times
+are checked; polygons are rounded to about 100 m and simplified until they fit; and each feed runs alone, so a failure
+(an error, a 429, a malformed answer) keeps its last good file and stops nothing else."""
+
+from __future__ import annotations
+
+import logging
+import math
+import re
+from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from typing import Any
+from urllib.parse import urlsplit
+
+import httpx
+
+from eoatlas.feeds.envelope import MAX_TEXT, validate
+from eoatlas.naturalearth import write_json_atomic
+
+USER_AGENT = "eoatlas-feeds/0.1"
+"""Generic: no name, address or contact detail of anyone."""
+TIMEOUT_S = 60.0
+YEAR = timedelta(days=366)
+PLACES = 3
+"""Three decimals of a degree: about 100 m, finer than any perimeter or cone is known."""
+_CONTROL = re.compile(r"[\x00-\x1f\x7f]")
+_SPACES = re.compile(r"\s+")
+log = logging.getLogger("eoatlas.feeds")
+
+__all__ = [
+    "MAX_TEXT",
+    "USER_AGENT",
+    "TooLarge",
+    "epoch_ms_instant",
+    "fetch_capped",
+    "https_link",
+    "iso_instant",
+    "lat_lon",
+    "make_client",
+    "rounded",
+    "run_feed",
+    "simplified",
+    "text",
+    "within_a_year",
+]
+
+
+class TooLarge(ValueError):
+    """An answer longer than its cap, refused before it is parsed."""
+
+
+def make_client(**kwargs: Any) -> httpx.Client:
+    return httpx.Client(timeout=TIMEOUT_S, headers={"User-Agent": USER_AGENT}, follow_redirects=False, **kwargs)
+
+
+def fetch_capped(client: httpx.Client, url: str, *, max_bytes: int, params: dict[str, Any] | None = None) -> bytes:
+    """The answer's bytes, read in pieces and refused past ``max_bytes``; a refusal (4xx, 5xx) raises."""
+    with client.stream("GET", url, params=params) as response:
+        response.raise_for_status()
+        declared = response.headers.get("content-length")
+        if declared and declared.isdigit() and int(declared) > max_bytes:
+            raise TooLarge(f"{url} declares {declared} bytes, more than {max_bytes}")
+        body = bytearray()
+        for piece in response.iter_bytes():
+            body.extend(piece)
+            if len(body) > max_bytes:
+                raise TooLarge(f"{url} answered more than {max_bytes} bytes")
+    return bytes(body)
+
+
+def text(value: object, max_len: int = MAX_TEXT) -> str | None:
+    """Words with control characters dropped and runs of space made one, cut to ``max_len``; None if nothing is left."""
+    if not isinstance(value, str):
+        return None
+    clean = _SPACES.sub(" ", _CONTROL.sub(" ", value)).strip()[:max_len].strip()
+    return clean or None
+
+
+def https_link(value: object) -> str | None:
+    """An https link with a host and no credentials, at most MAX_TEXT long; anything else is dropped."""
+    if not isinstance(value, str) or len(value) > MAX_TEXT or _CONTROL.search(value):
+        return None
+    try:
+        parts = urlsplit(value)
+    except ValueError:
+        return None
+    if parts.scheme != "https" or not parts.hostname or parts.username or parts.password:
+        return None
+    return value
+
+
+def _number(value: object) -> float | None:
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int | float):
+        return float(value)
+    if isinstance(value, str):
+        try:
+            return float(value)
+        except ValueError:
+            return None
+    return None
+
+
+def lat_lon(lat: object, lon: object) -> tuple[float, float] | None:
+    """A place on Earth, or None."""
+    la, lo = _number(lat), _number(lon)
+    if la is None or lo is None or not (math.isfinite(la) and math.isfinite(lo)):
+        return None
+    if not (-90 <= la <= 90 and -180 <= lo <= 180):
+        return None
+    return la, lo
+
+
+def within_a_year(t: datetime, now: datetime) -> bool:
+    return abs(t - now) <= YEAR
+
+
+def iso_instant(value: object, *, now: datetime) -> datetime | None:
+    """An ISO 8601 time that says its zone, within a year of the run; a time without a zone is not guessed."""
+    if not isinstance(value, str) or len(value) > 40:
+        return None
+    try:
+        t = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if t.tzinfo is None:
+        return None
+    t = t.astimezone(UTC)
+    return t if within_a_year(t, now) else None
+
+
+def epoch_ms_instant(value: object, *, now: datetime) -> datetime | None:
+    """Milliseconds since 1970 (ArcGIS's dates), within a year of the run."""
+    if isinstance(value, bool) or not isinstance(value, int | float) or not math.isfinite(value):
+        return None
+    t = datetime.fromtimestamp(value / 1000, UTC)
+    return t if within_a_year(t, now) else None
+
+
+Coords = list[list[float]]
+
+
+def rounded(coords: Coords) -> Coords:
+    """Vertices rounded to PLACES decimals, a vertex equal to the one before it dropped."""
+    out: Coords = []
+    for x, y in coords:
+        p = [round(float(x), PLACES), round(float(y), PLACES)]
+        if not out or out[-1] != p:
+            out.append(p)
+    return out
+
+
+def _distance(p: list[float], a: list[float], b: list[float]) -> float:
+    """From ``p`` to the segment ``a``-``b`` (a point when they are one), in degrees: enough to choose what to keep."""
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    if dx == 0 and dy == 0:
+        return math.hypot(p[0] - a[0], p[1] - a[1])
+    t = max(0.0, min(1.0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy)))
+    return math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy)
+
+
+def _douglas_peucker(coords: Coords, tolerance: float) -> Coords:
+    keep = [False] * len(coords)
+    keep[0] = keep[-1] = True
+    stack = [(0, len(coords) - 1)]
+    while stack:
+        first, last = stack.pop()
+        far, index = 0.0, -1
+        for i in range(first + 1, last):
+            d = _distance(coords[i], coords[first], coords[last])
+            if d > far:
+                far, index = d, i
+        if index >= 0 and far > tolerance:
+            keep[index] = True
+            stack.extend(((first, index), (index, last)))
+    return [p for p, k in zip(coords, keep, strict=True) if k]
+
+
+def simplified(coords: Coords, max_vertices: int) -> Coords | None:
+    """A line or a closed ring with at most ``max_vertices`` vertices, its ends kept; None if a vertex is off the Earth
+    or the shape cannot be made that small without losing its shape (a ring of fewer than four vertices)."""
+    if not all(len(p) >= 2 and lat_lon(p[1], p[0]) for p in coords):
+        return None
+    ring = len(coords) >= 4 and coords[0] == coords[-1]
+    tolerance = 1e-4
+    out = coords
+    while len(out) > max_vertices:
+        if tolerance > 1.0:
+            return None
+        out = _douglas_peucker(coords, tolerance)
+        tolerance *= 2
+    if ring and len(out) < 4:
+        return None
+    return out
+
+
+def run_feed(feed: str, build: Callable[[], dict[str, Any]], out: Path) -> bool:
+    """Builds one feed and writes ``<out>/<feed>.json``; any failure is logged and leaves the last file untouched."""
+    try:
+        data = build()
+        validate(data, feed)
+    except Exception as exc:  # one feed's failure, whatever it is, must not stop the others or the deploy
+        log.warning("%s: not refreshed (%s: %s); keeping the last file", feed, type(exc).__name__, exc)
+        return False
+    write_json_atomic(out / f"{feed}.json", data)
+    return True
