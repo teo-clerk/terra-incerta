@@ -21,6 +21,13 @@ export const LOOKS: readonly Look[] = [
 
 export const lookById = (id: string): Look | undefined => LOOKS.find((l) => l.id === id);
 
+/** The plate's words while a look is on: what it is, whether the keys drawn below it still apply, and how to turn it
+ * off. */
+export function lookPlate(look: Look, keyed: boolean): string {
+  const keys = keyed ? " Its colours are changed, so the keys below describe the picture without it." : "";
+  return `${look.caption}.${keys} Press 0 on the globe to turn it off.`;
+}
+
 /** The look a key asks for: null for 0 (the plain picture), undefined for a key that is not a look's. */
 export function lookForKey(key: string): LookId | null | undefined {
   if (key === "0") return null;

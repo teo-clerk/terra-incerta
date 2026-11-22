@@ -57,6 +57,8 @@ import { useRideAlong } from "./useRideAlong";
 import { reveal, type Drawer } from "./reveal";
 import { useTestHook } from "./useTestHook";
 import { useExit } from "../ui/exit";
+import { lookById, lookForKey, type LookId } from "../looks/looks";
+import { useLooks } from "../looks/useLooks";
 
 type Props = { registry: Loaded<LayerRegistry>; elements: Loaded<ElementsFile> };
 type ChooserState = { hits: ScreenPoint[]; x: number; y: number };
@@ -91,6 +93,9 @@ export default function GlobeView({ registry, elements }: Props) {
   const viewer = useViewer(container, credits);
   const fontsReady = useFontsReady();
   const reduceMotion = usePrefersReducedMotion();
+  // The sensor look over the picture (looks/looks.ts), none to start with.
+  const [look, setLook] = useState<LookId | null>(null);
+  useLooks(viewer, look, reduceMotion);
   const [clockDate, refreshClock] = useClockDate(viewer);
   const heightKm = useCameraHeight(viewer);
   const homeKm = useHomeFraming(viewer);
@@ -479,6 +484,8 @@ export default function GlobeView({ registry, elements }: Props) {
   const handleGlobeKey = (event: KeyboardEvent) => {
     // Ctrl/Cmd with + or − is the browser's own page zoom: leave it alone.
     if (event.ctrlKey || event.metaKey || event.altKey) return;
+    const asked = lookForKey(event.key);
+    if (asked !== undefined) { setLook(asked); return; }
     if (event.key === "+" || event.key === "=") zoom(1);
     else if (event.key === "-" || event.key === "_") zoom(-1);
   };
@@ -554,7 +561,9 @@ export default function GlobeView({ registry, elements }: Props) {
         {offered && <Invitation story={offered} firstVisit={firstVisit} now={Date.now()} onTake={() => takeStory(offered)} onDismiss={() => dismissStory(offered)} />}
         <div className="hud-corner">
           <NowShowing layer={showing} shown={showing ? imagery.shown[showing.id] ?? null : null}
-            loading={showing ? imagery.loading[showing.id] ?? null : null} paint={revealed.satelliteDetail} onOpenLayers={() => showDrawer("layers")}>
+            loading={showing ? imagery.loading[showing.id] ?? null : null} paint={revealed.satelliteDetail} onOpenLayers={() => showDrawer("layers")}
+            look={look ? lookById(look) ?? null : null}
+            keyed={Boolean(key) || (pair.state.kind === "ready" && pair.shown) || (scene.state.kind === "ready" && !scene.hidden)}>
             <PairKey viewer={viewer} view={pair} active={!drawer} />
             <SceneKey viewer={viewer} view={scene} active={!drawer} />
             {key && (

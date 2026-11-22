@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { dayWords, type Shown } from "../layers/days";
 import { formatDate } from "../lib/format";
 import type { Layer } from "../lib/types";
+import { lookPlate, type Look } from "../looks/looks";
 import { PaintKey } from "../satellites/PaintKey";
 import { OriginBadge } from "../ui/OriginBadge";
 
@@ -18,6 +19,10 @@ type Props = {
   onOpenLayers: () => void;
   /** The keys of the layer read on top and of a Sentinel-2 picture, each present only while it is drawn. */
   children?: ReactNode;
+  /** The sensor look over the picture, if one is on: it is named here, and keys are said not to apply under it. */
+  look?: Look | null;
+  /** Whether any key is drawn in the plates (a layer's, a Sentinel-2 picture's or the paint's). */
+  keyed?: boolean;
 };
 
 /** "12 Nov 2026", "Loading 5 Nov 2026…" or "From 2016": the day a picture shows, said as plainly as it can be. */
@@ -27,11 +32,14 @@ export function whenText(layer: Layer, shown: Shown | null, loading: string | nu
   return `From ${(layer.data_date ?? "").slice(0, 4)}`;
 }
 
-export function NowShowing({ layer, shown, loading, paint, onOpenLayers, children }: Props) {
+export function NowShowing({ layer, shown, loading, paint, onOpenLayers, children, look = null, keyed = false }: Props) {
   const when = layer ? whenText(layer, shown, loading) : "";
   return (
     <>
       <div className="plates">
+        {look && (
+          <p className="plate look-plate" role="status">{lookPlate(look, keyed || paint)}</p>
+        )}
         {children}
         {paint && <PaintKey className="plate" />}
       </div>

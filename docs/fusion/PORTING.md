@@ -40,4 +40,11 @@ in [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md).
 
 | God's Eye View path | Terra Incerta path | Phase | What changed |
 |---|---|---|---|
-| – | – | – | – |
+| `src/sky/stars.js` | `web/src/sky/stars.ts` | 2, stage 0 | TypeScript; stars decode to plain objects for canvases instead of a GPU vertex buffer; the pack is validated |
+| `src/sky/stars.test.mjs` | `web/src/sky/stars.test.ts` | 2, stage 0 | vitest; a decoding test replaces the vertex-buffer test; the budget is 400 kB for what the site serves |
+| `src/styles/thermal.js`, `surveillance.js`, `retro.js` (helpers) | `web/src/looks/shaders/common.ts` | 2, stage 1 | The shared hash and value noise written once; a CSS-pixel cell snap; `time` and `motion` uniforms |
+| `src/styles/noir.js` | `web/src/looks/shaders/noir.ts` | 2, stage 1 | Full strength at the defaults; grain fixed in place |
+| `src/styles/thermal.js` | `web/src/looks/shaders/thermal.ts` | 2, stage 1 | No HUD, temperature, frame counter or scale; bloom 25 taps (was 81); CSS-pixel offsets; white-hot mono only |
+| `src/styles/surveillance.js` | `web/src/looks/shaders/nightVision.ts` | 2, stage 1 | No HUD, clock or REC; halo 25 taps (was 121); CSS-pixel scan lines; motion off under reduced motion |
+| `src/styles/retro.js` | `web/src/looks/shaders/crt.ts` | 2, stage 1 | Constant Bayer table; CSS-pixel cells and stripes; jitter, flicker, glitches and rolling scan off under reduced motion |
+| `src/data/local_data/sky/` (data) | `web/public/data/sky/` | 2, stage 0 | Copied unchanged; see THIRD_PARTY_NOTICES.md for their own terms |

@@ -40,8 +40,9 @@ SOFTWARE.
 
 ### Assets taken from God's Eye View
 
-None yet. Each one is added here when it is copied, with its own licence and credit:
+Each one is listed with its own licence and credit (copied 2026-11-22; terms read at their sources, SOURCES.md):
 
 | Asset | Licence | Credit |
 |---|---|---|
-| – | – | – |
+| `web/public/data/sky/bright_stars.json`: God's Eye View's pack of the Yale Bright Star Catalogue, 5th Revised Ed. (9,096 stars) | The catalogue: CDS public-information terms (open licence, ODbL or CC BY, with citation); the packing: MIT, above | "Yale Bright Star Catalogue, 5th Revised Ed. (Hoffleit & Warren 1991), CDS/VizieR V/50" |
+| `web/public/data/sky/milkyway_{px,nx,py,ny,pz,nz}.webp`: six cube faces of the Milky Way glow | CC BY 4.0 (ESO); changes: resampled, stars removed, two images of Jupiter painted over, blurred, reprojected to ICRF cube faces | "Milky Way: ESO/S. Brunier (CC BY 4.0; stars removed, blurred and reprojected)" |
