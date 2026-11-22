@@ -1,5 +1,7 @@
-import { Cartesian3, JulianDate } from "@cesium/core";
-import { PerspectiveFrustum, SceneTransforms, type CesiumWidget } from "@cesium/engine";
+import { Cartesian3, JulianDate, Matrix3 } from "@cesium/core";
+import { PerspectiveFrustum, SceneTransforms, Transforms, type CesiumWidget } from "@cesium/engine";
+import { precessFromJ2000 } from "../sky/precession";
+import { raDecToUnitVector } from "../sky/stars";
 import { useEffect, useRef } from "react";
 import type { EventLayer } from "../events/entities";
 import type { SatelliteLayer } from "../satellites/entities";
@@ -42,6 +44,13 @@ declare global {
       pixelRow: (lon: number, lat: number, n: number) => [number, number, number][] | null;
       /** The names of the sensor looks' post-process stages that are switched on (looks/useLooks.ts). */
       lookStages: () => string[];
+      /** Whether the star sky is drawn behind the globe. */
+      skyDrawn: () => boolean;
+      /** Points the camera from beyond the Earth at a J2000 right ascension and declination (moved to the clock's date
+       * when ``precess``), with the given field of view, so that point of the sky sits at the canvas's centre. */
+      aimAtSky: (raDeg: number, decDeg: number, fovDeg: number, precess: boolean) => void;
+      /** ``n`` drawing-buffer pixels across the canvas's centre row, centred, from a frame rendered for the purpose. */
+      centreRow: (n: number) => [number, number, number][] | null;
     };
   }
 }
@@ -121,6 +130,31 @@ export function useTestHook(viewer: CesiumWidget | null, layers: Layers, refresh
         return { bytes: progress.bytes, requests: progress.requests, budget: progress.budget, tiles: stats(), state: state.kind };
       },
       pixelAt: (lon, lat) => window.__eoatlas?.pixelRow(lon, lat, 1)?.[0] ?? null,
+      skyDrawn: () => Boolean(viewer.scene.skyBox?.show),
+      aimAtSky: (raDeg, decDeg, fovDeg, precess) => {
+        const time = viewer.clock.currentTime;
+        const j2000 = raDecToUnitVector(raDeg, decDeg);
+        const teme = precess ? precessFromJ2000(j2000, JulianDate.toDate(time).getTime()) : j2000;
+        const toFixed = Transforms.computeTemeToPseudoFixedMatrix(time, new Matrix3());
+        const direction = Cartesian3.normalize(Matrix3.multiplyByVector(toFixed, new Cartesian3(...teme), new Cartesian3()), new Cartesian3());
+        const side = Cartesian3.normalize(Cartesian3.cross(direction, Cartesian3.UNIT_Z, new Cartesian3()), new Cartesian3());
+        const up = Cartesian3.cross(side, direction, new Cartesian3());
+        viewer.camera.setView({ destination: Cartesian3.multiplyByScalar(direction, 4e7, new Cartesian3()), orientation: { direction, up } });
+        if (viewer.camera.frustum instanceof PerspectiveFrustum) viewer.camera.frustum.fov = (fovDeg * Math.PI) / 180;
+      },
+      centreRow: (n) => {
+        viewer.render();
+        const { width, height } = viewer.canvas;
+        const x = Math.round(width / 2 - n / 2), y = Math.round(height / 2);
+        if (x < 0 || x + n > width) return null;
+        const copy = document.createElement("canvas");
+        copy.width = n; copy.height = 1;
+        const ctx = copy.getContext("2d");
+        if (!ctx) return null;
+        ctx.drawImage(viewer.canvas, x, y, n, 1, 0, 0, n, 1);
+        const data = ctx.getImageData(0, 0, n, 1).data;
+        return Array.from({ length: n }, (_, i) => [data[i * 4], data[i * 4 + 1], data[i * 4 + 2]] as [number, number, number]);
+      },
       lookStages: () => {
         const stages = viewer.scene.postProcessStages;
         return Array.from({ length: stages.length }, (_, i) => stages.get(i))

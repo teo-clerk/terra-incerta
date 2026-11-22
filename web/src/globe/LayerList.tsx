@@ -2,6 +2,7 @@
 // one tap deeper, what it is, who made it, under what licence and how old it is (R1). In a stack of pictures the
 // top of the list draws on top.
 
+import type { ReactNode } from "react";
 import { exclusiveGroup } from "../layers/choice";
 import { dayWords, type Shown } from "../layers/days";
 import { ageText, formatDate, layerAge, resolutionText } from "../lib/format";
@@ -20,6 +21,8 @@ type Props = {
   onToggle: (id: string, on: boolean) => void;
   onOpacity: (id: string, value: number) => void;
   onSatellite: (norad: number) => void;
+  /** Rows after the registry's groups (the sky). */
+  children?: ReactNode;
 };
 
 const GROUPS: { category: Category; title: string; note: string }[] = [
@@ -97,7 +100,7 @@ function LayerCard({ layer, on, alpha, isFailing, date, names, describedBy, onTo
   );
 }
 
-export function LayerList({ layers, enabled, opacity, failing, shown, loading, satelliteNames, onToggle, onOpacity, onSatellite }: Props) {
+export function LayerList({ layers, enabled, opacity, failing, shown, loading, satelliteNames, onToggle, onOpacity, onSatellite, children }: Props) {
   return (
     <div className="layer-groups">
       {GROUPS.map((g) => {
@@ -120,6 +123,7 @@ export function LayerList({ layers, enabled, opacity, failing, shown, loading, s
           </section>
         );
       })}
+      {children}
     </div>
   );
 }

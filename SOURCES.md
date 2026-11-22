@@ -531,7 +531,10 @@ included. ISTAT did not give a separate "land only" figure on the pages read.
   in the faint glow), reprojected to ICRF cube faces, black level at the median sky (God's Eye View's processing,
   `scripts/build-milky-way.mjs`). The glow stays at J2000; the stars are moved to the date (`sky/precession.ts`), and
   the 0.36° between the two is inside the glow's 0.4° blur. Credit on the site: "Milky Way: ESO/S. Brunier (CC BY
-  4.0; stars removed, blurred and reprojected)."
+  4.0; stars removed, blurred and reprojected)." The page draws the glow at 40 % under the stars, composed in the
+  browser into Cesium's sky box; both files are fetched from the site itself, only when the sky is switched on (the
+  Layers list's "Stars and the Milky Way", or console mode), and credited in the globe's data attribution while it
+  shows.
 - **JetBrains Mono**, console mode's readouts, from the npm package `@fontsource-variable/jetbrains-mono` 5.3.0,
   bundled and served from the site itself, fetched only the first time console mode is turned on. Licence: SIL Open
   Font License 1.1, "Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)"

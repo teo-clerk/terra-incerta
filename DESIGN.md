@@ -173,7 +173,11 @@ Text must stay readable over anything the globe can put behind it, snow, cloud a
 
 ### Console mode
 
-A switch in the header ("Console", `aria-pressed`, remembered in this browser) sets `data-mode="console"` on the root. The console token block changes one thing: `--font-data` becomes JetBrains Mono Variable (fetched the first time the mode is turned on, the platform's monospace until then). A heads-up display joins the globe at the top right, the same Smoked Glass as the plates: the view's centre, the camera's height and the clock in UTC as monospace readouts with Inter labels, and the sensor looks as a radio group, each row with its number key in a hairline keycap. On a phone it runs across under the clock's row, its looks as chips with the chosen one filled blue. Between 761 and 1120 px it gives way to an open card. A look's plate always begins "Styled picture:". The real star sky arrives later in phase 2 (docs/plans/2026-11-fusion-phase2.md).
+A switch in the header ("Console", `aria-pressed`, remembered in this browser) sets `data-mode="console"` on the root. The console token block changes one thing: `--font-data` becomes JetBrains Mono Variable (fetched the first time the mode is turned on, the platform's monospace until then). A heads-up display joins the globe at the top right, the same Smoked Glass as the plates: the view's centre, the camera's height and the clock in UTC as monospace readouts with Inter labels, and the sensor looks as a radio group, each row with its number key in a hairline keycap. On a phone it runs across under the clock's row, its looks as chips with the chosen one filled blue. Between 761 and 1120 px it gives way to an open card. A look's plate always begins "Styled picture:".
+
+### The sky
+
+Calm mode's space is plain black. The real star sky (the Yale Bright Star Catalogue's 9,096 stars over the ESO Milky Way glow at 40 %) is the visitor's switch at the foot of the Layers list, and always on in console mode; the stars are dots a CSS pixel or so across, coloured but desaturated, so the sky stays a backdrop and never competes with the globe's marks.
 
 ## Colors
 

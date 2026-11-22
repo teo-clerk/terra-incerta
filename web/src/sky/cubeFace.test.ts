@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FACES, faceDirection, facePixel } from "./cubeFace";
+import { FACES, faceDirection, facePixel, onFace } from "./cubeFace";
 
 describe("a direction on the sky box's faces", () => {
   it("puts each axis at the middle of its own face", () => {
@@ -30,5 +30,24 @@ describe("a direction on the sky box's faces", () => {
         expect(back.y).toBeCloseTo(y, 6);
       }
     }
+  });
+});
+
+describe("a direction projected onto a chosen face", () => {
+  it("agrees with facePixel on the direction's own face", () => {
+    const d = [0.8, 0.3, -0.52] as const;
+    const own = facePixel(d, 1000);
+    expect(onFace(d, own.face, 1000)).toEqual({ x: own.x, y: own.y });
+  });
+
+  it("reaches past a face's edge for a direction just across it, and gives nothing for the opposite face", () => {
+    // Just on the +Y side of the +X/+Y edge: its own face is +Y, and on +X it lands just past the bottom edge.
+    const d = [1, 1.001, 0] as const;
+    expect(facePixel(d, 1000).face).toBe("positiveY");
+    const onX = onFace(d, "positiveX", 1000)!;
+    expect(onX.x).toBeCloseTo(500, 6);
+    expect(onX.y).toBeGreaterThan(1000);
+    expect(onX.y).toBeLessThan(1001);
+    expect(onFace(d, "negativeX", 1000)).toBeNull();
   });
 });

@@ -61,6 +61,8 @@ import { lookById, lookForKey, type LookId } from "../looks/looks";
 import { useLooks } from "../looks/useLooks";
 import { useConsoleMode } from "../ui/consoleMode";
 import { ConsoleHud } from "./ConsoleHud";
+import { SkyRow } from "../sky/SkyRow";
+import { useSky } from "../sky/useSky";
 
 type Props = { registry: Loaded<LayerRegistry>; elements: Loaded<ElementsFile> };
 type ChooserState = { hits: ScreenPoint[]; x: number; y: number };
@@ -101,7 +103,11 @@ export default function GlobeView({ registry, elements }: Props) {
   const [look, setLook] = useState<LookId | null>(null);
   if (!consoleOn && look !== null) setLook(null);
   useLooks(viewer, consoleOn ? look : null, reduceMotion);
+  // The real star sky: the visitor's own switch in the Layers list, and always on in console mode.
+  const [skyChoice, setSkyChoice] = useState(false);
+  const skyOn = consoleOn || skyChoice;
   const [clockDate, refreshClock] = useClockDate(viewer);
+  const skyState = useSky(viewer, skyOn, clockDate.getTime());
   const heightKm = useCameraHeight(viewer);
   const homeKm = useHomeFraming(viewer);
   const centre = useViewCentre(viewer);
@@ -529,7 +535,9 @@ export default function GlobeView({ registry, elements }: Props) {
               <LayerList layers={layers} enabled={imagery.enabled} opacity={imagery.opacity}
                 failing={namesFailed ? { ...imagery.failing, [NAMES_LAYER]: true } : imagery.failing}
                 shown={imagery.shown} loading={imagery.loading} satelliteNames={satelliteNames}
-                onToggle={imagery.toggle} onOpacity={imagery.setAlpha} onSatellite={(n) => openSatellite(n, true)} />
+                onToggle={imagery.toggle} onOpacity={imagery.setAlpha} onSatellite={(n) => openSatellite(n, true)}>
+                <SkyRow on={skyOn} locked={consoleOn} state={skyState} onToggle={setSkyChoice} />
+              </LayerList>
             )}
             {drawer === "events" && (
               <EventList events={live.events} feeds={live.feeds} kinds={eventKinds} at={clockDate} selected={eventId} onRetry={live.retry}

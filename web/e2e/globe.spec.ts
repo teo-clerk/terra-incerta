@@ -166,7 +166,8 @@ test("every layer shows its origin and day, and one tap deeper its producer, lic
   await openGlobe(page);
   await openDrawer(page, "Layers");
   const cards = drawer(page).locator(".layer-card");
-  await expect(cards).toHaveCount(LAYER_COUNT);
+  // The registry's layers, and the sky's row at the foot, which keeps the same rule.
+  await expect(cards).toHaveCount(LAYER_COUNT + 1);
   for (const c of await cards.all()) {
     await expect(c.locator(".badge").first()).toBeVisible();
     await expect(c.locator(".layer-line")).not.toBeEmpty();

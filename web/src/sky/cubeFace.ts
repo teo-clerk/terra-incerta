@@ -26,6 +26,20 @@ export function facePixel(d: Vec3, size: number): { face: Face; x: number; y: nu
   return { face, x: s * size, y: (1 - t) * size };
 }
 
+/** Where a direction lands on the plane of a chosen face, in that face's canvas positions (past the edges when the
+ * direction belongs to a neighbouring face); null when it points away from the face. A star near an edge is drawn on
+ * both faces this way, so its dot is not cut in half. */
+export function onFace(d: Vec3, face: Face, size: number): { x: number; y: number } | null {
+  const [x, y, z] = d;
+  const [ma, sc, tc] = {
+    positiveX: [x, -z, -y], negativeX: [-x, z, -y],
+    positiveY: [y, x, z], negativeY: [-y, x, -z],
+    positiveZ: [z, x, -y], negativeZ: [-z, -x, -y],
+  }[face];
+  if (ma <= 0) return null;
+  return { x: 0.5 * (sc / ma + 1) * size, y: (1 - 0.5 * (tc / ma + 1)) * size };
+}
+
 /** The unit direction through a canvas position of a face (the inverse of facePixel). */
 export function faceDirection(face: Face, px: number, py: number, size: number): Vec3 {
   const sc = (2 * px) / size - 1, tc = 2 * (1 - py / size) - 1;
