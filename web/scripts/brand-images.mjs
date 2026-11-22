@@ -1,9 +1,11 @@
 // The site's share preview (public/og.png, 1200 × 630) and home-screen icon (public/apple-touch-icon.png, 180 × 180),
-// drawn from the calm shell's tokens (src/styles/tokens.css) with the page's own face, Inter, and no imagery of anyone
-// else's, so a shared link carries no licence of its own. Rendered by Chromium; run again after a change to the
-// identity. Stage 6 of the calm shell replaces the preview with a screenshot of the landing globe.
+// drawn from the calm shell's tokens (src/styles/tokens.css) with the page's own face, Inter. With OG_FROM set to a
+// running build (vite preview), the preview shows the real landing globe, captured from that build with its chrome
+// hidden, and names the imagery in it (NASA GIBS, and EOX's CC BY 4.0 base where it shows between the passes).
+// Without it, the preview is drawn from the tokens alone. Rendered by Chromium; run again after a change to the
+// identity or the landing view.
 //
-// Usage (from web/): node scripts/brand-images.mjs
+// Usage (from web/): OG_FROM=http://127.0.0.1:4313 node scripts/brand-images.mjs
 
 import { chromium } from "@playwright/test";
 import { readFileSync } from "node:fs";
@@ -51,11 +53,48 @@ const og = page(`<div class="card">
   <div class="rows">${ROWS.map(([who, when, what, colour]) => `<div class="row"><span class="who">${who}</span><span class="when">${when}</span><span class="what" style="color:${colour}">${what}</span></div>`).join("")}</div>
 </div>`, 1200, 630);
 
+/** The imagery the landing globe shows, credited as its producers ask. */
+const GLOBE_CREDIT = "Imagery: NASA GIBS (VIIRS, Black Marble); EOxCloudless by EOX IT Services GmbH, CC BY 4.0 (contains modified Copernicus Sentinel data 2016).";
+
+/** The preview with the real landing globe on the right. */
+const ogGlobe = (png) => page(`<div class="card globe-card">
+  <img class="globe-shot" src="data:image/png;base64,${png}" alt="">
+  <div class="brand">${MARK(40)}<span>Terra Incerta</span></div>
+  <h1 class="globe-h1">Everything that watches the Earth, and how sure each answer is.</h1>
+  <p class="globe-sub">Live satellites, events and 10 m pictures, each with how sure it is.</p>
+  <p class="globe-credit">${GLOBE_CREDIT}</p>
+</div>`, 1200, 630).replace("</style>", `.globe-card { background: ${T.space}; }
+.globe-shot { position: absolute; right: -290px; top: -150px; height: 900px; }
+.globe-h1 { position: relative; max-width: 520px; font-size: 52px; }
+.globe-sub { position: relative; max-width: 460px; font-size: 23px; line-height: 1.35; color: ${T.label2}; }
+.globe-credit { position: relative; margin-top: auto; max-width: 440px; font-size: 13px; line-height: 1.4; color: ${T.label2}; }
+.brand { position: relative; }
+</style>`);
+
+/** The landing globe from a running build: the canvas alone, after the tiles have settled, its chrome hidden. */
+async function landingGlobe(browser, url) {
+  // The capture turns the page's CSP off to hide the chrome: only ever for a build served from this machine.
+  if (!["127.0.0.1", "localhost", "[::1]"].includes(new URL(url).hostname)) throw new Error(`OG_FROM must be a local preview, not ${url}`);
+  // The page's CSP forbids injected styles, which is right for visitors; this capture hides the chrome with one.
+  const context = await browser.newContext({ viewport: { width: 1200, height: 900 }, deviceScaleFactor: 1, reducedMotion: "reduce", bypassCSP: true });
+  await context.addInitScript(() => { try { localStorage.setItem("eoatlas.first-run-seen", "1"); } catch { /* private mode */ } });
+  const tab = await context.newPage();
+  await tab.goto(`${url}/#/`);
+  await tab.waitForFunction(() => (window.__eoatlas?.shown().satellites ?? 0) > 0, null, { timeout: 60_000 });
+  await tab.waitForTimeout(10_000);
+  await tab.addStyleTag({ content: ".topbar, .hud-top, .hud-foot, .hud-foot *, .clock-dock, .zoom-plates, .credits { visibility: hidden !important; }" });
+  await tab.waitForTimeout(500);
+  const shot = await tab.locator(".globe canvas").first().screenshot();
+  await context.close();
+  return shot.toString("base64");
+}
+
 const icon = page(`<div style="width:180px;height:180px;display:grid;place-items:center;background:${T.space}">${MARK(112)}</div>`, 180, 180);
 
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM ?? "/usr/bin/chromium" });
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM ?? "/usr/bin/chromium", args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
 try {
-  for (const [html, w, h, out] of [[og, 1200, 630, "og.png"], [icon, 180, 180, "apple-touch-icon.png"]]) {
+  const preview = process.env.OG_FROM ? ogGlobe(await landingGlobe(browser, process.env.OG_FROM)) : og;
+  for (const [html, w, h, out] of [[preview, 1200, 630, "og.png"], [icon, 180, 180, "apple-touch-icon.png"]]) {
     const tab = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
     await tab.setContent(html);
     await tab.evaluate(() => document.fonts.ready);

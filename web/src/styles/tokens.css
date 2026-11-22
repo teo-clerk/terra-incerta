@@ -32,7 +32,8 @@
   /* The one accent: a blue fill with white text (the main action, a pressed toggle, a chosen view), and a lighter blue
      for links, switches and the open tab. */
   --accent: #0071e3;
-  --accent-hover: #0a7cf0;
+  /* Hover darkens, so white labels keep 4.5:1 (5.4:1 here; the rest state is 4.7:1). */
+  --accent-hover: #0064d1;
   --on-accent: #ffffff;
   --accent-text: #7cc0ff;
   --accent-text-hover: #a4d3ff;
@@ -71,6 +72,9 @@
   --ease-out: cubic-bezier(0.32, 0.72, 0, 1);
   --press: 100ms;
   --enter: 300ms;
+  /* Leaving is quicker than arriving, and accelerates away; ui/exit.ts waits EXIT_MS (this and a frame) to unmount. */
+  --exit: 180ms;
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
 }
 
 /* A visitor who asks for less transparency or more contrast, and a browser that cannot blur, get solid panels. */

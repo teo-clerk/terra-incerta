@@ -45,6 +45,15 @@ describe("what the invitation remembers between visits", () => {
     expect([...readDismissed(store({ [DISMISSED_KEY]: "[\"eonet-1\", 3]" }))]).toEqual(["eonet-1"]);
   });
 
+  it("ignores a stored list too long to be its own, and reads at most the latest 50", () => {
+    expect(readDismissed(store({ [DISMISSED_KEY]: JSON.stringify(Array.from({ length: 2000 }, (_, i) => `eonet-${i}`)) })).size).toBe(0);
+    const many = Array.from({ length: 80 }, (_, i) => `e${i}`);
+    const read = readDismissed(store({ [DISMISSED_KEY]: JSON.stringify(many) }));
+    expect(read.size).toBe(50);
+    expect(read.has("e79")).toBe(true);
+    expect(read.has("e29")).toBe(false);
+  });
+
   it("works on with storage blocked: every visit is a first one and nothing is remembered", () => {
     const s = store({}, true);
     expect(isFirstVisit(s)).toBe(true);

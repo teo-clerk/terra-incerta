@@ -73,11 +73,11 @@ function ClockPopover({ id, at, now, window: w, withdrawAt, withdrawBefore, spee
       <div className="clock-row">
         <button type="button" className="tile-button" onClick={onNow} aria-label="Back to now"><Icon name="now" size={16} /> Now</button>
         <div className="day-steps" role="group" aria-label="Step a day">
-          <button type="button" className="tile-button icon-only" onClick={() => onStepDay(-1)} aria-label="Back one day" aria-keyshortcuts="PageDown" title="Back one day (Page Down)">
+          <button type="button" className="tile-button icon-only" onClick={() => onStepDay(-1)} aria-label="Back one day" title="Back one day (Page Down on the globe)">
             <Icon name="back" size={16} />
           </button>
           <span className="clock-label" aria-hidden="true">Day</span>
-          <button type="button" className="tile-button icon-only" onClick={() => onStepDay(1)} aria-label="Forward one day" aria-keyshortcuts="PageUp" title="Forward one day (Page Up)">
+          <button type="button" className="tile-button icon-only" onClick={() => onStepDay(1)} aria-label="Forward one day" title="Forward one day (Page Up on the globe)">
             <Icon name="arrow" size={16} />
           </button>
         </div>
@@ -126,7 +126,7 @@ export function Clock(props: Props) {
           <Icon name={playing ? "pause" : "play"} size={16} />
         </button>
         <button ref={toggle} type="button" className="tile-button clock-toggle" aria-label="Clock" aria-expanded={open}
-          aria-controls={open ? id : undefined} onClick={() => setOpen(!open)}>
+          aria-controls={open ? id : undefined} onClick={() => setOpen((o) => !o)}>
           <span className="clock-time">{words.time}</span>
           {words.date && <span className="clock-date">{words.date}</span>}
           <span className={words.live ? "clock-rel live" : "clock-rel"}>{words.rel}</span>

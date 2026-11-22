@@ -15,7 +15,7 @@ colors:
   label-2: "rgba(255, 255, 255, 0.68)"
   label-3: "rgba(255, 255, 255, 0.5)"
   accent: "#0071e3"
-  accent-hover: "#0a7cf0"
+  accent-hover: "#0064d1"
   on-accent: "#ffffff"
   accent-text: "#7cc0ff"
   accent-text-hover: "#a4d3ff"
@@ -171,16 +171,16 @@ Text must stay readable over anything the globe can put behind it, snow, cloud a
 - Press feedback on the press itself: a 96-97 % scale in 100 ms.
 - Three concentric corner radii (22, 14, 10) plus pills.
 
-### Not yet built
+### Coming next
 
-This is the system as of stage 5 of the calm shell. These are planned (docs/plans/2026-11-fusion.md, Phase 1) and are not rules yet: calmer cards and enter/exit motion.
+This is the calm shell as built in phase 1 of docs/plans/2026-11-fusion.md. Console mode (monospace readouts, a heads-up display, the Looks menu) and the real star sky arrive with phase 2; their tokens already have a `[data-mode="console"]` block that repeats the calm values.
 
 ## Colors
 
 A near-monochrome palette of black, graphite and white-alpha, with one cool blue and a status triad used only as marks beside words. Every neutral is chosen against the worst case: white cloud under a translucent panel.
 
 ### Primary
-- **Fill Blue** (#0071e3): the main action, a pressed toggle, a chosen view, a selected result, a switch that is on. Always carries white (#ffffff) text or a white knob. Hover is #0a7cf0.
+- **Fill Blue** (#0071e3): the main action, a pressed toggle, a chosen view, a selected result, a switch that is on. Always carries white (#ffffff) text or a white knob. Hover darkens to #0064d1, so the white label keeps 4.5:1.
 - **Link Blue** (#7cc0ff): links, the open-state text, the caret. A little lighter than a stock iOS blue so it passes 4.5:1 over white cloud under glass. Hover is #a4d3ff.
 
 ### Neutral
@@ -268,7 +268,7 @@ Quiet and tactile: soft grey fills that brighten, one blue for the thing to pres
 ### Buttons
 - **Shape:** 14 px radius (pill for chips), minimum height 34 px.
 - **Secondary:** Quiet Fill, Paper White text, 14px/590, padding 7 x 12. Hover goes to the stronger fill; pressed (toggled on) becomes Fill Blue with white text.
-- **Primary (the main action):** Fill Blue, white text, 16px/600, Lift shadow, hover #0a7cf0. It may carry a second line in 13px saying what happens ("a press that says so" for the 10 m picture fetch).
+- **Primary (the main action):** Fill Blue, white text, 16px/600, Lift shadow, hover #0064d1. It may carry a second line in 13px saying what happens ("a press that says so" for the 10 m picture fetch).
 - **Chip:** pill on Quiet Fill, 13px/590, padding 6 x 12.
 - **Press:** transform scale(0.96) on a secondary, 0.97 on a primary, 100 ms on the ease-out curve; colour changes 160 ms. Disabled is 45 % opacity.
 
@@ -286,8 +286,9 @@ Quiet and tactile: soft grey fills that brighten, one blue for the thing to pres
 - **Behaviour:** the story is chosen once, when the feeds settle, so the button never changes under the pointer: an open wildfire first reported at least five days ago (largest first), else the day's strongest storm or quake, else a place worth a look. Taking it flies there and opens the card; the 10 m pictures still wait for their own press. A dismissed story is remembered in this browser and not offered again.
 
 ### Card and drawers
-- **Style:** Thick glass, 22 px radius, rim and lift. Header: a circular close button, a 22 px title, a quiet kind line, then a hairline. Body: the plain two-sentence answer (16px), the status word, readouts, actions, then "How it works" and "How sure" as disclosures with a turning chevron.
-- **Drawers:** the same thick glass under the tab bar; they grow from where they were opened (scale 0.96 to 1, 300 ms).
+- **Style:** Thick glass, 22 px radius, rim and lift. Header: a circular close button, a 22 px title, a quiet kind line, then a hairline. Body: one plain lead sentence (16px), then the card's main action (ride along; see it from orbit; the latest real picture; a fire's before and after, which comes first), then readouts and passes, then "How it works", "How sure" and any list of what cannot be said yet, as disclosures with a turning chevron. No fact is dropped to make a card calm: it moves one tap deeper.
+- **Motion:** the card grows from its side (scale 0.96 to 1 with a fade, 300 ms, easing out) and leaves the same way, quicker (180 ms, easing in); on a phone the sheet rises and sinks 24 px. A close waits for the exit; anything opened meanwhile cancels it.
+- **Drawers:** the same thick glass under the tab bar; they grow from where they were opened (scale 0.96 to 1, 300 ms) and shrink back the same way when closed (180 ms).
 - **Rows:** a 5 % white lift at 10 px radius, 10 x 12 padding.
 
 ### Switches and fields

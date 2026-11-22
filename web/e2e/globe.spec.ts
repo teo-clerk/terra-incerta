@@ -187,6 +187,8 @@ test("a place opens a card that abstains where evidence is missing and keeps the
   await openGlobe(page);
   await searchFor(page, "Rome");
   const point = card(page, /^Rome/);
+  // What it cannot say yet is one tap deeper, below the picture and the passes.
+  await point.getByText("What this observatory cannot say yet").click();
   await expect(point.locator(".badge-abstain").first()).toBeVisible();
   await expect(point.getByText(/Its height comes from the relief tile around it \(about \d+ km across\) on Amazon's servers/)).toBeVisible();
   await expect(point.getByText(/the point itself is not sent unless you ask for the picture/)).toBeVisible();
@@ -317,6 +319,10 @@ test("on a phone the card is a bottom sheet and nothing scrolls sideways", async
   await handle.click();
   await expect(sheet).toHaveAttribute("data-snap", "full");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  // The full sheet covers the search, the tabs and the clock's pill: they leave the tab order with the view.
+  await expect(page.getByRole("combobox", { name: "Search a place" })).toBeHidden();
+  await expect(page.getByRole("button", { name: "Layers", exact: true })).toBeHidden();
+  await expect(page.locator(".clock-pill")).toBeHidden();
   await context.close();
 });
 
@@ -656,4 +662,44 @@ test("a hidden event cannot be clicked: the ground under it opens instead", asyn
   await expect(card(page, "Etna Volcano, Italy")).toHaveCount(0);
   // An open card names its place with a dot and a sign.
   await expect.poll(async () => (await shown(page)).placeSign).toBe(true);
+});
+
+test("with motion allowed, a closed card and drawer leave the way they came, then are gone", async ({ page }) => {
+  await openGlobe(page);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await searchFor(page, "Rome");
+  const rome = card(page, /^Rome/);
+  await expect(rome).toBeVisible();
+  await rome.getByRole("button", { name: "Close the card" }).click();
+  await expect(page.locator(".globe-wrap.card-leaving")).toHaveCount(1);
+  await expect(rome).toHaveCount(0);
+  await expect(page.locator(".globe-wrap.card-leaving")).toHaveCount(0);
+  await openDrawer(page, "Layers");
+  await expect(drawer(page)).toBeVisible();
+  await drawer(page).locator("summary").first().focus();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".globe-wrap.drawer-leaving")).toHaveCount(1);
+  await expect(drawer(page)).toHaveCount(0);
+  // Closed from inside, the drawer hands the focus back to its tab.
+  await expect(page.getByRole("button", { name: "Layers", exact: true })).toBeFocused();
+  // Asked for again while it leaves, a drawer stays: its tab pressed again well inside the exit. The second press
+  // waits for a microtask, after React has drawn the first (as it has between any two real presses).
+  const tab = page.getByRole("button", { name: "Layers", exact: true });
+  await tab.click();
+  await expect(drawer(page)).toBeVisible();
+  await tab.evaluate((b: HTMLElement) => { b.click(); queueMicrotask(() => b.click()); });
+  await page.waitForTimeout(500);
+  await expect(drawer(page)).toBeVisible();
+  await expect(page.locator(".globe-wrap.drawer-leaving")).toHaveCount(0);
+  // And a card closed and opened again at once stays open.
+  await openDrawer(page, "Satellites");
+  const row = drawer(page).getByRole("button", { name: /^Sentinel-2C/ });
+  await row.click();
+  const sat = card(page, "Sentinel-2C");
+  await expect(sat).toBeVisible();
+  const close = sat.getByRole("button", { name: "Close the card" });
+  await page.evaluate(([c, r]) => { (c as HTMLElement).click(); queueMicrotask(() => (r as HTMLElement).click()); }, [await close.elementHandle(), await row.elementHandle()]);
+  await page.waitForTimeout(500);
+  await expect(sat).toBeVisible();
+  await expect(page.locator(".globe-wrap.card-leaving")).toHaveCount(0);
 });

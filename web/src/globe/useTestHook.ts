@@ -21,12 +21,12 @@ declare global {
       cameraHeightKm: () => number;
       satellitePoints: () => ScreenPoint[];
       eventPoints: () => ScreenPoint[];
-      /** What the globe draws now (globe/reveal.ts): counts of names and marks on screen, whether the strips and the
-       * place sign are drawn, what has loaded, and how much of the canvas's height the Earth's disc spans. */
       /** Shown satellite names with letters still drawn as gaps, and those letters. Cesium adds a letter to its atlas the
        * frame after a name first needs it, so a new name can lack letters for a frame or two (seconds in a software
        * renderer); a letter still missing after that is lost. */
       missingLetters: () => { text: string; missing: string }[];
+      /** What the globe draws now (globe/reveal.ts): counts of names and marks on screen, whether the strips and the
+       * place sign are drawn, what has loaded, and how much of the canvas's height the Earth's disc spans. */
       shown: () => {
         satellites: number; satelliteNames: number; paint: boolean; eventsDrawn: number; events: number;
         namesReady: boolean; placeNames: number; placeSign: boolean; earthShareOfHeight: number;

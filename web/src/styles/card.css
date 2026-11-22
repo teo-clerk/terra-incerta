@@ -8,6 +8,9 @@
   transform-origin: right center; animation: card-in var(--enter) var(--ease-out) both;
 }
 @keyframes card-in { from { transform: scale(0.96); opacity: 0; } }
+/* Leaving the way it came (ui/exit.ts waits for this before the card is taken away). */
+@keyframes card-out { to { transform: scale(0.96); opacity: 0; } }
+.card-leaving .card { animation: card-out var(--exit) var(--ease-in) both; pointer-events: none; }
 .sheet-handle { display: none; width: 100%; height: 22px; flex: none; padding: 0; border: 0; background: transparent; cursor: grab; position: relative; touch-action: none; }
 .sheet-handle::after { content: ""; position: absolute; left: 50%; top: 8px; width: 36px; height: 5px; margin-left: -18px; border-radius: var(--radius-pill); background: rgba(255, 255, 255, 0.3); }
 .card-head { display: flex; align-items: flex-start; gap: var(--s2); padding: var(--s4) var(--s3) var(--s3) 20px; border-bottom: 1px solid var(--separator); }

@@ -27,12 +27,15 @@ export const isFirstVisit = (store: Store | null): boolean => read(store, FIRST_
 
 export const rememberVisit = (store: Store | null): void => write(store, FIRST_VISIT_KEY, "1");
 
+/** More than ``KEEP_DISMISSED`` ids could ever take: anything longer was not written by this page and is not read. */
+const MAX_STORED_CHARS = 10_000;
+
 export function readDismissed(store: Store | null): Set<string> {
   const raw = read(store, DISMISSED_KEY);
-  if (!raw) return new Set();
+  if (!raw || raw.length > MAX_STORED_CHARS) return new Set();
   try {
     const parsed: unknown = JSON.parse(raw);
-    return new Set(Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === "string") : []);
+    return new Set(Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === "string").slice(-KEEP_DISMISSED) : []);
   } catch {
     return new Set();
   }

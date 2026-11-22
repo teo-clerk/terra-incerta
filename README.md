@@ -79,8 +79,10 @@ Search, AWS Open Data) straight from the visitor's browser, as its Content-Secur
   which evaluates strings, and the page's Content-Security-Policy forbids that. The clock controls are our own.
 - Row 6 is skipped and recorded as skipped: Project 05 has no trained encoder yet.
 - The place dossier of doc 08 is the **point card**, one of four card kinds (satellite, event, point, place worth
-  a look) that open from the globe. Passes print in a split-flap strip inside the cards rather than on a
-  full-width board. The point card asks the optional `/dossier` API for its evidence sections when `VITE_API_URL`
+  a look) that open from the globe. Passes are plain rows inside the cards rather than a full-width board.
+- The landing globe is quiet (docs/plans/2026-11-fusion.md, phase 1): a large Earth with the satellites as dots and
+  one invitation to today's story. Names, tracks, painted strips, event marks and place names wait for a tab, a card
+  or a closer look; the clock is a pill whose popover holds the speed, the day steps and the scrubber. The point card asks the optional `/dossier` API for its evidence sections when `VITE_API_URL`
   is set, and says plainly which sections need it when the static site runs alone.
 
 ---

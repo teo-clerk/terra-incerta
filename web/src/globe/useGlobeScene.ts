@@ -138,8 +138,13 @@ export function usePicking(viewer: CesiumWidget | null, satellites: SatelliteLay
 }
 
 /** A satellite's label sits to the right of its marker: the box a town name must not cover. */
+/** Each satellite's dot, and its name beside it when one is drawn: city names keep clear of both. */
 function satelliteBoxes(layer: SatelliteLayer | null): Box[] {
-  return (layer?.screenPoints() ?? []).map((p) => ({ x: p.x - 10, y: p.y - 11, w: 28 + textWidth(p.label, FONT.label), h: 22 }));
+  if (!layer) return [];
+  return layer.screenPoints().map((p) => {
+    const named = layer.nameShown(Number(p.id.slice(4)));
+    return { x: p.x - 10, y: p.y - 11, w: named ? 28 + textWidth(p.label, FONT.label) : 20, h: 22 };
+  });
 }
 
 /** Panels floating over the globe hide whatever is under them: names are not placed there. The header is one of them:

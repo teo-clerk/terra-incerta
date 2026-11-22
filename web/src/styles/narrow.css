@@ -27,7 +27,12 @@
   /* Full: up to just under the header, over the search, the tabs and the clock. */
   .card[data-snap="full"] { --sheet-h: calc(100% - var(--header-h) - var(--s3)); }
   @keyframes sheet-up { from { transform: translateY(24px); opacity: 0; } }
+  @keyframes sheet-down { to { transform: translateY(24px); opacity: 0; } }
+  .card-leaving .card, .drawer-leaving .drawer { animation: sheet-down var(--exit) var(--ease-in) both; }
   .front-card.has-card .drawer, .front-drawer.has-drawer .card { display: none; }
+  /* A full sheet covers the search, the tabs and the clock: they leave the tab order with the view, so keyboard and
+     switch users never land on a control they cannot see. The clock's spoken date (inside the dock) still speaks. */
+  .front-card:has(.card[data-snap="full"]) :is(.hud-top, .clock-pill, .clock-pop) { visibility: hidden; }
   .sheet-handle { display: block; }
   .hud-corner .now-showing, .zoom-plates, .credits { display: none; }
   .has-card .hud-corner, .has-drawer .hud-corner { display: none; }
@@ -54,4 +59,14 @@
 
 @media (max-width: 520px) {
   .brand-name { display: none; }
+}
+
+/* The narrowest windows (a small phone, or 400 % zoom): the four tabs drop their icons to stay on one line. */
+@media (max-width: 380px) {
+  .hud-tab svg { display: none; }
+}
+
+/* A phone on its side: a half sheet reaches up over the clock, which steps aside while a sheet is open. */
+@media (max-width: 760px) and (max-height: 560px) {
+  :is(.has-card, .has-drawer) :is(.clock-pill, .clock-pop) { visibility: hidden; }
 }

@@ -56,6 +56,7 @@ import { useLayerKey } from "./useLayerKey";
 import { useRideAlong } from "./useRideAlong";
 import { reveal, type Drawer } from "./reveal";
 import { useTestHook } from "./useTestHook";
+import { useExit } from "../ui/exit";
 
 type Props = { registry: Loaded<LayerRegistry>; elements: Loaded<ElementsFile> };
 type ChooserState = { hits: ScreenPoint[]; x: number; y: number };
@@ -150,8 +151,10 @@ export default function GlobeView({ registry, elements }: Props) {
   useEffect(() => { satLayer?.setDetail(revealed.satelliteDetail); }, [satLayer, revealed.satelliteDetail]);
   useEffect(() => { eventLayer?.setVisible(revealed.events); }, [eventLayer, revealed.events]);
   const signText = place.mine ? "You are here" : place.name;
-  usePlaceSign(viewer, fontsReady, point, signText, hasCard);
-  const sign = useMemo(() => (hasCard ? { point, text: signText } : null), [hasCard, point, signText]);
+  // The open card's place, named on the globe; an event's card has its own mark and label there instead.
+  const signShown = hasCard && current?.kind !== "event";
+  usePlaceSign(viewer, fontsReady, point, signText, signShown);
+  const sign = useMemo(() => (signShown ? { point, text: signText } : null), [signShown, point, signText]);
   const names = useMapLayer(viewer, fontsReady, imagery.enabled[NAMES_LAYER] ?? false, namesLevel, places.index, satLayer, sign);
   const namesFailed = names.failed;
   // A volcano or sea ice is pictured at its last reported place, as a point would be; a fire as a pair.
@@ -199,11 +202,27 @@ export default function GlobeView({ registry, elements }: Props) {
     if (sub) fly(sub.lon, sub.lat, Math.max(SATELLITE_VIEW_M, cameraHeightKm(viewer) * 1000));
   }, [viewer, satLayer, fleet.tracked, fly]);
 
+  const focusGlobe = useCallback(() => container.current?.focus({ preventScroll: true }), []);
+  const closeCard = useCallback(() => { close(); focusGlobe(); }, [close, focusGlobe]);
+  // The card and the drawers leave the way they came (ui/exit.ts): a close waits for the exit, and is dropped if
+  // anything opens meanwhile, the same card or drawer included.
+  const cardId = current ? `${current.kind}:${current.kind === "satellite" ? current.norad : current.kind === "event" ? current.id : `${current.place.lat},${current.place.lon}`}` : null;
+  const { leaving: cardLeaving, leave: leaveCard, stay: keepCard } = useExit(cardId, closeCard);
+  // A drawer closed from inside (Escape) hands the focus back to its tab rather than dropping it on the page.
+  const closeDrawer = useCallback(() => {
+    const inside = document.getElementById("drawer")?.contains(document.activeElement) ?? false;
+    const tab = inside ? document.querySelector<HTMLElement>('.hud-tab[aria-expanded="true"]') : null;
+    setDrawer(null);
+    tab?.focus();
+  }, []);
+  const { leaving: drawerLeaving, leave: leaveDrawer, stay: keepDrawer } = useExit(drawer, closeDrawer);
+
   /** On a phone a card replaces the drawer (they share the sheet); on a wider screen both stay open. */
   const cardToFront = useCallback(() => {
+    keepCard();
     setFront("card");
     if (window.matchMedia(ONE_SHEET_QUERY).matches) setDrawer(null);
-  }, []);
+  }, [keepCard]);
 
   const openPoint = useCallback((p: Place) => {
     setLastPlace(p);
@@ -232,8 +251,6 @@ export default function GlobeView({ registry, elements }: Props) {
     if (e) openEvent(e, false);
   }, [openSatellite, openEvent, live.events]);
 
-  const focusGlobe = useCallback(() => container.current?.focus({ preventScroll: true }), []);
-  const closeCard = useCallback(() => { close(); focusGlobe(); }, [close, focusGlobe]);
   const dismissChooser = useCallback(() => { setChooser(null); focusGlobe(); }, [focusGlobe]);
 
   const pickHandlers = useMemo(() => ({
@@ -391,7 +408,8 @@ export default function GlobeView({ registry, elements }: Props) {
     if (!openSightId) { shownSight.current = null; return; }
     if (!sightReady || shownSight.current === openSightId) return;
     const s = sightById(openSightId);
-    // showSight is this render's, so it reads this render's clock window, layers and imagery.
+    // showSight is this render's, so it reads this render's clock window, layers and imagery. It is left out of the
+    // dependencies on purpose: it is a new function every render, and the place is shown once per opening, not per render.
     if (s) showSight(s);
   }, [openSightId, sightReady]);
   /** Asked for again while open, a place is flown back to; otherwise opening its card shows it. */
@@ -404,13 +422,17 @@ export default function GlobeView({ registry, elements }: Props) {
     setStory(null);
     endFirstVisit();
     if (s.kind === "sight") { openSight(s.sight); return; }
-    openEvent(s.event, false);
-    seeFromOrbit(s.event);
+    // The story was latched when the feeds settled; a refresh since may carry a newer report of the same event.
+    const event = live.events.find((e) => e.id === s.event.id) ?? s.event;
+    openEvent(event, false);
+    seeFromOrbit(event);
   };
   const dismissStory = (s: Story) => {
     rememberDismissed(pageStore(), s.id);
     setStory(null);
     endFirstVisit();
+    // Its button is gone with it: the focus goes to the globe, not to the top of the page.
+    focusGlobe();
   };
 
   // Page Up and Page Down step the clock a day while the globe (or nothing) has focus; anywhere else they keep
@@ -432,13 +454,13 @@ export default function GlobeView({ registry, elements }: Props) {
     const onKey = (e: globalThis.KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented) return;
       if (chooser) dismissChooser();
-      else if (drawer) setDrawer(null);
+      else if (drawer && !drawerLeaving) leaveDrawer();
       else if (canBack) back();
-      else if (current) closeCard();
+      else if (current && !cardLeaving) leaveCard();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [chooser, drawer, canBack, current, back, closeCard, dismissChooser]);
+  }, [chooser, drawer, drawerLeaving, canBack, current, cardLeaving, back, leaveCard, leaveDrawer, dismissChooser]);
 
   const handlePick = (p: Place) => {
     openPoint(p);
@@ -460,18 +482,19 @@ export default function GlobeView({ registry, elements }: Props) {
     if (event.key === "+" || event.key === "=") zoom(1);
     else if (event.key === "-" || event.key === "_") zoom(-1);
   };
-  const showDrawer = (id: Drawer) => { setDrawer(id); setFront("drawer"); };
-  const toggleDrawer = (id: Drawer) => { if (drawer === id) setDrawer(null); else showDrawer(id); };
+  const showDrawer = (id: Drawer) => { keepDrawer(); setDrawer(id); setFront("drawer"); };
+  // A tab pressed again while its drawer leaves brings it back.
+  const toggleDrawer = (id: Drawer) => { if (drawer === id && !drawerLeaving) leaveDrawer(); else showDrawer(id); };
   const setLayers = (ids: string[], on: boolean) => ids.forEach((id) => imagery.toggle(id, on));
 
   const failure = registry.status === "error" ? registry.message : elements.status === "error" ? elements.message : null;
   const centreInDark = centre ? solarElevationDeg(clockDate, centre.lat, centre.lon) < 0 : false;
   const showing = layers ? nowShowing(layers, imagery.enabled, heightKm, centreInDark) : null;
   const offered = story && !hasCard && !drawer && !failure ? story : null;
-  const common = { now: clockDate, rows, fleet, places: places.index, onBack: canBack ? back : null, onClose: closeCard };
+  const common = { now: clockDate, rows, fleet, places: places.index, onBack: canBack ? back : null, onClose: leaveCard };
 
   return (
-    <div className={`globe-wrap front-${front}${hasCard ? " has-card" : ""}${drawer ? " has-drawer" : ""}`}>
+    <div className={`globe-wrap front-${front}${hasCard ? " has-card" : ""}${drawer ? " has-drawer" : ""}${cardLeaving ? " card-leaving" : ""}${drawerLeaving ? " drawer-leaving" : ""}`}>
       <div ref={container} className="globe" role="application" tabIndex={0} onKeyDown={handleGlobeKey}
         aria-label="Globe lit by the real sun. Click a satellite, an event or a place to open its card, or use the Layers, Events, Satellites and Places lists. Plus and minus keys zoom." />
       <SplitHandle viewer={viewer} view={pair} onLeave={focusGlobe} />

@@ -73,6 +73,8 @@
 }
 /* Panels grow from where they were opened. */
 @keyframes panel-in { from { transform: scale(0.96); opacity: 0; } }
+@keyframes panel-out { to { transform: scale(0.96); opacity: 0; } }
+.drawer-leaving .drawer { animation: panel-out var(--exit) var(--ease-in) both; pointer-events: none; }
 .drawer-h { font-size: 15px; line-height: 20px; font-weight: 650; letter-spacing: -0.01em; margin: var(--s4) 0 4px; }
 .drawer-h:first-child, .drawer > section:first-child .drawer-h:first-of-type { margin-top: 0; }
 .drawer-note { font-size: 13px; line-height: 18px; color: var(--label-2); margin: 0 0 var(--s2); }

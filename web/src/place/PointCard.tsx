@@ -144,13 +144,14 @@ export function PointCard({ place, sight, title, sub, elevation, overlay, rows, 
       <Height elevation={elevation} />
       {/* Always present, so the reading is announced when it arrives. */}
       <div aria-live="polite">{overlay && <Overlay overlay={overlay} />}</div>
-      <h3 className="sheet-h">Who photographs it next</h3>
-      <NextPasses rows={rows} now={now} issued={issued} onSatellite={onSatellite} label="Next images of this place by each satellite" />
+      {/* The main action: the place's latest real picture, still behind its own press (it sends the place's box). */}
       <PictureRegion title="The latest real picture" offered asked={sceneAsked} sends={sends(scene.wide)} onStop={() => onSceneAsk(false)}>
         <SceneSection view={scene} point={place} boxText={boxText(regionAround(place.lat, place.lon))}
           onAsk={() => onSceneAsk(true)} onFly={onSceneFly} onMoment={onSceneMoment} onMode={onSceneMode} />
       </PictureRegion>
-      <Deeper title="What this observatory cannot say yet" open>
+      <h3 className="sheet-h">Who photographs it next</h3>
+      <NextPasses rows={rows} now={now} issued={issued} onSatellite={onSatellite} label="Next images of this place by each satellite" />
+      <Deeper title="What this observatory cannot say yet">
         <NotYet place={place} online={online} />
       </Deeper>
       <Privacy online={online} overlay={overlay} lat={place.lat} />

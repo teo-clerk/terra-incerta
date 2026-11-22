@@ -72,7 +72,8 @@ export default function About({ registry, elements }: Props) {
       <p className="small faint">Terrain Tiles notices: {TERRAIN_NOTICES.join(" ")}</p>
       <p className="small faint">
         Globe: CesiumJS (Apache-2.0), with no Cesium ion services. Propagation: satellite.js (MIT), checked in tests
-        against the Vallado-verified Python sgp4 package. The full source register, with the dates each was read, is
+        against the Vallado-verified Python sgp4 package. Type: Inter (SIL Open Font License 1.1, © The Inter Project
+        Authors), served from this site. The full source register, with the dates each was read, is
         SOURCES.md in the repository.
       </p>
 

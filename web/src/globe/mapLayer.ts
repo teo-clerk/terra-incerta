@@ -55,6 +55,12 @@ function lines(collection: PolylineCollection, encoded: number[][], scale: numbe
   }
 }
 
+/** Lines come in with the names: a polyline's colour is its material's uniform, scaled here by the reveal level. */
+function fadeLines(collection: PolylineCollection, colour: Color, level: number): void {
+  const faded = colour.withAlpha(colour.alpha * level);
+  for (let i = 0; i < collection.length; i += 1) collection.get(i).material.uniforms.color = faded;
+}
+
 const source = (id: string, text: string, kind: LabelKind, value: number, lon: number, lat: number): Source =>
   ({ id, text, kind, value, lat, lon, position: Cartesian3.fromDegrees(lon, lat, 0) });
 
@@ -75,10 +81,12 @@ const priority = (s: Source): number => (s.kind === "sea" ? s.value : s.kind ===
 /** ``taken`` reports screen boxes already in use (satellite labels): names keep clear of them. */
 export function addMapLayer(viewer: CesiumWidget, basemap: Basemap, taken: () => Box[]): MapLayer {
   const scene = viewer.scene;
+  const borderInk = Color.fromCssColorString(INK.label).withAlpha(0.38);
+  const coastInk = Color.fromCssColorString(INK.label2).withAlpha(0.35);
   const polylines = scene.primitives.add(new PolylineCollection()) as PolylineCollection;
-  lines(polylines, basemap.borders, basemap.scale, Color.fromCssColorString(INK.label).withAlpha(0.38), 1);
+  lines(polylines, basemap.borders, basemap.scale, borderInk, 1);
   const coasts = scene.primitives.add(new PolylineCollection()) as PolylineCollection;
-  lines(coasts, basemap.coastlines, basemap.scale, Color.fromCssColorString(INK.label2).withAlpha(0.35), 1);
+  lines(coasts, basemap.coastlines, basemap.scale, coastInk, 1);
   const labels = scene.primitives.add(new LabelCollection({ scene })) as LabelCollection;
   const dots = scene.primitives.add(new PointPrimitiveCollection()) as PointPrimitiveCollection;
   // Under everything else the globe draws (satellites, their paint, the place sign): lines, then dots, then names.
@@ -184,6 +192,8 @@ export function addMapLayer(viewer: CesiumWidget, basemap: Basemap, taken: () =>
         item.label.outlineColor = halo();
         if (item.dot) { item.dot.color = dotFill(); item.dot.outlineColor = halo(); }
       }
+      fadeLines(polylines, borderInk, level);
+      fadeLines(coasts, coastInk, level);
       applyShow();
     },
     nameCount: () => shown.size,

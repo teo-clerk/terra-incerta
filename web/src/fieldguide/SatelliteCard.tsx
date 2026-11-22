@@ -87,7 +87,6 @@ export function SatelliteCard({ t, record, now, errorModel, rows, issued, placeN
       sub={<><span className={`status-word tone-${status.tone}`}>{SATELLITE_WORD_TEXT[status.word]}</span> {status.sentence}</>}>
       {mission && <p className="card-plain">{mission.plain}</p>}
       {mission && <p className="good-for"><span className="good-for-label">Good for</span> {mission.goodFor.join(" · ")}</p>}
-      {facts && flying && <Readout f={facts} now={now} places={places} />}
       <div className="card-actions">
         {flying && (
           <button type="button" className={riding ? "tile-button" : "sign-button small"} aria-pressed={riding} onClick={() => onRide(!riding)}>
@@ -100,6 +99,7 @@ export function SatelliteCard({ t, record, now, errorModel, rows, issued, placeN
           </button>
         )}
       </div>
+      {facts && flying && <Readout f={facts} now={now} places={places} />}
       {record.swath.kind !== "track" && (
         <NextPasses rows={rows} now={now} issued={issued} label={`Next time ${record.name} images ${placeName}`} />
       )}

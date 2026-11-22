@@ -499,3 +499,13 @@ included. ISTAT did not give a separate "land only" figure on the pages read.
 - **ESA WorldCover tiles start at zoom 6.** Terrascope's WMTS answered HTTP 400 for every tile at zoom 0–5 on
   2026-11-13 (14 of 14 requested) and 200 from zoom 6; the layer now starts at zoom 6 and is drawn only on terrain
   tiles that fine, so the whole-globe view asks for none of its tiles (checked: 0 requests at 24,500 km).
+
+## Addendum, 2026-11-22 (the calm shell)
+
+- **Inter**, the page's one typeface (phase 1 of docs/plans/2026-11-fusion.md), from the npm package
+  `@fontsource-variable/inter` 5.3.0, bundled and served from the site itself: no font host is contacted. Licence:
+  SIL Open Font License 1.1, "Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)" (read in the
+  package's LICENSE file, 2026-11-22). The OFL lets the font be bundled with software and served on the web; it may
+  not be sold on its own, and the name "Inter" stays the authors'. About credits it.
+- **No sky photograph.** Cesium's stock star map, sun and moon are no longer drawn (the landing globe hangs in plain
+  black); the real star sky planned for phase 2 will be listed here with its catalogue's terms.

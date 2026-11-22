@@ -312,6 +312,8 @@ export interface SatelliteLayer {
   highlight: (selected: number | null, hovered: number | null) => void;
   /** Names, tracks and painted strips for all (a tab or a card asks for them), or dots only. */
   setDetail: (on: boolean) => void;
+  /** Whether this satellite's name is drawn now (the landing globe draws dots only). */
+  nameShown: (norad: number) => boolean;
   /** How many satellite names are on screen now, and whether the strips are painted: for the tests. */
   shownNames: () => number;
   painting: () => boolean;
@@ -344,6 +346,7 @@ export function addSatellites(viewer: CesiumWidget, sats: Tracked[]): SatelliteL
       layout.invalidate();
       viewer.scene.requestRender();
     },
+    nameShown: (norad) => layout.shown.has(norad),
     shownNames: () => layout.shown.size,
     painting: () => layout.detail && coverage.entity !== null,
     stop: () => {
