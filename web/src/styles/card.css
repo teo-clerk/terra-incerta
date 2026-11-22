@@ -153,4 +153,7 @@ button.pass-name:hover { color: var(--accent-text); text-decoration: underline; 
 /* A family's evidence inside an event card (a perimeter, detections, a forecast). */
 .evidence { margin-top: var(--s3); }
 .plain-list { margin: var(--s2) 0; padding-left: 1.1em; font-variant-numeric: tabular-nums; }
+/* A sentence that introduces a list sits on it, not a paragraph's gap above it. */
+.list-lead { margin-bottom: 0; }
+.list-lead + .plain-list { margin-top: var(--s2); }
 .plain-list li { margin: 2px 0; }

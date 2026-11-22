@@ -40,7 +40,7 @@ function statusText(load: FireLoad, shown: number, at: Date, now: Date): string 
     const before = at.getTime() < load.trueAt.getTime() - DAY_MS;
     return `None drawn at the clock's time: detections cover ${span} only${before ? ", and the clock is before them" : ""}.${missing}`;
   }
-  return `${shown.toLocaleString("en-GB")} fires drawn at the clock's time, from ${load.detections.toLocaleString("en-GB")} detections in ${span} (${ageSentence(load.trueAt, now).replace(/^as of [^,]+, /, "")}); ${load.matched.size} near wildfires listed above.${thinned}${missing}`;
+  return `${shown.toLocaleString("en-GB")} fires drawn at the clock's time, from ${load.detections.toLocaleString("en-GB")} detections in ${span} (${ageSentence(load.trueAt, now).replace(/^as of [^,]+, /, "")}); ${load.matched.size} near ${load.matched.size === 1 ? "a wildfire" : "wildfires"} listed above.${thinned}${missing}`;
 }
 
 export function FireList({ on, load, at, now, selected, nameOf, onSwitch, onRetry, onSelect }: Props) {

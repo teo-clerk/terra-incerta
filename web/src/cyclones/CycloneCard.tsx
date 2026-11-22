@@ -25,7 +25,7 @@ export function ForecastList({ c }: { c: Cyclone }) {
   if (c.issuedMs === null || c.forecast.length === 0) return <p className="sheet-small">No forecast track in this file.</p>;
   return (
     <>
-      <p>Forecast issued {when(c.issuedMs)}{c.agency ? ` by ${c.agency}` : ""}:</p>
+      <p className="list-lead">Forecast issued {when(c.issuedMs)}{c.agency ? ` by ${c.agency}` : ""}:</p>
       <ul className="plain-list">
         {c.forecast.map((p, i) => <li key={p.at}>{when(c.forecastMs[i])}: {classWords(p.class)}, at {Math.abs(p.lat).toFixed(1)}° {p.lat >= 0 ? "N" : "S"}, {Math.abs(p.lon).toFixed(1)}° {p.lon >= 0 ? "E" : "W"}</li>)}
       </ul>
