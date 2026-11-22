@@ -8,7 +8,9 @@ import type { CesiumWidget } from "@cesium/engine";
 import { matchStorm } from "../events/match";
 import type { EarthEvent } from "../events/types";
 import { FamilyDrawerStub, FamilyUnavailable } from "../families/Fallback";
+import { cycloneSpan } from "../families/familySpans";
 import { useLazyFamily } from "../families/useLazyFamily";
+import type { FamilySpan } from "../feeds/spans";
 import type { Nearable } from "../globe/picking";
 import type { Cyclone, CycloneSource } from "./cyclone";
 
@@ -21,6 +23,7 @@ export interface CyclonesView {
   openHit: (id: string) => void;
   cycloneOf: (id: string) => Cyclone | null | undefined;
   evidenceFor: (eventId: string) => ReactNode | null;
+  span: FamilySpan | null;
 }
 
 type Options = {
@@ -102,5 +105,6 @@ export function useCyclones(viewer: CesiumWidget | null, o: Options): CyclonesVi
       ? createElement(FamilyUnavailable, { kicker: "Tropical cyclone", message: load.message, onRetry: retry, onBack, onClose })
       : null;
   const layers = useMemo(() => (layer ? [layer] : NO_LAYERS), [layer]);
-  return { drawer, card, layers, openHit, cycloneOf, evidenceFor };
+  const span = useMemo(() => (on && data ? cycloneSpan(data.cyclones) : null), [on, data]);
+  return { drawer, card, layers, openHit, cycloneOf, evidenceFor, span };
 }

@@ -11,6 +11,7 @@ import { usePerimeters } from "../fires/usePerimeters";
 import type { Nearable, ScreenPoint } from "../globe/picking";
 import type { Drawer } from "../globe/reveal";
 import type { FamilyName, Selection } from "../globe/selection";
+import type { FamilySpan } from "../feeds/spans";
 import { useLaunches } from "../launches/useLaunches";
 
 export interface FamiliesView {
@@ -22,6 +23,8 @@ export interface FamiliesView {
   /** A record's place: undefined until its file has answered (or while it has failed), null if the file lacks it. */
   placeOf: (family: FamilyName, id: string) => { lat: number; lon: number } | null | undefined;
   evidenceFor: (event: EarthEvent, measured: { burnedKm2: number; boxKm2: number } | null) => ReactNode;
+  /** The spans of time the loaded families have data for (the clock's popover says which have nothing then). */
+  spans: readonly FamilySpan[];
 }
 
 type Options = {
@@ -88,5 +91,7 @@ export function useFamilies(viewer: CesiumWidget | null, o: Options): FamiliesVi
   const sections = createElement(Fragment, null, launches.drawer, perimeters.drawer, fires.drawer, cyclones.drawer);
   const cards = { launch: launches.card, perimeter: perimeters.card, fire: fires.card, cyclone: cyclones.card };
   const card = current?.kind === "family" ? cards[current.family] : null;
-  return { drawer: sections, card, layers, openHit, placeOf, evidenceFor };
+  const spans = useMemo(() => [launches.span, perimeters.span, fires.span, cyclones.span].filter((s): s is FamilySpan => s !== null),
+    [launches.span, perimeters.span, fires.span, cyclones.span]);
+  return { drawer: sections, card, layers, openHit, placeOf, evidenceFor, spans };
 }

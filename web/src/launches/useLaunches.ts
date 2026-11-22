@@ -6,7 +6,9 @@
 import { createElement, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { CesiumWidget } from "@cesium/engine";
 import { FamilyDrawerStub, FamilyUnavailable } from "../families/Fallback";
+import { launchSpan } from "../families/familySpans";
 import { useLazyFamily } from "../families/useLazyFamily";
+import type { FamilySpan } from "../feeds/spans";
 import type { Nearable } from "../globe/picking";
 import type { Launch } from "./launch";
 
@@ -20,6 +22,8 @@ export interface LaunchesView {
   openHit: (id: string) => void;
   /** A launch by its id: undefined until the file has answered (or while it has failed), null if it is not listed. */
   launchOf: (id: string) => Launch | null | undefined;
+  /** The span of time the file's launches are drawn in, once loaded and switched on. */
+  span: FamilySpan | null;
 }
 
 type Options = {
@@ -77,5 +81,6 @@ export function useLaunches(viewer: CesiumWidget | null, { drawerOpen, visible, 
       ? createElement(FamilyUnavailable, { kicker: "Launch", message: load.message, onRetry: retry, onBack, onClose })
       : null;
   const layers = useMemo(() => (layer ? [layer] : NO_LAYERS), [layer]);
-  return { drawer, card, layers, openHit, launchOf };
+  const span = useMemo(() => (on && data ? launchSpan(data.launches) : null), [on, data]);
+  return { drawer, card, layers, openHit, launchOf, span };
 }

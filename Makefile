@@ -2,7 +2,7 @@
 PY      := uv run --no-sync
 WEB     := cd web &&
 
-.PHONY: help install test lint cov synth arena-synth lab registry places basemap legends elements feeds s2-fixtures s2-oracle s2-ledger web-install web-test web-build e2e bundle-audit check
+.PHONY: help install test lint cov synth arena-synth lab registry places basemap legends elements feeds event-feeds gdacs-feed s2-fixtures s2-oracle s2-ledger web-install web-test web-build e2e bundle-audit check
 
 help:            ## list targets
 	@grep -E '^[a-z0-9-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*## /\t/'
@@ -62,10 +62,14 @@ feeds:           ## NETWORK: ask CelesTrak (each URL at most once per 2 h), writ
 	$(PY) python -m eoatlas.feeds.cli catalogue
 	$(PY) eoatlas-elements publish
 
-event-feeds:     ## NETWORK: ask Launch Library 2 (two calls), NIFC (one to five pages) and FIRMS (three files); write their feeds
+event-feeds:     ## NETWORK: ask Launch Library 2 (two calls), NIFC (one to five pages), FIRMS (three files) and NHC; write their feeds
 	$(PY) python -m eoatlas.feeds.cli launches
 	$(PY) python -m eoatlas.feeds.cli perimeters
 	$(PY) python -m eoatlas.feeds.cli fires
+	$(PY) python -m eoatlas.feeds.cli nhc
+
+gdacs-feed:      ## NETWORK: ask GDACS, a minute between requests, only between 04:00 and 06:45 UTC (it refuses otherwise)
+	$(PY) python -m eoatlas.feeds.cli gdacs
 
 web-test:        ## web unit tests and typecheck
 	$(WEB) npm run typecheck && npm test

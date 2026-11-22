@@ -44,7 +44,7 @@ jobs:
             git archive FETCH_HEAD data/feeds | tar -x -C /tmp/feeds
             for f in /tmp/feeds/data/feeds/*.json; do
               name="$(basename "$f")"
-              case "$name" in catalogue.json) cp "$f" "web/dist/data/feeds/$name" ;; esac
+              case "$name" in catalogue.json|launches.json|perimeters.json|fires.json|cyclones-gdacs.json|cyclones-nhc.json) cp "$f" "web/dist/data/feeds/$name" ;; esac
             done
           else
             echo "No feeds branch yet: serving the committed samples."

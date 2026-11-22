@@ -73,7 +73,29 @@ export default function About({ registry, elements }: Props) {
           it; its services are &ldquo;intended to be used for visualization and general information purposes only&rdquo;.
         </li>
         <li><strong>Earthquakes</strong>: the U.S. Geological Survey's earthquake feed, in the U.S. public domain. Credit: U.S. Geological Survey.</li>
+        <li>
+          <strong>Launches</strong>: Launch data: The Space Devs, Launch Library 2, which asks only that its data be shared with
+          something added. Its images carry their own licences and are not shown here.
+        </li>
+        <li>
+          <strong>Fire perimeters</strong>: NIFC / WFIGS, the U.S. interagency wildland fire perimeters, given as they are,
+          without warranty.
+        </li>
+        <li>
+          <strong>Fire detections</strong>: Active fire data: NASA FIRMS (LANCE, ESDIS), from VIIRS on NOAA-20 and NOAA-21 and
+          MODIS on Terra and Aqua. NASA supports full and open sharing of its data.
+        </li>
+        <li>
+          <strong>Tropical cyclones</strong>: NOAA/NWS National Hurricane Center and Central Pacific Hurricane Center (U.S. public
+          domain; drawn here from their files, so not official material: their own advisories are), and GDACS (UN OCHA/UNOSAT,
+          EC JRC/ECHO), made automatically and not reviewed by human experts.
+        </li>
       </ul>
+      <p className="small faint">
+        Launches, perimeters, fire detections and cyclones are fetched by the site&rsquo;s scheduled jobs and served from this
+        site, each file with the time it is true for; your browser never contacts those sources. GDACS is asked once a day,
+        in the hours its robots.txt asks for.
+      </p>
       <p className="small faint">Terrain Tiles notices: {TERRAIN_NOTICES.join(" ")}</p>
       <p className="small faint">
         Globe: CesiumJS (Apache-2.0), with no Cesium ion services. Propagation: satellite.js (MIT), checked in tests

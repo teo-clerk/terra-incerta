@@ -64,6 +64,7 @@ import { useLayerKey } from "./useLayerKey";
 import { useRideAlong } from "./useRideAlong";
 import { useFollow } from "../catalogue/useFollow";
 import { useFamilies } from "../families/useFamilies";
+import { emptyAt, emptySentence } from "../feeds/spans";
 import { burnedKm2 } from "../sentinel2/severity";
 import { reveal, type Drawer } from "./reveal";
 import { useTestHook } from "./useTestHook";
@@ -733,6 +734,7 @@ export default function GlobeView({ registry, elements }: Props) {
           title="Look across the ground to see mountains in 3D">3D</button>
       </div>
       <Clock at={clockDate} window={clockWindow} withdrawAt={fleet.withdrawAt} withdrawBefore={fleet.withdrawBefore} speed={speed} playing={playing}
+        familyNote={emptySentence(emptyAt(families.spans, clockDate.getTime()))}
         onPlay={handlePlay} onSpeed={handleSpeed} onNow={() => setClock(new Date())} onScrub={setClock} onStepDay={stepDay} />
     </div>
   );

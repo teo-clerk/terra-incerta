@@ -8,7 +8,9 @@ import type { CesiumWidget } from "@cesium/engine";
 import { matchFire, matchPerimeter } from "../events/match";
 import type { EarthEvent } from "../events/types";
 import { FamilyDrawerStub, FamilyUnavailable } from "../families/Fallback";
+import { perimeterSpan } from "../families/familySpans";
 import { useLazyFamily } from "../families/useLazyFamily";
+import type { FamilySpan } from "../feeds/spans";
 import type { Nearable } from "../globe/picking";
 import type { Perimeter } from "./perimeter";
 
@@ -22,6 +24,7 @@ export interface PerimetersView {
   perimeterOf: (id: string) => Perimeter | null | undefined;
   /** The section a wildfire's card gains when a perimeter matches it, or null. */
   evidenceFor: (eventId: string, measured: { burnedKm2: number; boxKm2: number } | null) => ReactNode | null;
+  span: FamilySpan | null;
 }
 
 type Options = {
@@ -99,5 +102,6 @@ export function usePerimeters(viewer: CesiumWidget | null, o: Options): Perimete
       ? createElement(FamilyUnavailable, { kicker: "Fire perimeter", message: load.message, onRetry: retry, onBack, onClose })
       : null;
   const layers = useMemo(() => (layer ? [layer] : NO_LAYERS), [layer]);
-  return { drawer, card, layers, openHit, perimeterOf, evidenceFor };
+  const span = useMemo(() => (on && data ? perimeterSpan(data.file.trueAt.getTime()) : null), [on, data]);
+  return { drawer, card, layers, openHit, perimeterOf, evidenceFor, span };
 }

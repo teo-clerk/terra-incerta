@@ -16,9 +16,15 @@ name: feeds
 #
 # Two jobs, so the write token never shares a job with third-party code: `fetch` runs the project's dependencies with
 # a read-only token and uploads the files; `publish` installs nothing, checks the files, commits and dispatches.
+#
+# Phase 4 adds the outside feeds (launches, perimeters, fires, cyclones). Each is its own step that may fail alone:
+# a failure keeps that feed's last file, restored from the feeds branch first (the branch is replaced each run).
+# GDACS asks for one request a minute and visits between 04:00 and 06:45 UTC only, so it runs on its own daily
+# schedule (04:07 UTC) and nowhere else; its command refuses to ask outside that window.
 on:
   schedule:
     - cron: "41 */3 * * *"
+    - cron: "7 4 * * *"
   workflow_dispatch:
 
 permissions:
@@ -32,7 +38,7 @@ jobs:
   fetch:
     if: github.event.repository.visibility == 'public'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -48,6 +54,14 @@ jobs:
             git show FETCH_HEAD:state/gp_groups.json.gz > feeds-state/gp_groups.json.gz || true
           fi
           uv run --no-sync python -m eoatlas.feeds.cli unpack
+      - name: Restore each outside feed's last file, so one that is not refreshed this run keeps it
+        run: |
+          mkdir -p out/data/feeds
+          if git rev-parse -q --verify FETCH_HEAD >/dev/null; then
+            for f in launches perimeters fires cyclones-gdacs cyclones-nhc; do
+              git show "FETCH_HEAD:data/feeds/$f.json" > "$RUNNER_TEMP/$f.json" 2>/dev/null && mv "$RUNNER_TEMP/$f.json" "out/data/feeds/$f.json" || true
+            done
+          fi
       - name: Ask CelesTrak, each URL at most once per update
         run: uv run --no-sync python -m eoatlas.feeds.cli celestrak
       - name: Write the feeds, the curated elements and the cache for next time
@@ -55,6 +69,22 @@ jobs:
           uv run --no-sync python -m eoatlas.feeds.cli catalogue --out out/data/feeds
           uv run --no-sync eoatlas-elements publish --out out/elements.json
           uv run --no-sync python -m eoatlas.feeds.cli pack --packed out/state/gp_groups.json.gz
+      - name: Launches (Launch Library 2, two requests)
+        continue-on-error: true
+        run: uv run --no-sync python -m eoatlas.feeds.cli launches --out out/data/feeds
+      - name: Fire perimeters (NIFC WFIGS, one to five pages)
+        continue-on-error: true
+        run: uv run --no-sync python -m eoatlas.feeds.cli perimeters --out out/data/feeds
+      - name: Fire detections (NASA FIRMS, three files, no key)
+        continue-on-error: true
+        run: uv run --no-sync python -m eoatlas.feeds.cli fires --out out/data/feeds
+      - name: Cyclones from NOAA NHC (the status; the summary layers only while a storm is active)
+        continue-on-error: true
+        run: uv run --no-sync python -m eoatlas.feeds.cli nhc --out out/data/feeds
+      - name: Cyclones from GDACS (its daily run only, a minute between requests)
+        if: github.event.schedule == '7 4 * * *'
+        continue-on-error: true
+        run: uv run --no-sync python -m eoatlas.feeds.cli gdacs --out out/data/feeds
       # Several files (the feeds, the elements, the packed cache) go to the publish job, so they travel as an artifact.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
@@ -87,15 +117,23 @@ jobs:
           assert isinstance(d["satellites"], list) and d["satellites"], "no satellites"
           assert all(isinstance(s, dict) and {"norad", "name", "omm", "epoch"} <= s.keys() for s in d["satellites"]), "not satellite records"
           feeds = sorted((root / "data" / "feeds").iterdir())
-          assert [p.name for p in feeds] == ["catalogue.json"], [p.name for p in feeds]
+          names = {p.name for p in feeds}
+          known = {f"{n}.json" for n in ("catalogue", "launches", "perimeters", "fires", "cyclones-gdacs", "cyclones-nhc")}
+          assert "catalogue.json" in names and names <= known, sorted(names)
           instant = re.compile(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z$")
           for p in feeds:
               assert p.stat().st_size < 10_000_000, f"{p.name} is too large"
               e = json.loads(p.read_text())
               assert e["feed"] == p.stem and isinstance(e["version"], int), p.name
               assert instant.match(e["generated"]) and instant.match(e["true_at"]), p.name
+              assert isinstance(e["partial"], list) and "records" in e, p.name
               rec = e["records"]
-              assert all(len(rec[c]) == rec["count"] for c in ("norad", "name", "epoch", "n", "e", "i")), p.name
+              if p.name == "catalogue.json":
+                  assert all(len(rec[c]) == rec["count"] for c in ("norad", "name", "epoch", "n", "e", "i")), p.name
+              elif p.name == "fires.json":
+                  assert all(len(rec[c]) == len(rec["id"]) for c in ("lat", "lon", "n", "frp_sum", "first", "last")), p.name
+              else:
+                  assert isinstance(rec, list), p.name
           assert (root / "state" / "gp_groups.json.gz").stat().st_size > 0
           PY
       - name: Commit the curated elements to main if they changed

@@ -67,6 +67,12 @@ test("About lists every source with its licence, the code's licence, and what th
   await expect(page.getByText(/OpenStreetMap contributors/)).toBeVisible();
   await expect(page.getByText(/processed by ESA; read from Element 84 Earth Search on AWS/)).toBeVisible();
   await expect(page.getByText(/U.S. Geological Survey's earthquake feed, in the U.S. public domain/)).toBeVisible();
+  await expect(page.getByText(/Launch data: The Space Devs, Launch Library 2/)).toBeVisible();
+  await expect(page.getByText(/NIFC \/ WFIGS/)).toBeVisible();
+  await expect(page.getByText(/Active fire data: NASA FIRMS \(LANCE, ESDIS\)/)).toBeVisible();
+  await expect(page.getByText(/so not official material/)).toBeVisible();
+  await expect(page.getByText(/GDACS \(UN OCHA\/UNOSAT, EC JRC\/ECHO\), made automatically and not reviewed by human experts/)).toBeVisible();
+  await expect(page.getByText(/your browser never contacts those sources/)).toBeVisible();
   await expect(page.getByText(/free software under the MIT licence/)).toBeVisible();
   await expect(page.getByText(/sets no cookies and runs no analytics/)).toBeVisible();
   await expect(page.getByText(/so those hosts can tell the area, though the point itself is not sent/)).toBeVisible();

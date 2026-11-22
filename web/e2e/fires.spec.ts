@@ -71,3 +71,15 @@ test("a fires file with a place off the Earth is refused whole, and says so", as
   await expect(page.locator("#drawer").getByRole("status").filter({ hasText: "The fire detections did not load (The fires file is not in the expected form.)" }))
     .toBeAttached({ timeout: 30_000 });
 });
+
+test("the clock's popover says when the fire detections have nothing at its time", async ({ page }) => {
+  await serve(page);
+  await openGlobe(page);
+  await page.getByRole("button", { name: "Events", exact: true }).click();
+  await expect(page.locator("#drawer").getByRole("status").filter({ hasText: "2 fires drawn" })).toBeAttached({ timeout: 30_000 });
+  await page.getByRole("button", { name: "Clock", exact: true }).click();
+  const pop = page.getByRole("group", { name: "Clock controls" });
+  await expect(pop).not.toContainText("Nothing at this time from fire detections");
+  await pop.getByRole("button", { name: "Back one day" }).click();
+  await expect(pop).toContainText("Nothing at this time from fire detections, which cover the 24 hours to");
+});

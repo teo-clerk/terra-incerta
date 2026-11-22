@@ -24,6 +24,8 @@ type Props = {
   onScrub: (d: Date) => void;
   /** Moves the clock a whole day; the daily layers follow it. */
   onStepDay: (days: 1 | -1) => void;
+  /** Which loaded families have nothing at this time, in a sentence (families/familySpans.ts), or null. */
+  familyNote?: string | null;
 };
 
 type ScrubProps = { window: Span; at: Date; now: Date; withdrawAt: Date | null; withdrawBefore: Date | null; noteId: string | null; onScrub: (d: Date) => void };
@@ -48,7 +50,7 @@ function Scrubber({ window: w, at, now, withdrawAt, withdrawBefore, noteId, onSc
 
 type PopoverProps = Omit<Props, "playing" | "onPlay"> & { id: string; now: Date };
 
-function ClockPopover({ id, at, now, window: w, withdrawAt, withdrawBefore, speed, onSpeed, onNow, onScrub, onStepDay }: PopoverProps) {
+function ClockPopover({ id, at, now, window: w, withdrawAt, withdrawBefore, speed, onSpeed, onNow, onScrub, onStepDay, familyNote }: PopoverProps) {
   const rel = relation(at, now);
   const note = outOfRange(at, withdrawAt, withdrawBefore);
   const noteId = `${id}-note`;
@@ -84,6 +86,7 @@ function ClockPopover({ id, at, now, window: w, withdrawAt, withdrawBefore, spee
       </div>
       {w && <Scrubber window={w} at={at} now={now} withdrawAt={withdrawAt} withdrawBefore={withdrawBefore} noteId={note ? noteId : null} onScrub={onScrub} />}
       {note && <p id={noteId} className="clock-note">{note}</p>}
+      {familyNote && <p className="clock-note">{familyNote}</p>}
     </div>
   );
 }

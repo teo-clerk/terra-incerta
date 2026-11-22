@@ -7,7 +7,9 @@ import type { CesiumWidget } from "@cesium/engine";
 import { matchFire } from "../events/match";
 import type { EarthEvent } from "../events/types";
 import { FamilyDrawerStub, FamilyUnavailable } from "../families/Fallback";
+import { fireSpan } from "../families/familySpans";
 import { useLazyFamily } from "../families/useLazyFamily";
+import type { FamilySpan } from "../feeds/spans";
 import type { Nearable } from "../globe/picking";
 import type { Fire } from "./fire";
 
@@ -23,6 +25,7 @@ export interface FiresView {
   openHit: (id: string) => void;
   fireOf: (id: string) => Fire | null | undefined;
   evidenceFor: (eventId: string) => ReactNode | null;
+  span: FamilySpan | null;
 }
 
 type Options = {
@@ -112,5 +115,6 @@ export function useFires(viewer: CesiumWidget | null, o: Options): FiresView {
       ? createElement(FamilyUnavailable, { kicker: "Fire", message: load.message, onRetry: retry, onBack, onClose })
       : null;
   const layers = useMemo(() => (layer ? [layer] : NO_LAYERS), [layer]);
-  return { drawer, card, layers, openHit, fireOf, evidenceFor };
+  const span = useMemo(() => (on && data ? fireSpan(data.fires, data.file.trueAt.getTime()) : null), [on, data]);
+  return { drawer, card, layers, openHit, fireOf, evidenceFor, span };
 }
