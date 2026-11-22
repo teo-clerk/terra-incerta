@@ -163,6 +163,13 @@ export default function About({ registry, elements }: Props) {
         you widen it), snapped to 0.05°, goes to Element 84 Earth Search, and the parts of the picture you look at are
         read from Amazon's archive. For a fire it is the box around NASA's report of it, a public point. &ldquo;Stop sending places&rdquo; on the card ends that for the visit.
       </p>
+      <p>
+        A wildfire's story stops at its 10 m chapter and asks the same question in the same words; its yes is the card's,
+        for the rest of the visit, and the story's own &ldquo;Stop sending places&rdquo; ends it as the card's does. A story
+        left at its question sends nothing. The storm and satellite stories send no place at all. While a story plays, the
+        address names it (its event, or its satellite's number), never your place, so copying the address shares only
+        the story.
+      </p>
     </div>
   );
 }

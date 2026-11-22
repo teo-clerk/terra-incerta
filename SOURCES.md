@@ -734,3 +734,28 @@ User-Agent and no personal detail in any request.
   written equalled the one written at 17:17 (the 12Z cycle).
 - **The publish check** refuses a feed whose source, licence or attribution is empty or over 500 characters, as the
   page does.
+
+## Addendum, 2026-11-22 (phase 6: evidence stories)
+
+- **No new source and no new host.** A story is built in the page from what the site already reads: NASA EONET's
+  events, the FIRMS fire detections, the GDACS and NHC cyclone files, NASA GIBS's geostationary clouds (the one
+  `goes_east_infrared` row), the GFS wind file, CelesTrak's orbit elements and Copernicus Sentinel-2 pictures. The
+  CSP is unchanged. A story never lists a row that must be asked for first (the Meteosat rows): the story rules refuse
+  one, with a test against `layers.json`. Every chapter names its sources and how sure it is (`reported`,
+  `measured`, `estimated` or `forecast`), and the rules refuse a source that is not in the registry or the feeds.
+- **The 10 m chapters** are the card's own search, box and consent (`web/src/stories/gate.ts`): nothing reaches
+  Element 84 before the visitor's yes, and a story left at its question sends nothing (`web/e2e/sentinel2.spec.ts`).
+- **Which disc sees a storm** (`web/src/stories/clouds.ts`): GOES-West (137.2° W), GOES-East (75.2° W) or Himawari-9
+  (140.7° E), whichever has the storm within its registry band and at most 65° from its sub-satellite point, judged
+  on a sphere. Past 65° the picture is too slanted to read, and over Europe, Africa and the Indian Ocean only Meteosat
+  sees the storm, so the chapter says so in a sentence instead.
+- **A storm's record** is found by the cards' own rule (`web/src/events/match.ts`: its name in the storm's title, its
+  last position within 500 km), NHC's before GDACS's, then the nearer. The wind chapter says a tropical cyclone turns
+  anticlockwise north of the equator and clockwise south of it, and that GFS's one-degree grid smooths the tightest
+  winds near the eye.
+- **One orbit** (`web/src/stories/satelliteStory.ts`): the period is the elements' own (2π over the mean motion,
+  `web/src/fieldguide/facts.ts`), swept in 20 seconds; the next pass and its words are the card's
+  (`web/src/fieldguide/departures.ts`), forecast from the same orbit data.
+- **A story in the address** (`#/?story=wildfire:eonet-…`, `storm:eonet-…`, `satellite:<NORAD>`) names an event or a
+  satellite, never the visitor's place. About's privacy section says so, and says what a story's 10 m chapter sends.
+- **Ported from God's Eye View**: the seek and camera kernel only (`docs/fusion/PORTING.md`, phase 6 rows).

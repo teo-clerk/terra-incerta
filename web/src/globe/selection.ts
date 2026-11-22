@@ -8,6 +8,7 @@ import { EVENT_ID } from "../events/types";
 import type { Place } from "../place/PlaceFinder";
 import { sightById, type Sight } from "../place/sights";
 import { hemi } from "../place/search";
+import { parseStoryLink } from "./storyLink";
 
 export const sightPlace = (s: Sight): Place => ({ lat: s.lat, lon: s.lon, name: s.name, sight: s.id });
 
@@ -120,6 +121,8 @@ export function useSelection(): SelectionState {
   const current = stack.at(-1) ?? null;
   useEffect(() => {
     const url = deepLink(current);
+    // With no card, a story's link is the story's to keep (useStoryLink.ts): it plays once its data is in.
+    if (!current && parseStoryLink(window.location.hash)) return;
     if (window.location.hash !== url) window.history.replaceState(null, "", url);
   }, [current]);
   useEffect(() => {

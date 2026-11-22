@@ -21,8 +21,10 @@ import { lastLocalTime, sightById, type Sight } from "../place/sights";
 import { SearchBox } from "../place/SearchBox";
 import { useElevation } from "../place/useElevation";
 import { usePlaceIndex } from "../place/usePlaceIndex";
-import { gate, positionUnreliable, subPoint, type Tracked } from "../satellites/orbit";
-import type { StorySubject } from "../stories/handle";
+import { positionUnreliable, subPoint, type Tracked } from "../satellites/orbit";
+import { canRideOrbit, useStoryLink } from "./useStoryLink";
+import type { SatelliteSubject, StorySubject } from "../stories/handle";
+import { StoryGone } from "./StoryGone";
 import { solarElevationDeg } from "../satellites/sun";
 import type { Mode } from "../sentinel2/bands";
 import { PairKey } from "../sentinel2/PairKey";
@@ -535,14 +537,22 @@ export default function GlobeView({ registry, elements }: Props) {
   };
   // "Ride one orbit", from the satellite's card: the card and any drawer close (either open ends a story), and the
   // card's place and row go with it, so the story's pass is the card's.
+  const clockAt = () => (viewer ? JulianDate.toDate(viewer.clock.currentTime) : new Date());
+  const satelliteSubject = (t: Tracked): SatelliteSubject => ({ kind: "satellite", satellite: t, startMs: clockAt().getTime(),
+    place: { lat: place.lat, lon: place.lon, name: place.mine ? "your location" : place.name }, row: rows.find((r) => r.key === String(t.record.norad)) ?? null });
   const rideOrbit = (t: Tracked) => {
     if (!viewer) return;
-    const startMs = JulianDate.toDate(viewer.clock.currentTime).getTime();
     close();
     setDrawer(null);
-    startStory({ kind: "satellite", satellite: t, place: { lat: place.lat, lon: place.lon, name: place.mine ? "your location" : place.name },
-      row: rows.find((r) => r.key === String(t.record.norad)) ?? null, startMs });
+    startStory(satelliteSubject(t));
   };
+  // A story in the address (storyLink.ts): played once its data is in, named in the address while it plays.
+  const storyLink = useStoryLink({ subject: telling.subject, canStart: !!viewer && !!layers, quiet: hasCard || !!drawer, selecting: current !== null,
+    events: live.events, eventsReady: live.feeds.recent.status === "ready", eventsFailed: live.feeds.recent.status === "error",
+    satellitesReady: elements.status !== "loading", satellitesFailed: elements.status === "error", clockAt, satelliteSubject, start: startStory,
+    makeWay: () => { close(); setDrawer(null); telling.end(); }, say: telling.setStatus,
+    satellite: (n) => ({ t: fleet.tracked.find((x) => x.record.norad === n) ?? null, name: fleet.find(n)?.name ?? null }) });
+  const { gone: linkGone, dismiss: dismissLink } = storyLink;
   // The story's own yes is the card's, without the card's first flight: the chapter has its own camera.
   const storyAsk = () => { flyWhenFound.current = false; setSceneAsked(true); };
   const { end: endTelling } = telling;
@@ -582,6 +592,7 @@ export default function GlobeView({ registry, elements }: Props) {
     const onKey = (e: globalThis.KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented) return;
       if (storyOn) endStory();
+      else if (linkGone) { dismissLink(); focusGlobe(); }
       else if (chooser) dismissChooser();
       else if (drawer && !drawerLeaving) leaveDrawer();
       else if (canBack) back();
@@ -589,7 +600,7 @@ export default function GlobeView({ registry, elements }: Props) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [storyOn, endStory, chooser, drawer, drawerLeaving, canBack, current, cardLeaving, back, leaveCard, leaveDrawer, dismissChooser]);
+  }, [storyOn, endStory, linkGone, dismissLink, focusGlobe, chooser, drawer, drawerLeaving, canBack, current, cardLeaving, back, leaveCard, leaveDrawer, dismissChooser]);
 
   const handlePick = (p: Place) => {
     openPoint(p);
@@ -628,7 +639,7 @@ export default function GlobeView({ registry, elements }: Props) {
   const failure = registry.status === "error" ? registry.message : elements.status === "error" ? elements.message : null;
   const centreInDark = centre ? solarElevationDeg(clockDate, centre.lat, centre.lon) < 0 : false;
   const showing = layers ? nowShowing(layers, imagery.enabled, heightKm, centreInDark) : null;
-  const offered = story && !hasCard && !drawer && !failure && !storyOn ? story : null;
+  const offered = story && !hasCard && !drawer && !failure && !storyOn && !storyLink.pending && !storyLink.gone ? story : null;
   const keyed = Boolean(key) || (pair.state.kind === "ready" && pair.shown) || (scene.state.kind === "ready" && !scene.hidden);
   // A styled look says whether the keys below still apply; the measured one says what measured it, and when.
   const lookText = !lookDef ? null
@@ -654,6 +665,7 @@ export default function GlobeView({ registry, elements }: Props) {
       <p className="visually-hidden" role="status">{consoleOn ? lookText ?? "No look: the plain picture." : ""}</p>
       {/* The story's chapter, announced from here, so a player that has just arrived is heard too. */}
       <p className="visually-hidden" role="status">{telling.status}</p>
+      {storyLink.gone && <StoryGone text={storyLink.gone} onClose={() => { storyLink.dismiss(); focusGlobe(); }} />}
       {telling.subject && viewer && layers && (
         <div className="story-slot">
           <ErrorBoundary part="The story" remedy={endRemedy}>
@@ -716,7 +728,7 @@ export default function GlobeView({ registry, elements }: Props) {
         <SatelliteSlot {...common} record={satRecord} t={satTracked} placeName={place.mine ? "your location" : place.name}
           riding={ride.riding === satRecord.norad} enabled={imagery.enabled}
           onRide={(on) => (on ? ride.start(satRecord.norad) : ride.stop())} onBeneath={() => seeBeneath(satTracked)} onLayers={setLayers}
-          onOrbit={satTracked && satRecord.swath.kind !== "track" && gate(satTracked, clockDate).draw ? () => rideOrbit(satTracked) : null} />
+          onOrbit={satTracked && canRideOrbit(satTracked, clockDate) ? () => rideOrbit(satTracked) : null} />
       )}
       {current?.kind === "object" && objectRecord && objectLoaded && (
         <ObjectCard key={`${objectLoaded.feed}-${objectRecord.norad}`} object={objectRecord} loaded={objectLoaded} at={clockDate} now={new Date()}

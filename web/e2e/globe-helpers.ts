@@ -41,10 +41,13 @@ export const FEEDS = {
 };
 export const CORS = { "access-control-allow-origin": "*" };
 
-export async function serveFeeds(page: Page, { quakesDown = false, extraEvents = [] as object[] } = {}) {
+export async function serveFeeds(page: Page, { quakesDown = false, recentDown = false, extraEvents = [] as object[] } = {}) {
   const recent = { events: [...FEEDS.recent.events, ...extraEvents] };
-  await page.route("https://eonet.gsfc.nasa.gov/**", (route) =>
-    route.fulfill({ json: route.request().url().includes("volcanoes") ? FEEDS.eruptions : recent, headers: CORS }));
+  await page.route("https://eonet.gsfc.nasa.gov/**", (route) => {
+    const volcanoes = route.request().url().includes("volcanoes");
+    if (recentDown && !volcanoes) return route.fulfill({ status: 503, body: "", headers: CORS });
+    return route.fulfill({ json: volcanoes ? FEEDS.eruptions : recent, headers: CORS });
+  });
   await page.route("https://earthquake.usgs.gov/**", (route) =>
     (quakesDown ? route.fulfill({ status: 503, body: "", headers: CORS }) : route.fulfill({ json: FEEDS.quakes, headers: CORS })));
 }
@@ -57,8 +60,8 @@ export async function searchFor(page: Page, name: string) {
   await box.press("Enter");
 }
 
-export async function openGlobe(page: Page, hash = "/#/", { firstRun = false, quakesDown = false, extraEvents = [] as object[] } = {}) {
-  await serveFeeds(page, { quakesDown, extraEvents });
+export async function openGlobe(page: Page, hash = "/#/", { firstRun = false, quakesDown = false, recentDown = false, extraEvents = [] as object[] } = {}) {
+  await serveFeeds(page, { quakesDown, recentDown, extraEvents });
   // One list per test: a worker runs many tests, and a test that fails a file on purpose (fires, launches,
   // perimeters, wind) would otherwise leave its errors for whichever test runs next in the same worker.
   problems.length = 0;
