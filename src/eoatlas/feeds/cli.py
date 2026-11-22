@@ -5,6 +5,7 @@
     pack        gzip the shared cache for the feeds branch; unpack restores it on a fresh runner
     launches    ask Launch Library 2 (two calls) and write launches.json; --saved reads saved answers instead
     perimeters  ask NIFC's WFIGS service (one to five pages) and write perimeters.json
+    fires       ask NASA FIRMS for its three 24-hour files and write fires.json
 
 Each outside feed (launches, and the fires and cyclones to come) runs alone: a failure keeps its last file.
 """
@@ -17,7 +18,7 @@ import logging
 from datetime import UTC, datetime
 from pathlib import Path
 
-from eoatlas.feeds import catalogue, celestrak, launches, perimeters
+from eoatlas.feeds import catalogue, celestrak, firms, launches, perimeters
 from eoatlas.feeds import outside as od
 from eoatlas.naturalearth import write_json_atomic
 from eoatlas.orbits.elements import GP_URLS, write_fleet_cache
@@ -37,7 +38,7 @@ def all_urls() -> tuple[str, ...]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=("celestrak", "catalogue", "pack", "unpack", "launches", "perimeters"))
+    parser.add_argument("command", choices=("celestrak", "catalogue", "pack", "unpack", "launches", "perimeters", "fires"))
     parser.add_argument("--cache", type=Path, default=CACHE)
     parser.add_argument("--out", type=Path, default=OUT, help="catalogue: the folder for the feed files")
     parser.add_argument("--packed", type=Path, default=Path("feeds-state/gp_groups.json.gz"))
@@ -66,6 +67,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if od.run_feed("launches", lambda: _launches(args.saved, args.at), args.out) else 1
     if args.command == "perimeters":
         return 0 if od.run_feed("perimeters", lambda: _perimeters(args.saved, args.at), args.out) else 1
+    if args.command == "fires":
+        return 0 if od.run_feed("fires", lambda: _fires(args.saved, args.at), args.out) else 1
     for feed, data in catalogue.build(celestrak.load(args.cache, all_urls()), generated=datetime.now(UTC)).items():
         if feed not in catalogue.PUBLISHED:
             continue
@@ -90,6 +93,15 @@ def _perimeters(saved: Path | None, at: datetime | None) -> dict:
     with od.make_client() as client:
         payload = perimeters.fetch(client)
     return perimeters.build(payload, now=datetime.now(UTC))
+
+
+def _fires(saved: Path | None, at: datetime | None) -> dict:
+    if saved is not None:
+        answers = {s.name: (p.read_bytes() if (p := saved / s.url.rsplit("/", 1)[1]).exists() else None) for s in firms.SOURCES}
+        return firms.build(answers, now=at or datetime.now(UTC))
+    with od.make_client() as client:
+        answers = firms.fetch(client)
+    return firms.build(answers, now=datetime.now(UTC))
 
 
 if __name__ == "__main__":  # pragma: no cover

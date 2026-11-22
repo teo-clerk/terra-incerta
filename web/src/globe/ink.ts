@@ -33,6 +33,8 @@ export const FAMILY_INK = {
   launch: "#b8f36b",
   /** A mapped fire perimeter's outline, and the hollow flame of one no EONET wildfire matches. */
   perimeter: "#ffc46b",
+  /** FIRMS's fires: hot dots, sized by strength (the EONET wildfire keeps its flame). */
+  detection: "#ff6a4d",
 } as const;
 
 /** The satellite catalogue's classes (catalogue/tally.ts), each its own data ink: none of them the curated fleet's

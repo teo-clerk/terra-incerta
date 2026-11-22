@@ -336,8 +336,13 @@ export default function GlobeView({ registry, elements }: Props) {
     openSelection({ kind: "family", family, id });
     fly(at.lon, at.lat, FLY_HEIGHT_M);
   }, [cardToFront, openSelection, fly]);
+  const nameOf = useCallback((lat: number, lon: number) => describePoint(places.index, lat, lon).title, [places.index]);
+  const openGround = useCallback((lat: number, lon: number) => {
+    openPoint({ lat, lon, name: nameOf(lat, lon) });
+    fly(lon, lat, FLY_HEIGHT_M);
+  }, [openPoint, nameOf, fly]);
   const families = useFamilies(viewer, { drawer, visible: revealed.events, current, events: live.events, openEvent: selectedEvent,
-    at: clockDate, now: new Date(), open: openFamily, onBack: canBack ? back : null, onClose: leaveCard });
+    at: clockDate, now: new Date(), open: openFamily, openGround, nameOf, onBack: canBack ? back : null, onClose: leaveCard });
   const nearLayers = useMemo(() => [...catalogue.layers, ...families.layers], [catalogue.layers, families.layers]);
 
   const pickEvent = useCallback((e: EarthEvent) => openEvent(e, true), [openEvent]);

@@ -1,10 +1,11 @@
-// The phase 4 families on the globe page, gathered (fusion phase 4): launches and mapped perimeters so far. GlobeView
+// The phase 4 families on the globe page, gathered (fusion phase 4): launches, mapped perimeters and FIRMS's fires so far. GlobeView
 // asks this one hook for the Events drawer's extra sections, the card of a selected family record, the layers the
 // click test asks, where a linked record is, and the evidence a matched event's card gains.
 
 import { createElement, Fragment, useCallback, useMemo, type ReactNode } from "react";
 import type { CesiumWidget } from "@cesium/engine";
 import type { EarthEvent } from "../events/types";
+import { useFires } from "../fires/useFires";
 import { usePerimeters } from "../fires/usePerimeters";
 import type { Nearable, ScreenPoint } from "../globe/picking";
 import type { Drawer } from "../globe/reveal";
@@ -33,13 +34,18 @@ type Options = {
   at: Date;
   now: Date;
   open: (family: FamilyName, id: string, place: { lat: number; lon: number }) => void;
+  /** Opens the point card at a place (a fire's "See the newest picture here"). */
+  openGround: (lat: number, lon: number) => void;
+  /** A place's name in words, as the point card gives it. */
+  nameOf: (lat: number, lon: number) => string;
   onBack: (() => void) | null;
   onClose: () => void;
 };
 
 const selectedOf = (current: Selection | null, family: FamilyName) => (current?.kind === "family" && current.family === family ? current.id : null);
 
-export function useFamilies(viewer: CesiumWidget | null, { drawer, visible, current, events, openEvent, at, now, open, onBack, onClose }: Options): FamiliesView {
+export function useFamilies(viewer: CesiumWidget | null, o: Options): FamiliesView {
+  const { drawer, visible, current, events, openEvent, at, now, open, openGround, nameOf, onBack, onClose } = o;
   const drawerOpen = drawer === "events";
   const common = { drawerOpen, visible, at, now, onBack, onClose };
   const launches = useLaunches(viewer, { ...common, selected: selectedOf(current, "launch"), onOpen: useCallback((l) => open("launch", l.id, l), [open]) });
@@ -47,18 +53,26 @@ export function useFamilies(viewer: CesiumWidget | null, { drawer, visible, curr
     ...common, selected: selectedOf(current, "perimeter"), wildfireOpen: openEvent?.kind === "fire", events,
     onOpen: useCallback((p) => open("perimeter", p.id, p), [open]),
   });
-  const layers = useMemo(() => [...launches.layers, ...perimeters.layers], [launches.layers, perimeters.layers]);
+  const fires = useFires(viewer, {
+    ...common, selected: selectedOf(current, "fire"), wildfireOpen: openEvent?.kind === "fire", events, nameOf, onGround: openGround,
+    onOpen: useCallback((f) => open("fire", f.id, f), [open]),
+  });
+  const layers = useMemo(() => [...launches.layers, ...perimeters.layers, ...fires.layers], [launches.layers, perimeters.layers, fires.layers]);
   const { openHit: openLaunch, launchOf } = launches;
   const { openHit: openPerimeter, perimeterOf, evidenceFor: perimeterEvidence } = perimeters;
+  const { openHit: openFire, fireOf, evidenceFor: fireEvidence } = fires;
   const openHit = useCallback((hit: ScreenPoint) => {
     if (hit.kind === "launch") { openLaunch(hit.id); return true; }
     if (hit.kind === "perimeter") { openPerimeter(hit.id); return true; }
+    if (hit.kind === "fire") { openFire(hit.id); return true; }
     return false;
-  }, [openLaunch, openPerimeter]);
-  const placeOf = useCallback((family: FamilyName, id: string) => (family === "launch" ? launchOf(id) : perimeterOf(id)), [launchOf, perimeterOf]);
+  }, [openLaunch, openPerimeter, openFire]);
+  const placeOf = useCallback((family: FamilyName, id: string) => (family === "launch" ? launchOf(id) : family === "perimeter" ? perimeterOf(id) : fireOf(id)),
+    [launchOf, perimeterOf, fireOf]);
   const evidenceFor = useCallback((event: EarthEvent, measured: { burnedKm2: number; boxKm2: number } | null) =>
-    createElement(Fragment, null, perimeterEvidence(event.id, measured)), [perimeterEvidence]);
-  const sections = createElement(Fragment, null, launches.drawer, perimeters.drawer);
-  const card = current?.kind === "family" ? (current.family === "launch" ? launches.card : perimeters.card) : null;
+    createElement(Fragment, null, perimeterEvidence(event.id, measured), fireEvidence(event.id)), [perimeterEvidence, fireEvidence]);
+  const sections = createElement(Fragment, null, launches.drawer, perimeters.drawer, fires.drawer);
+  const cards = { launch: launches.card, perimeter: perimeters.card, fire: fires.card };
+  const card = current?.kind === "family" ? cards[current.family] : null;
   return { drawer: sections, card, layers, openHit, placeOf, evidenceFor };
 }

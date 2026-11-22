@@ -93,7 +93,8 @@ export function usePerimeters(viewer: CesiumWidget | null, o: Options): Perimete
       : null;
   const shown = selected !== null ? byId.get(selected) ?? null : null;
   const card = family && data && shown
-    ? createElement(family.PerimeterCard, { key: shown.id, perimeter: shown, file: data.file, now, onBack, onClose })
+    ? createElement(family.PerimeterCard, { key: shown.id, perimeter: shown, file: data.file, now, onBack, onClose,
+      wildfire: (() => { const eid = matches.get(shown.id); return eid ? events.find((e) => e.id === eid)?.title ?? null : null; })() })
     : selected !== null && load.state === "failed"
       ? createElement(FamilyUnavailable, { kicker: "Fire perimeter", message: load.message, onRetry: retry, onBack, onClose })
       : null;

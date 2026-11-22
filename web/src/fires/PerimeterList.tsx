@@ -30,8 +30,8 @@ function statusText(load: PerimeterLoad, shown: number, now: Date): string {
   if (load.state === "loading") return "Loading the mapped perimeters from this site…";
   if (load.state === "failed") return `The mapped perimeters did not load (${load.message}).`;
   if (load.state === "off") return "";
-  if (shown === 0) return `None drawn at the clock's time: the file holds today's perimeters, ${ageSentence(load.trueAt, now)}.`;
-  return `${shown} drawn at the clock's time, ${load.matched.size} of them on wildfires listed above; the file is ${ageSentence(load.trueAt, now)}.`;
+  if (shown === 0) return `None drawn at the clock's time: the file holds the perimeters ${ageSentence(load.trueAt, now)}, shown for two days either side.`;
+  return `${shown} drawn at the clock's time, ${load.matched.size} of them on wildfires listed above; perimeters ${ageSentence(load.trueAt, now)}.`;
 }
 
 export function PerimeterList({ on, load, at, now, selected, onSwitch, onRetry, onSelect }: Props) {

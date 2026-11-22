@@ -62,9 +62,10 @@ feeds:           ## NETWORK: ask CelesTrak (each URL at most once per 2 h), writ
 	$(PY) python -m eoatlas.feeds.cli catalogue
 	$(PY) eoatlas-elements publish
 
-event-feeds:     ## NETWORK: ask Launch Library 2 (two calls) and NIFC (one to five pages); write launches.json and perimeters.json
+event-feeds:     ## NETWORK: ask Launch Library 2 (two calls), NIFC (one to five pages) and FIRMS (three files); write their feeds
 	$(PY) python -m eoatlas.feeds.cli launches
 	$(PY) python -m eoatlas.feeds.cli perimeters
+	$(PY) python -m eoatlas.feeds.cli fires
 
 web-test:        ## web unit tests and typecheck
 	$(WEB) npm run typecheck && npm test

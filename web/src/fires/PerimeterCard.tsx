@@ -8,9 +8,17 @@ import { Card, Deeper } from "../ui/Card";
 import { kindWords, perimeterSummary, type Perimeter, type PerimeterRecord } from "./perimeter";
 import { PERIMETER_CAVEAT } from "./PerimeterSection";
 
-type Props = { perimeter: Perimeter; file: FeedFile<PerimeterRecord[]>; now: Date; onBack: (() => void) | null; onClose: () => void };
+type Props = {
+  perimeter: Perimeter;
+  /** The EONET wildfire it matches, if any (that wildfire's card tells it too). */
+  wildfire: string | null;
+  file: FeedFile<PerimeterRecord[]>;
+  now: Date;
+  onBack: (() => void) | null;
+  onClose: () => void;
+};
 
-export function PerimeterCard({ perimeter: p, file, now, onBack, onClose }: Props) {
+export function PerimeterCard({ perimeter: p, wildfire, file, now, onBack, onClose }: Props) {
   return (
     <Card cardKey={`perimeter-${p.id}`} kicker={`${kindWords(p)} perimeter · NIFC`} title={p.name ?? "Unnamed fire"} onBack={onBack} onClose={onClose}
       sub={perimeterSummary(p)}>
@@ -25,8 +33,9 @@ export function PerimeterCard({ perimeter: p, file, now, onBack, onClose }: Prop
       <Deeper title="How sure">
         <p>{PERIMETER_CAVEAT}</p>
         <p>
-          No wildfire in NASA EONET&rsquo;s list matches it within 10 km, so it has a mark of its own. {file.attribution}; the
-          file is {ageSentence(file.trueAt, now)}.
+          {wildfire ? `It is the perimeter of ${wildfire} in NASA EONET's list, drawn under that wildfire's mark.`
+            : "No wildfire in NASA EONET's list matches it within 10 km, so it has a mark of its own."} {file.attribution},{" "}
+          {ageSentence(file.trueAt, now)}.
         </p>
       </Deeper>
     </Card>
