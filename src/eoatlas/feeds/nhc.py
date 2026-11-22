@@ -41,6 +41,11 @@ USABLE = timedelta(hours=12)
 EARLY = timedelta(minutes=90)
 """NHC stamps an advisory with its nominal time and publishes it up to about half an hour before."""
 KMH_PER_KN = 1.852
+MAX_WIND_KT = 269
+"""The page refuses a wind of 500 km/h or more (web/src/cyclones/cyclone.ts), so a larger number is not kept."""
+MAX_NAME = 40
+MAX_POINTS = 80
+"""The page's limits on a name and on each list of points (cyclone.ts); the newest track points are kept."""
 MAX_CONE_VERTICES = 400
 PLACES = 2
 SYNOPTIC_H = 6
@@ -48,12 +53,19 @@ _ID = re.compile(r"^(?:al|ep|cp)\d{6}$")
 _ADV = re.compile(r"^\d{1,3}[A-Za-z]?$")
 _SOURCE = re.compile(r"^((?:al|ep|cp)\d{6})-(\d{1,3}[a-z]?)_5day_(pts|lin|pgn)$", re.IGNORECASE)
 _PAST = re.compile(r"^((?:al|ep|cp)\d{6})", re.IGNORECASE)
+_DTG = re.compile(r"^(\d{4})(\d{2})(\d{2})(\d{2})$")
 _VALID = re.compile(r"^(\d{2})/(\d{2})(\d{2})$")
 _TEXT_BAD = re.compile(r"[\x00-\x1f<>]")
 _DV = {"D": "TD", "S": "TS", "H": "HU", "M": "MH"}
 _CLASS = re.compile(r"^[A-Z]{1,4}$")
 _OUTLOOK = {"al": "atlc", "ep": "epac", "cp": "cpac"}
 log = logging.getLogger("eoatlas.feeds")
+
+
+class Status(NamedTuple):
+    storms: list[Storm]
+    left_out: list[str]
+    """Each storm listed but not read (malformed, or its advisory not current), by name where it has one."""
 
 
 class Storm(NamedTuple):
@@ -111,34 +123,52 @@ def _storm(raw: object, now: datetime) -> Storm | None:
     if not isinstance(raw, dict) or not isinstance(raw.get("id"), str) or not _ID.match(raw["id"]):
         return None
     fa = raw.get("forecastAdvisory") if isinstance(raw.get("forecastAdvisory"), dict) else {}
-    name, cls, adv = _text(raw.get("name")), _text(raw.get("classification"), 16), advisory(fa.get("advNum"))
+    name, cls, adv = _text(raw.get("name"), MAX_NAME), _text(raw.get("classification"), 16), advisory(fa.get("advNum"))
     issued, at = _issued(fa.get("issuance"), now), _issued(raw.get("lastUpdate"), now)
     place = od.lat_lon(raw.get("latitudeNumeric"), raw.get("longitudeNumeric"))
     if None in (name, cls, adv, issued, at, place):
         return None
-    wind = _number(raw.get("intensity"), 0, 300)
+    wind = _number(raw.get("intensity"), 1, MAX_WIND_KT)
     return Storm(raw["id"], name, cls, adv, issued, at, place[0], place[1],  # type: ignore[arg-type, index]
                  round(wind) if wind is not None else None, _report(fa.get("url"), raw["id"]))
 
 
-def parse_status(payload: object, *, now: datetime) -> list[Storm]:
-    """Every well-formed storm with a current advisory, each once; refuses an answer without a storm list."""
+def _left_out_name(raw: object) -> str:
+    name = _text(raw.get("name"), MAX_NAME) if isinstance(raw, dict) else None
+    return f"the storm {name}" if name else "a storm"
+
+
+def parse_status(payload: object, *, now: datetime) -> Status:
+    """Every well-formed storm with a current advisory, each once, and the listed ones that were not read (so the page
+    never reports a quiet ocean when a storm was listed); refuses an answer without a storm list."""
     storms = payload.get("activeStorms") if isinstance(payload, dict) else None
     if not isinstance(storms, list) or len(storms) > MAX_STORMS:
         raise ValueError("the NHC status is not a list of active storms")
     out: dict[str, Storm] = {}
+    left_out: list[str] = []
     for raw in storms:
         s = _storm(raw, now)
         if s is None:
             log.warning("cyclones-nhc: a storm in CurrentStorms.json is malformed or not current; left out")
+            left_out.append(f"{_left_out_name(raw)} (its advisory could not be read)")
         elif s.id not in out:
             out[s.id] = s
-    return list(out.values())
+    return Status(list(out.values()), left_out)
+
+
+def usable_layer(payload: object) -> dict[str, Any] | None:
+    """A GeoJSON feature collection that holds every feature asked for. ArcGIS answers an error with status 200 and
+    says a cut answer either at the top or under ``properties``; both count as no answer."""
+    if not isinstance(payload, dict) or payload.get("type") != "FeatureCollection" or not isinstance(payload.get("features"), list):
+        return None
+    props = payload.get("properties") if isinstance(payload.get("properties"), dict) else {}
+    return None if payload.get("exceededTransferLimit") is True or props.get("exceededTransferLimit") is True else payload
 
 
 def _features(layer: object) -> list[dict[str, Any]]:
-    feats = layer.get("features") if isinstance(layer, dict) and not layer.get("exceededTransferLimit") else None
-    return [f for f in feats if isinstance(f, dict) and isinstance(f.get("properties"), dict)] if isinstance(feats, list) else []
+    usable = usable_layer(layer)
+    feats = usable["features"] if usable else []
+    return [f for f in feats if isinstance(f, dict) and isinstance(f.get("properties"), dict)]
 
 
 def _of(layer: object, s: Storm, kind: str) -> list[dict[str, Any]]:
@@ -176,36 +206,55 @@ def _valid(value: object, issued: datetime) -> datetime | None:
 
 
 def _forecast(points: list[dict[str, Any]], s: Storm) -> list[dict[str, Any]]:
+    """Each point after both the advisory and the storm's latest position, so the times the page reads strictly increase."""
     synoptic = s.issued.replace(minute=0, second=0, microsecond=0, hour=s.issued.hour - s.issued.hour % SYNOPTIC_H)
     rows: dict[datetime, dict[str, Any]] = {}
     for f in points:
         p, place = f["properties"], _point_place(f)
         tau = _number(p.get("tau"), 0, 168)
         t = _valid(p.get("validtime"), s.issued) or (synoptic + timedelta(hours=tau) if tau is not None else None)
-        if place is None or t is None or t <= s.issued:
+        if place is None or t is None or t <= max(s.issued, s.at):
             continue
         cls = _DV.get(str(p.get("dvlbl", ""))) or (p.get("stormtype") if isinstance(p.get("stormtype"), str) and _CLASS.match(p["stormtype"]) else None)
         rows[t] = {"at": instant(t), "lon": round(place[1], PLACES), "lat": round(place[0], PLACES), "class": cls}
-    return [rows[t] for t in sorted(rows)]
+    return [rows[t] for t in sorted(rows)][:MAX_POINTS]
+
+
+def _is_storm(p: dict[str, Any], s: Storm) -> bool:
+    """Past points name their storm in idp_source; failing that, by basin, number and year (the layer's own fields)."""
+    m = _PAST.match(str(p.get("idp_source", "")))
+    if m:
+        return m.group(1).lower() == s.id
+    basin, num, year = p.get("basin"), _number(p.get("stormnum"), 1, 99), _number(p.get("year"), 1950, 2100)
+    return isinstance(basin, str) and basin.lower() == s.id[:2] and num == int(s.id[2:4]) and year == int(s.id[4:])
+
+
+def _past_time(p: dict[str, Any]) -> datetime | None:
+    """dtg (YYYYMMDDHH, a number in the layer's schema), else year, month, day and hhmm (month and hhmm are strings)."""
+    dtg = _number(p.get("dtg"), 1950_01_01_00, 2100_12_31_23)
+    m = _DTG.match(f"{int(dtg)}") if dtg is not None else None
+    try:
+        if m:
+            y, mo, d, h = (int(g) for g in m.groups())
+            return datetime(y, mo, d, h, tzinfo=UTC)
+        hhmm = str(p.get("hhmm", "")).zfill(4)
+        return datetime(int(p["year"]), int(p["month"]), int(p["day"]), int(hhmm[:2]), int(hhmm[2:]), tzinfo=UTC)
+    except (KeyError, TypeError, ValueError):
+        return None
 
 
 def _past(layer: object, s: Storm) -> list[dict[str, Any]]:
+    """The storm's analysed points before its latest position, the newest that fit beside it on the page."""
     rows: dict[datetime, dict[str, Any]] = {}
     for f in _features(layer):
         p = f["properties"]
-        m = _PAST.match(str(p.get("idp_source", "")))
-        place = _point_place(f)
-        if not m or m.group(1).lower() != s.id or place is None:
-            continue
-        try:
-            hhmm = str(p.get("hhmm", "")).zfill(4)
-            t = datetime(int(p["year"]), int(p["month"]), int(p["day"]), int(hhmm[:2]), int(hhmm[2:]), tzinfo=UTC)
-        except (KeyError, TypeError, ValueError):
+        place, t = _point_place(f), _past_time(p)
+        if not _is_storm(p, s) or place is None or t is None:
             continue
         if t < s.at:
             cls = p.get("stormtype") if isinstance(p.get("stormtype"), str) and _CLASS.match(p["stormtype"]) else None
             rows[t] = {"at": instant(t), "lon": round(place[1], PLACES), "lat": round(place[0], PLACES), "class": cls}
-    return [rows[t] for t in sorted(rows)]
+    return [rows[t] for t in sorted(rows)][-(MAX_POINTS - 1):]
 
 
 def _cone(features: list[dict[str, Any]]) -> list[list[list[list[float]]]] | None:
@@ -237,7 +286,7 @@ def record(s: Storm, layers: Mapping[int, object], *, now: datetime) -> dict[str
 def fetch(client: httpx.Client, *, now: datetime) -> tuple[bytes, dict[int, bytes | None]]:
     """The status; then, only if a storm is active, each summary layer once (a failed one is None)."""
     body = od.fetch_capped(client, STATUS_URL, max_bytes=STATUS_BYTES)
-    if not parse_status(json.loads(body), now=now):
+    if not parse_status(json.loads(body), now=now).storms:
         return body, {}
     answers: dict[int, bytes | None] = {}
     for layer, (name, count, cap) in LAYERS.items():
@@ -251,13 +300,13 @@ def fetch(client: httpx.Client, *, now: datetime) -> tuple[bytes, dict[int, byte
 
 
 def build(status: bytes, answers: Mapping[int, bytes | None], *, now: datetime) -> dict[str, Any]:
-    storms = parse_status(json.loads(status), now=now)
+    storms, left_out = parse_status(json.loads(status), now=now)
     layers: dict[int, object] = {}
-    missing = []
+    missing = list(left_out)
     for layer, (name, _, _) in LAYERS.items():
         body = answers.get(layer)
         try:
-            layers[layer] = json.loads(body) if body is not None else None
+            layers[layer] = usable_layer(json.loads(body)) if body is not None else None
         except ValueError:
             layers[layer] = None
         if storms and layers[layer] is None:

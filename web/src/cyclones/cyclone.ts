@@ -96,10 +96,13 @@ export const decodeCyclones = (records: readonly CycloneRecord[], source: Cyclon
   trackMs: r.track.map((p) => Date.parse(p.at)), forecastMs: r.forecast.map((p) => Date.parse(p.at)),
 }));
 
+/** How near its file's time a cyclone with no track at all is drawn. */
+export const TRACKLESS_WITHIN_MS = DAY_MS;
+
 /** From its first track point to its last forecast point; with no track at all, within a day of its file's time. */
 export function cycloneShownAt(c: Cyclone, ms: number, fileTrueAtMs: number): boolean {
   const times = [...c.trackMs, ...c.forecastMs];
-  if (times.length === 0) return Math.abs(ms - fileTrueAtMs) <= DAY_MS;
+  if (times.length === 0) return Math.abs(ms - fileTrueAtMs) <= TRACKLESS_WITHIN_MS;
   return ms >= times[0] && ms <= times[times.length - 1];
 }
 
@@ -147,16 +150,23 @@ export const classWords = (cls: string | null): string => (cls ? CLASS_WORDS[cls
 
 export const windWords = (kmh: number): string => `winds up to ${Math.round(kmh)} km/h (${Math.round(kmh / KMH_PER_KN)} kn)`;
 
-/** Two sources' records are one storm when their names agree and their latest positions are this close. */
+/** Two sources' records are one storm when their names agree and they are this close at the same moment. */
 const SAME_STORM_KM = 500;
-const latest = (c: Cyclone) => c.track.at(-1) ?? { lat: c.lat, lon: c.lon };
 const atPlace = (p: { lat: number; lon: number }) => ({ at: 0, lat: p.lat, lon: p.lon, magnitude: null });
+
+/** Where each was at GDACS's latest point (GDACS can be a day older than NHC, and a storm moves far in a day). */
+function sameStorm(n: Cyclone, g: Cyclone): boolean {
+  if (n.key === null || n.key !== g.key) return false;
+  const gLast = g.track.at(-1);
+  const gAt = gLast ? { lat: gLast.lat, lon: gLast.lon } : { lat: g.lat, lon: g.lon };
+  const nAt = gLast ? positionAt(n, g.trackMs[g.trackMs.length - 1]) : n.track.at(-1) ?? { lat: n.lat, lon: n.lon };
+  return greatCircleKm(atPlace(nAt), atPlace(gAt)) <= SAME_STORM_KM;
+}
 
 /** NHC's record of a storm replaces GDACS's: the official forecaster, every six hours rather than once a day. */
 export function preferNhc(cyclones: readonly Cyclone[]): Cyclone[] {
   const nhc = cyclones.filter((c) => c.source === "NHC");
-  const same = (g: Cyclone) => nhc.some((n) => n.key !== null && n.key === g.key && greatCircleKm(atPlace(latest(n)), atPlace(latest(g))) <= SAME_STORM_KM);
-  return cyclones.filter((c) => c.source === "NHC" || !same(c));
+  return cyclones.filter((c) => c.source === "NHC" || !nhc.some((n) => sameStorm(n, c)));
 }
 
 /** "XAVIER-26" → "Xavier"; NHC's names are already words. */

@@ -3,13 +3,15 @@
 
 import { FAMILY_INK } from "../globe/ink";
 import { ageSentence } from "../feeds/state";
+import { formatDate } from "../lib/format";
 import { cycloneShownAt, displayName, windWords, type Cyclone, type CycloneSource } from "./cyclone";
 
 export type CycloneLoad =
   | { state: "off" }
   | { state: "loading" }
   | { state: "failed"; message: string }
-  | { state: "ready"; cyclones: readonly Cyclone[]; trueAt: Readonly<Partial<Record<CycloneSource, Date>>>; matched: ReadonlySet<string>; missing: readonly string[] };
+  | { state: "ready"; cyclones: readonly Cyclone[]; trueAt: Readonly<Partial<Record<CycloneSource, Date>>>;
+      partial: Readonly<Partial<Record<CycloneSource, readonly string[]>>>; matched: ReadonlySet<string>; missing: readonly string[] };
 
 type Props = {
   on: boolean;
@@ -28,10 +30,14 @@ function statusText(load: CycloneLoad, shown: number, now: Date): string {
   if (load.state === "off") return "";
   const files = (Object.entries(load.trueAt) as [CycloneSource, Date][]).map(([s, t]) => `${s} ${ageSentence(t, now)}`).join("; ");
   const missing = load.missing.length ? ` Not loaded: ${load.missing.join(", ")}.` : "";
-  const nhcQuiet = load.trueAt.NHC && !load.cyclones.some((c) => c.source === "NHC")
-    ? ` No active cyclone in the Atlantic or the eastern and central Pacific, as of ${load.trueAt.NHC.toISOString().slice(11, 16)} UTC (NHC).` : "";
-  if (shown === 0) return `No cyclone at the clock's time (${files}).${nhcQuiet}${missing}`;
-  return `${shown} at the clock's time, ${load.matched.size} of them storms listed above (${files}).${nhcQuiet}${missing}`;
+  const incomplete = (Object.entries(load.partial) as [CycloneSource, readonly string[]][]).filter(([, p]) => p.length > 0)
+    .map(([s, p]) => ` Missing from ${s}'s file: ${p.join("; ")}.`).join("");
+  const nhcAt = load.trueAt.NHC;
+  // Only a complete NHC file may say the ocean is quiet: one that lost a storm or a layer says what it lost instead.
+  const nhcQuiet = nhcAt && (load.partial.NHC ?? []).length === 0 && !load.cyclones.some((c) => c.source === "NHC")
+    ? ` No active cyclone in the Atlantic or the eastern and central Pacific, as of ${nhcAt.toISOString().slice(11, 16)} UTC on ${formatDate(nhcAt)} (NHC).` : "";
+  if (shown === 0) return `No cyclone at the clock's time (${files}).${nhcQuiet}${incomplete}${missing}`;
+  return `${shown} at the clock's time, ${load.matched.size} of them storms listed above (${files}).${nhcQuiet}${incomplete}${missing}`;
 }
 
 export function CycloneList({ on, load, at, now, selected, onSwitch, onRetry, onSelect }: Props) {

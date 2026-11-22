@@ -66,6 +66,11 @@ export function useCyclones(viewer: CesiumWidget | null, o: Options): CyclonesVi
     for (const [s, f] of Object.entries(data?.files ?? {})) if (f) out[s as CycloneSource] = f.trueAt;
     return out;
   }, [data]);
+  const partial = useMemo(() => {
+    const out: Partial<Record<CycloneSource, readonly string[]>> = {};
+    for (const [s, f] of Object.entries(data?.files ?? {})) if (f) out[s as CycloneSource] = f.partial;
+    return out;
+  }, [data]);
   useEffect(() => {
     if (!viewer || !family || !data || !on) return;
     const ms = Object.fromEntries(Object.entries(trueAt).map(([s, t]) => [s, t.getTime()]));
@@ -90,7 +95,7 @@ export function useCyclones(viewer: CesiumWidget | null, o: Options): CyclonesVi
   }, [byEvent, family]);
 
   const listLoad = !on ? { state: "off" as const }
-    : data ? { state: "ready" as const, cyclones: data.cyclones, trueAt, matched, missing: data.missing }
+    : data ? { state: "ready" as const, cyclones: data.cyclones, trueAt, partial, matched, missing: data.missing }
       : load.state === "failed" ? load : { state: "loading" as const };
   const drawer = family
     ? createElement(family.CycloneList, { on, load: listLoad, at, now, selected, onSwitch: setOn, onRetry: retry, onSelect: onOpen })
@@ -105,6 +110,7 @@ export function useCyclones(viewer: CesiumWidget | null, o: Options): CyclonesVi
       ? createElement(FamilyUnavailable, { kicker: "Tropical cyclone", message: load.message, onRetry: retry, onBack, onClose })
       : null;
   const layers = useMemo(() => (layer ? [layer] : NO_LAYERS), [layer]);
-  const span = useMemo(() => (on && data ? cycloneSpan(data.cyclones) : null), [on, data]);
+  const span = useMemo(() => (on && data
+    ? cycloneSpan(data.cyclones.map((c) => ({ ...c, fileTrueAtMs: data.files[c.source]?.trueAt.getTime() ?? 0 }))) : null), [on, data]);
   return { drawer, card, layers, openHit, cycloneOf, evidenceFor, span };
 }

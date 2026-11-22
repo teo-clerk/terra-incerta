@@ -100,11 +100,22 @@ test("with no storm at NHC the drawer says so, and a file that fails leaves the 
   await openGlobe(page);
   await page.getByRole("button", { name: "Events", exact: true }).click();
   const status = page.locator("#drawer").getByRole("status");
-  await expect(status.filter({ hasText: "No active cyclone in the Atlantic or the eastern and central Pacific, as of 14:41 UTC (NHC)" })).toBeAttached({ timeout: 30_000 });
+  await expect(status.filter({ hasText: "No active cyclone in the Atlantic or the eastern and central Pacific, as of 14:41 UTC on 22 Nov 2026 (NHC)" })).toBeAttached({ timeout: 30_000 });
 
   await page.unroute("**/data/feeds/cyclones-nhc.json");
   await page.route("**/data/feeds/cyclones-nhc.json", (route) => route.fulfill({ status: 503, body: "" }));
   await page.reload();
   await page.getByRole("button", { name: "Events", exact: true }).click();
   await expect(status.filter({ hasText: "2 at the clock's time" }).filter({ hasText: "Not loaded: NHC." })).toBeAttached({ timeout: 30_000 });
+});
+
+test("an NHC file that lost a storm says so and never says the ocean is quiet", async ({ page }) => {
+  await serve(page);
+  const lost = { ...NHC_FILE([]), partial: ["the storm Milton (its advisory could not be read)"] };
+  await page.route("**/data/feeds/cyclones-nhc.json", (route) => route.fulfill({ json: lost }));
+  await openGlobe(page);
+  await page.getByRole("button", { name: "Events", exact: true }).click();
+  const status = page.locator("#drawer").getByRole("status").filter({ hasText: "Missing from NHC's file: the storm Milton (its advisory could not be read)." });
+  await expect(status).toBeAttached({ timeout: 30_000 });
+  await expect(status).not.toContainText("No active cyclone");
 });

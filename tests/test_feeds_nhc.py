@@ -1,7 +1,9 @@
 """The NHC cyclones feed (fusion phase 4, stage 5): NOAA's National Hurricane Center storms from CurrentStorms.json, and
 their past points, forecast points and cone from the summary map service, joined by storm and advisory. The status
 and join tests follow God's Eye View's src/data/cyclonesProxy.test.mjs. NHC had no active storm when this was written
-(22 Nov 2026): the storm layers are read as their schemas describe them, not yet seen with a storm in them."""
+(22 Nov 2026): the storm layers are read as their schemas describe them, not yet seen with a storm in them. The
+fixtures follow those schemas' field names and types (layer 10: year, day and dtg numbers, month and hhmm strings)
+and NHC's own status examples (millisecond times, advisory numbers with leading zeros, intensity as a string)."""
 
 import json
 from datetime import UTC, datetime
@@ -17,7 +19,7 @@ NOW = datetime(2024, 10, 8, 16, 0, tzinfo=UTC)
 SAMPLE = Path("web/public/data/feeds/cyclones-nhc.json")
 
 
-def storm(sid="al142024", name="Milton", adv="12", issued="2024-10-08T15:00:00Z", **over) -> dict:
+def storm(sid="al142024", name="Milton", adv="012", issued="2024-10-08T15:00:00.000Z", **over) -> dict:
     return {
         "id": sid, "binNumber": "AT4", "name": name, "classification": "HU", "intensity": "145", "pressure": "905",
         "latitudeNumeric": 22.3, "longitudeNumeric": -88.1, "movementDir": 90, "movementSpeed": 10,
@@ -40,6 +42,13 @@ def fpoint(tau, validtime, lon, lat, dvlbl="H", sid="al142024", adv="12"):
                            "maxwind": 140, "gust": 170, "dvlbl": dvlbl, "stormtype": "HU"}}
 
 
+def past(lon, lat, day, hhmm, kt, cls, sid="al142024", source=None) -> dict:
+    return {"type": "Feature", "geometry": {"type": "Point", "coordinates": [lon, lat]},
+            "properties": {"idp_source": source if source is not None else f"{sid}_pts", "basin": sid[:2], "stormnum": float(sid[2:4]),
+                           "year": 2024.0, "month": "10", "day": float(day), "hhmm": hhmm, "dtg": float(f"202410{day:02d}{hhmm[:2]}"),
+                           "intensity": float(kt), "stormtype": cls, "lat": lat, "lon": lon}}
+
+
 def layers(sid="al142024", adv="12") -> dict[int, dict]:
     cone = [[-88.1, 22.3], [-84.0, 25.0], [-80.0, 29.5], [-79.0, 27.0], [-86.0, 21.5], [-88.1, 22.3]]
     return {
@@ -49,33 +58,38 @@ def layers(sid="al142024", adv="12") -> dict[int, dict]:
                 "properties": {"idp_source": f"{sid}-{adv}_5day_lin", "advisnum": adv}}]),
         7: fc([{"type": "Feature", "geometry": {"type": "Polygon", "coordinates": [cone]},
                 "properties": {"idp_source": f"{sid}-{adv}_5day_pgn", "advisnum": adv}}]),
-        10: fc([{"type": "Feature", "geometry": {"type": "Point", "coordinates": [lon, lat]},
-                 "properties": {"idp_source": f"{sid}_pts", "year": 2024, "month": 10, "day": day, "hhmm": hhmm,
-                                "intensity": kt, "stormtype": cls, "lat": lat, "lon": lon}}
-                for lon, lat, day, hhmm, kt, cls in [(-94.6, 22.1, 7, "0000", 70, "HU"), (-91.8, 21.8, 7, "1200", 150, "HU"),
-                                                     (-89.9, 22.0, 8, "0000", 130, "HU")]]),
+        10: fc([past(-94.6, 22.1, 7, "0000", 70, "HU", sid), past(-91.8, 21.8, 7, "1200", 150, "HU", sid),
+                past(-89.9, 22.0, 8, "0000", 130, "HU", sid)]),
     }
 
 
 class TestStatus:
     def test_reads_each_active_storm(self):
-        [s] = nhc.parse_status(json.loads(status(storm())), now=NOW)
+        [s] = nhc.parse_status(json.loads(status(storm())), now=NOW).storms
         assert (s.id, s.name, s.advisory, s.wind_kt, s.lat, s.lon) == ("al142024", "Milton", "12", 145, 22.3, -88.1)
         assert s.issued == datetime(2024, 10, 8, 15, tzinfo=UTC)
         assert s.report == "https://www.nhc.noaa.gov/text/MIATCMAT4.shtml"
 
     def test_an_advisory_number_loses_its_leading_zeros_and_keeps_its_letter(self):
-        [s] = nhc.parse_status(json.loads(status(storm(adv="012a"))), now=NOW)
+        [s] = nhc.parse_status(json.loads(status(storm(adv="012a"))), now=NOW).storms
         assert s.advisory == "12A"
 
     def test_a_storm_that_is_malformed_stale_or_from_the_future_is_left_out(self):
         bad = [storm(sid="xx142024"), storm(name="<b>"), storm(issued="2024-10-07T15:00:00Z"),
-               storm(issued="2024-10-08T18:00:00Z"), storm(forecastAdvisory={"advNum": "x", "issuance": "2024-10-08T15:00:00Z"})]
-        assert nhc.parse_status(json.loads(status(*bad, storm(sid="ep102024", name="Kirk"))), now=NOW)[0].name == "Kirk"
+               storm(issued="2024-10-08T18:00:00Z"), storm(forecastAdvisory={"advNum": "x", "issuance": "2024-10-08T15:00:00Z"}),
+               storm(name="M" * 41)]
+        got = nhc.parse_status(json.loads(status(*bad, storm(sid="ep102024", name="Kirk"))), now=NOW)
+        assert [s.name for s in got.storms] == ["Kirk"]
+        assert len(got.left_out) == len(bad) and got.left_out[0] == "the storm Milton (its advisory could not be read)"
+        assert got.left_out[1] == "a storm (its advisory could not be read)"
+
+    def test_a_wind_the_page_would_refuse_is_not_kept(self):
+        [s] = nhc.parse_status(json.loads(status(storm(intensity="300"))), now=NOW).storms
+        assert s.wind_kt is None
 
     def test_a_report_link_must_be_an_nhc_advisory_page(self):
         [s] = nhc.parse_status(json.loads(status(storm(forecastAdvisory={"advNum": "12", "issuance": "2024-10-08T15:00:00Z",
-                                                                         "url": "https://evil.example/text/X.shtml"}))), now=NOW)
+                                                                         "url": "https://evil.example/text/X.shtml"}))), now=NOW).storms
         assert s.report == "https://www.nhc.noaa.gov/gtwo.php?basin=atlc&fdays=7"
 
     def test_an_answer_without_a_storm_list_is_refused(self):
@@ -85,7 +99,7 @@ class TestStatus:
 
 class TestJoin:
     def test_track_forecast_and_cone_of_the_same_advisory(self):
-        [s] = nhc.parse_status(json.loads(status(storm())), now=NOW)
+        [s] = nhc.parse_status(json.loads(status(storm())), now=NOW).storms
         rec = nhc.record(s, layers(), now=NOW)
         assert [p["at"] for p in rec["track"]] == ["2024-10-07T00:00:00Z", "2024-10-07T12:00:00Z", "2024-10-08T00:00:00Z", "2024-10-08T15:00:00Z"]
         assert [(p["at"], p["class"]) for p in rec["forecast"]] == [
@@ -94,19 +108,36 @@ class TestJoin:
         assert rec["agency"] == "NHC" and rec["id"] == "nhc-al142024"
 
     def test_without_a_valid_time_a_point_is_its_hours_after_the_advisory_s_synoptic_time(self):
-        [s] = nhc.parse_status(json.loads(status(storm())), now=NOW)
+        [s] = nhc.parse_status(json.loads(status(storm())), now=NOW).storms
         got = layers()
         for f in got[5]["features"]:
             f["properties"]["validtime"] = None
         assert [p["at"] for p in nhc.record(s, got, now=NOW)["forecast"]] == ["2024-10-09T00:00:00Z", "2024-10-09T12:00:00Z", "2024-10-10T00:00:00Z"]
 
+    def test_past_points_without_the_storm_in_their_source_are_matched_by_basin_number_and_year(self):
+        [s] = nhc.parse_status(json.loads(status(storm())), now=NOW).storms
+        got = layers()
+        got[10] = fc([past(-94.6, 22.1, 7, "0000", 70, "HU", source="best_track_pts"), past(-91.8, 21.8, 7, "1200", 150, "HU", sid="al152024", source="x"),
+                      {**past(-89.9, 22.0, 8, "0000", 130, "HU"), "properties": {**past(-89.9, 22.0, 8, "0000", 130, "HU")["properties"], "dtg": None}}])
+        assert [p["at"] for p in nhc.record(s, got, now=NOW)["track"]] == ["2024-10-07T00:00:00Z", "2024-10-08T00:00:00Z", "2024-10-08T15:00:00Z"]
+
+    def test_the_lists_keep_to_the_page_s_limits_and_their_times_strictly_increase(self):
+        later = storm(lastUpdate="2024-10-09T03:00:00.000Z")
+        [s] = nhc.parse_status(json.loads(status(later)), now=datetime(2024, 10, 9, 2, tzinfo=UTC)).storms
+        got = layers()
+        got[10] = fc([past(-90 + i * 0.01, 20.0, 1 + i // 24, f"{i % 24:02d}00", 50, "TS") for i in range(100)])
+        rec = nhc.record(s, got, now=NOW)
+        times = [p["at"] for p in [*rec["track"], *rec["forecast"]]]
+        assert len(rec["track"]) <= nhc.MAX_POINTS and times == sorted(set(times))
+        assert rec["forecast"][0]["at"] == "2024-10-09T12:00:00Z"  # 09/0000 is before the storm's latest position
+
     def test_geometry_of_another_advisory_is_never_relabelled(self):
-        [s] = nhc.parse_status(json.loads(status(storm(adv="13"))), now=NOW)
+        [s] = nhc.parse_status(json.loads(status(storm(adv="13"))), now=NOW).storms
         rec = nhc.record(s, layers(adv="12"), now=NOW)
         assert rec["forecast"] == [] and rec["cone"] is None and rec["track"][-1]["at"] == "2024-10-08T15:00:00Z"
 
     def test_a_central_pacific_storm_is_the_cphc_s(self):
-        [s] = nhc.parse_status(json.loads(status(storm(sid="cp012024", name="Hone"))), now=NOW)
+        [s] = nhc.parse_status(json.loads(status(storm(sid="cp012024", name="Hone"))), now=NOW).storms
         assert nhc.record(s, {}, now=NOW)["agency"] == "CPHC"
 
 
@@ -147,6 +178,20 @@ class TestBuild:
     def test_a_layer_that_failed_makes_the_feed_partial(self):
         answers = {k: json.dumps(v).encode() for k, v in layers().items()} | {10: None}
         assert nhc.build(status(storm()), answers, now=NOW)["partial"] == ["past points"]
+
+    def test_a_listed_storm_that_could_not_be_read_is_named_so_the_page_never_says_the_ocean_is_quiet(self):
+        feed = nhc.build(status(storm(issued="2024-10-01T15:00:00.000Z")), {}, now=NOW)
+        assert feed["records"] == [] and feed["partial"] == ["the storm Milton (its advisory could not be read)"]
+
+    @pytest.mark.parametrize("answer", [
+        {"error": {"code": 400, "message": "Invalid query"}},
+        {"type": "FeatureCollection", "features": [], "exceededTransferLimit": True},
+        {"type": "FeatureCollection", "features": [], "properties": {"exceededTransferLimit": True}},
+    ])
+    def test_an_error_or_a_cut_answer_counts_as_no_answer(self, answer):
+        answers = {k: json.dumps(v).encode() for k, v in layers().items()} | {7: json.dumps(answer).encode()}
+        feed = nhc.build(status(storm()), answers, now=NOW)
+        assert feed["partial"] == ["forecast cones"] and feed["records"][0]["cone"] is None
 
     def test_no_active_storm_is_a_feed_too(self):
         feed = nhc.build(status(), {}, now=NOW)

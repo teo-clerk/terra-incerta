@@ -79,6 +79,13 @@ describe("two sources describing one storm", () => {
     expect(preferNhc([g, n]).map((c) => c.id)).toEqual(["nhc-al142024"]);
     expect(preferNhc([g, far]).map((c) => c.id)).toEqual(["gdacs-1", "nhc-ep102024"]);
   });
+
+  it("compares them at the same moment: a day-old GDACS point is matched to where NHC had the storm then", () => {
+    const [g] = decodeCyclones([record({ id: "gdacs-2", name: "FAST-24", track: [point(0, -60, 20)] })], "GDACS");
+    // NHC's storm was at GDACS's point then and has since moved about 900 km.
+    const [n] = decodeCyclones([record({ id: "nhc-al152024", name: "Fast", track: [point(0, -60, 20), point(24, -52, 22)] })], "NHC");
+    expect(preferNhc([g, n]).map((c) => c.id)).toEqual(["nhc-al152024"]);
+  });
 });
 
 describe("a cyclone in words", () => {

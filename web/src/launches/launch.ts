@@ -46,8 +46,9 @@ const MAX_TEXT = 500;
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
 /** The globe draws a launch from a day before the clock's time to two weeks after it. */
-const SHOWN_BEFORE_MS = DAY_MS;
-const SHOWN_AFTER_MS = 14 * DAY_MS;
+/** A launch is drawn while the clock is up to 14 days before it and a day after it (families/familySpans.ts reads these). */
+export const SHOWN_BEFORE_MS = DAY_MS;
+export const SHOWN_AFTER_MS = 14 * DAY_MS;
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const ORDINALS = ["first", "second", "third", "fourth"];
 

@@ -73,7 +73,9 @@ export function decodeFires(r: FireRecords): Fire[] {
 }
 
 /** Drawn from its first detection until a day after its last: what FIRMS's 24 hours can say at the clock's time. */
-export const fireShownAt = (f: Fire, clockMs: number): boolean => clockMs >= f.firstMs && clockMs <= f.lastMs + DAY_MS;
+/** How long after its last detection a fire is still drawn. */
+export const SHOWN_AFTER_LAST_MS = DAY_MS;
+export const fireShownAt = (f: Fire, clockMs: number): boolean => clockMs >= f.firstMs && clockMs <= f.lastMs + SHOWN_AFTER_LAST_MS;
 
 export const pointPx = (frpSum: number): number =>
   Math.min(MAX_PX, Math.max(MIN_PX, MIN_PX + PX_PER_DECADE * Math.log10(1 + Math.max(0, frpSum))));

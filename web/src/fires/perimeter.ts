@@ -45,7 +45,7 @@ const KM2_FROM_HA = 10_000;
 const INSTANT = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/;
 const HOUR_MS = 3_600_000;
 /** A perimeter is drawn while the clock is within two days of the file's time: it is a snapshot, not a history. */
-const SHOWN_WITHIN_MS = 48 * HOUR_MS;
+export const SHOWN_WITHIN_MS = 48 * HOUR_MS;
 const KINDS = new Set(["WF", "RX", "CX"]);
 
 const isTextOrNull = (v: unknown) => v === null || (typeof v === "string" && v.length > 0 && v.length <= MAX_TEXT);
