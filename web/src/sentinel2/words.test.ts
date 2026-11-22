@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { areaRows, boxSentText, meterText, pairDatesText, percentText, readingText, servedText, sizeText } from "./words";
+import { areaRows, boxSentText, meterText, pairAskText, pairDatesText, pairNoneText, percentText, readingText, servedText, sizeText } from "./words";
 
 describe("the picture's numbers in words", () => {
   it("writes sizes as the Network panel does", () => {
@@ -113,5 +113,20 @@ describe("the byte meter", () => {
 
   it("leaves the files out when the catalogue did not give every size", () => {
     expect(meterText(4_600_000, [260_000_000, 0], 0)).toBe("4.6 MB streamed · 0 tiles drawn in your browser");
+  });
+});
+
+describe("the pair's question and its answers of none", () => {
+  it("says what is sent and to whom, with the box", () => {
+    const t = pairAskText("41.80° to 42.00° N, 12.35° to 12.65° E");
+    expect(t).toContain("Element 84 Earth Search receives a box about 20 km across around its last report (41.80° to 42.00° N, 12.35° to 12.65° E) and the two date ranges;");
+    expect(t).toContain("it and Amazon's archive see your IP address");
+  });
+
+  it("tells nothing listed from nothing clear, after and before", () => {
+    expect(pairNoneText({ missing: "after", screened: 0, listed: { before: 4, after: 0 } })).toMatch(/^The Sentinel-2 archive lists no picture of here taken since the first report yet/);
+    expect(pairNoneText({ missing: "after", screened: 5, listed: { before: 4, after: 7 } })).toMatch(/^No Sentinel-2 picture since the first report is clear enough here yet: 7 listed, 5 cloud masks read\./);
+    expect(pairNoneText({ missing: "before", screened: 5, listed: { before: 3, after: 2 } })).toBe(
+      "No clear picture of the same tile from the 60 days before the first report (3 listed), so there is nothing to compare the picture after with.");
   });
 });

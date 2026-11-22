@@ -42,12 +42,13 @@ export function keyLayerOf<T extends Keyed>(layers: readonly T[], enabled: Reado
 
 /** The switches as drawn while the console's measured look holds ``held`` on (it is on and its group's others are off),
  * and while a story shows ``story``: only the story's overlays, its daily picture if it names one, over the rest of
- * the visitor's switches. The visitor's own switches are left as they were, and come back when the hold or the story
- * ends. */
+ * the visitor's switches. ``null`` is no story; an empty list is a chapter that names no row, which still sets the
+ * visitor's overlays aside. The visitor's own switches are left as they were, and come back when the hold or the
+ * story ends. */
 export function drawnSwitches(layers: readonly Choosable[], chosen: Readonly<Record<string, boolean>>, held: string | null,
-  story: readonly string[] = []): Readonly<Record<string, boolean>> {
+  story: readonly string[] | null = null): Readonly<Record<string, boolean>> {
   const looked = held ? withToggle(layers, chosen, held, true) : chosen;
-  if (story.length === 0) return looked;
+  if (story === null) return looked;
   const overlay = new Set(layers.filter((l) => exclusiveGroup(l) === "overlay").map((l) => l.id));
   const cleared = Object.fromEntries(Object.entries(looked).map(([id, on]) => [id, on && !overlay.has(id)]));
   return story.reduce((drawn, id) => withToggle(layers, drawn, id, true), cleared);

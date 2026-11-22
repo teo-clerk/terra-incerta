@@ -374,6 +374,128 @@ test("a fire's pictures before and after lie side by side under a divider the ke
   await expect.poll(() => rgbAtBurn(page).then((c) => close(c, infraredOf(SCENE.reflectance.nw))), { timeout: 30_000 }).toBe(true);
 });
 
+// The wildfire story's 10 m chapters (fusion phase 6, stage 2) over the same fixture fire: they ask first, in the
+// card's words; left unanswered the story waits and sends nothing; agreed, they show the pair at the box the card
+// would send, then the planted burnt square as "high", with the burned area by class.
+const HOUR = 3_600_000;
+const STORY_FIRES = {
+  feed: "fires", version: 1, generated: isoSecond(NOW_MS - 30 * 60_000), true_at: isoSecond(Math.floor((NOW_MS - HOUR) / 60_000) * 60_000),
+  source: "NASA FIRMS active fires, the last 24 hours", licence: "NASA supports full and open sharing of data",
+  attribution: "Active fire data: NASA FIRMS (LANCE, ESDIS)", partial: [],
+  records: {
+    base: isoSecond(Math.floor((NOW_MS - 6 * HOUR) / 60_000) * 60_000), grid_deg: 0.05, detections: 3, fires: 1,
+    id: ["f14001"], lat: [-19.0], lon: [122.3], span_km: [1.0], area_km: [0], n: [3], frp_max: [9.0], frp_sum: [20.0], first: [0], last: [200], sats: [1], night: [0],
+  },
+};
+
+async function playFireStory(page: Page) {
+  await page.route("**/data/feeds/fires.json", (route) => route.fulfill({ json: STORY_FIRES }));
+  await openGlobe(page, "/#/", { extraEvents: [FIRE] });
+  const offer = page.getByRole("region", { name: "Today's story" });
+  await expect(offer).toContainText(FIRE.title);
+  await offer.getByRole("button", { name: "Play the story" }).click();
+  await expect.poll(() => page.evaluate(() => window.__eoatlas!.story()?.phase)).toBe("ready");
+  const panel = page.getByRole("region", { name: `Story: ${FIRE.title}` });
+  await expect(panel).toBeVisible();
+  return panel;
+}
+const storyNow = (page: Page) => page.evaluate(() => window.__eoatlas!.story());
+
+test("a wildfire's story asks before its 10 m chapters, in the card's words; unattended it waits and sends nothing, and ending it there sends nothing", async ({ page }) => {
+  const served = await serveSentinel2(page, undefined, [[SMOKY, "cloudy"], [AFTER, "after"], [BEFORE, "clear"]]);
+  const panel = await playFireStory(page);
+  expect((await storyNow(page))!.chapters).toEqual(["Where it was first reported", "Heat seen from orbit", "Before and after, at 10 m", "How badly it burned"]);
+  await page.evaluate(() => window.__eoatlas!.storyAct({ type: "chapter", index: 2 }));
+  await expect(panel.getByRole("heading", { name: "Before and after, at 10 m" })).toBeVisible();
+  await expect(panel).toContainText("Element 84 Earth Search receives a box about 20 km across around its last report (41.80–42.00° N, 12.35–12.65° E) and the two date ranges");
+  await expect(panel.getByRole("button", { name: "Show the pictures" })).toBeVisible();
+  // Playing, but its time stands still at the question: Play cannot walk past it.
+  await expect.poll(async () => (await storyNow(page))!.gate).toBe("consent");
+  const at = (await storyNow(page))!.elapsedSec;
+  expect((await storyNow(page))!.playing).toBe(true);
+  await page.waitForTimeout(1500);
+  expect((await storyNow(page))!.elapsedSec).toBe(at);
+  await panel.getByRole("button", { name: "Pause the story" }).click();
+  await panel.getByRole("button", { name: "Play the story" }).click();
+  await page.waitForTimeout(500);
+  expect((await storyNow(page))!.elapsedSec).toBe(at);
+  // The next chapter asks too; nothing has gone to the archive.
+  await panel.getByRole("button", { name: "Next chapter" }).click();
+  await expect(panel.getByRole("heading", { name: "How badly it burned" })).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Show the pictures" })).toBeVisible();
+  expect(served.requests).toEqual([]);
+  await panel.getByRole("button", { name: "End the story here" }).click();
+  await expect(panel).toBeHidden();
+  expect(await storyNow(page)).toBeNull();
+  // Longer than the pause before a search starts (START_DELAY_MS), so a search that slipped through would show.
+  await page.waitForTimeout(1500);
+  expect(served.requests).toEqual([]);
+  expect(seriousProblems()).toEqual([]);
+});
+
+test("agreed, the story's 10 m chapters show the pair at the card's box, then the burnt square as high, with the area by class", async ({ page }) => {
+  test.setTimeout(150_000);
+  const served = await serveSentinel2(page, undefined, [[SMOKY, "cloudy"], [AFTER, "after"], [BEFORE, "clear"]]);
+  const panel = await playFireStory(page);
+  await page.evaluate(() => window.__eoatlas!.storyAct({ type: "chapter", index: 2 }));
+  await panel.getByRole("button", { name: "Show the pictures" }).click();
+  await expect(panel.getByRole("button", { name: "Show the pictures" })).toHaveCount(0);
+  await expect(panel.getByRole("button", { name: "Pause the story" })).toBeFocused();
+  // Agreed, the panel says what the chapter sends, as the card does after its yes, with the way to stop.
+  await expect(panel).toContainText("This chapter sends Element 84 Earth Search a box about 20 km across around the fire's last report (41.80–42.00° N, 12.35–12.65° E)");
+  await expect(panel.getByRole("button", { name: "Stop sending places" })).toBeVisible();
+  // The same two searches as the card's, each sending the same box and nothing more.
+  await expect.poll(() => served.searches.length).toBe(2);
+  expect(served.searches.map((b) => (b as { bbox: number[] }).bbox)).toEqual([[12.35, 41.8, 12.65, 42], [12.35, 41.8, 12.65, 42]]);
+  await expect(panel.getByText(new RegExp(`^Before: Sentinel-2C on ${formatDate(BEFORE)}, 9\\d % clear\\. After: Sentinel-2C on ${formatDate(AFTER)}, 100 % clear\\.`))).toBeVisible({ timeout: 30_000 });
+  // The clock goes to the picture after, so both are drawn; the camera flies down to the box; the divider is there.
+  await expect.poll(async () => Math.abs((await page.evaluate(() => window.__eoatlas!.clockMs())) - AFTER.getTime())).toBeLessThanOrEqual(1);
+  await expect.poll(() => page.evaluate(() => window.__eoatlas!.cameraHeightKm()), { timeout: 30_000 }).toBeLessThan(60);
+  await expect(page.getByRole("slider", { name: "Before and after divider" })).toBeVisible();
+  await expect.poll(() => rgbAtBurn(page).then((c) => close(c, infraredOf(SCENE.reflectance.nw))), { timeout: 45_000 }).toBe(true);
+
+  // Severity: its time waits for the count, then the square is High and the area is given by class.
+  await panel.getByRole("button", { name: "Next chapter" }).click();
+  await expect(panel.getByRole("heading", { name: "How badly it burned" })).toBeVisible();
+  await expect(page.getByRole("slider", { name: "Before and after divider" })).toHaveCount(0);
+  const high = SEVERITY.find((c) => c.label === "High")!;
+  await expect.poll(() => rgbAtBurn(page).then((c) => close(c, high.rgb)), { timeout: 30_000 }).toBe(true);
+  // High first; the square's edges add slivers of the other classes after it, as on the card.
+  await expect(panel.getByText(/^Burned, at any severity: 1[5-7] km² of the 55\d km² box\. High 1[5-7] km²[,.]/)).toBeVisible({ timeout: 30_000 });
+  await expect.poll(async () => (await storyNow(page))!.gate, { timeout: 30_000 }).toBeNull();
+  // The live region said the chapter's text when it began; now it says only the count.
+  await expect(page.getByRole("status").filter({ hasText: /^Burned, at any severity: 1[5-7] km² of the 55\d km² box\./ })).toHaveCount(1);
+
+  // Ending the story takes the pictures away with it.
+  await page.keyboard.press("Escape");
+  await expect(panel).toBeHidden();
+  await expect.poll(() => rgbAtBurn(page).then((c) => close(c, high.rgb))).toBe(false);
+  expect(seriousProblems()).toEqual([]);
+});
+
+test("Stop sending places in the story withdraws the yes: the pictures go and the chapter asks again", async ({ page }) => {
+  test.setTimeout(120_000);
+  const served = await serveSentinel2(page, undefined, [[SMOKY, "cloudy"], [AFTER, "after"], [BEFORE, "clear"]]);
+  const panel = await playFireStory(page);
+  await page.evaluate(() => window.__eoatlas!.storyAct({ type: "chapter", index: 2 }));
+  await panel.getByRole("button", { name: "Show the pictures" }).click();
+  await expect(page.getByRole("slider", { name: "Before and after divider" })).toBeVisible({ timeout: 30_000 });
+  await panel.getByRole("button", { name: "Stop sending places" }).click();
+  await expect(panel.getByRole("button", { name: "Show the pictures" })).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Play the story" }).or(panel.getByRole("button", { name: "Pause the story" }))).toBeFocused();
+  await expect(page.getByRole("slider", { name: "Before and after divider" })).toHaveCount(0);
+  expect((await storyNow(page))!.gate).toBe("consent");
+  // Back a chapter and on again: still asked, and nothing more sent.
+  const sent = served.searches.length;
+  await panel.getByRole("button", { name: "Previous chapter" }).click();
+  await panel.getByRole("button", { name: "Next chapter" }).click();
+  await expect(panel.getByRole("heading", { name: "Before and after, at 10 m" })).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Show the pictures" })).toBeVisible();
+  await page.waitForTimeout(1500);
+  expect(served.searches.length).toBe(sent);
+  expect(seriousProblems()).toEqual([]);
+});
+
 test("a storm and an earthquake offer no 10 m picture, and say why", async ({ page }) => {
   const served = await serveSentinel2(page);
   await openGlobe(page, "/#/?event=eonet-EONET_9001");

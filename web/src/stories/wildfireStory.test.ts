@@ -56,7 +56,7 @@ describe("a wildfire's story", () => {
     const none = wildfireStory(PERRY, { fires: fires([fire({ lat: 33, lon: -86 })]), window: WINDOW });
     expect(none.chapters[1].text).toBe("In the 24 hours to 10:00 UTC on 22 Nov 2026, NASA FIRMS has no detection of heat within 10 km of the fire's latest report: it may be out, burning too low for the sensors to see, or under cloud.");
     const unloaded = wildfireStory(PERRY, { fires: null, window: WINDOW });
-    expect(unloaded.chapters).toHaveLength(1);
+    expect(unloaded.chapters.map((c) => c.title)).toEqual(["Where it was first reported", "Before and after, at 10 m", "How badly it burned"]);
     expect(unloaded.note).toBe("The fire detections did not load, so the heat seen from orbit is left out.");
     expect(none.note).toBeNull();
   });
@@ -74,10 +74,24 @@ describe("a wildfire's story", () => {
     const minViewKm = registry.layers.find((l) => l.id === "viirs_true_colour")?.min_view_km ?? 0;
     expect(minViewKm).toBeGreaterThan(0);
     const s = wildfireStory(PERRY, { fires: fires([fire({})]), window: WINDOW });
-    for (const c of s.chapters) {
+    for (const c of s.chapters.filter((x) => !x.picture)) {
       expect(c.layers).toContain("viirs_true_colour");
       expect("alt" in c.camera && c.camera.alt / 1000).toBeGreaterThanOrEqual(2 * minViewKm);
     }
+  });
+
+  it("ends at 10 m, before and after then how badly it burned, over the box around the latest report, asking first", () => {
+    const s = wildfireStory(PERRY, { fires: fires([fire({})]), window: WINDOW, pictureView: { lat: 31.15, lon: -88.95, alt: 31_000 } });
+    const [pair, severity] = s.chapters.slice(2);
+    expect(pair).toMatchObject({ title: "Before and after, at 10 m", picture: "pair", clock: "keep", layers: [], confidence: "measured", source: ["sentinel2", "eonet"] });
+    expect(pair.camera).toEqual({ lat: 31.15, lon: -88.95, alt: 31_000, heading: 0, pitch: -90, roll: 0 });
+    expect(pair.text).toContain("Burned ground shows red-brown");
+    expect(severity).toMatchObject({ title: "How badly it burned", picture: "severity", clock: "keep", layers: [], confidence: "estimated", flightSec: 0 });
+    expect(severity.camera).toEqual(pair.camera);
+    expect(severity.text).toContain("Landsat in forests of the western United States");
+    expect(severity.text).toContain("a floor, not a ceiling");
+    // Without a view measured on this screen, the latest report is looked at from 40 km.
+    expect(wildfireStory(PERRY, { fires: null, window: WINDOW }).chapters[1].camera).toEqual({ lat: 31.2, lon: -89.0, alt: 40_000, heading: 0, pitch: -90, roll: 0 });
   });
 
   it("passes the player's rules, its heat chapter inside the fire file's span", () => {

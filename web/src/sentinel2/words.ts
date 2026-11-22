@@ -130,6 +130,28 @@ export function areaRows(c: SeverityCounts, regionKm2: number): { label: string;
   return order.filter((i) => c.byClass[i] > 0).map((i) => ({ label: SEVERITY[i].label, index: i, km2: round(shareKm2(c.byClass[i], c, regionKm2)) }));
 }
 
+/** The pair's question, in the card's words; a story asks it again in the same words, since the yes is the same. */
+export function pairAskText(box: string): string {
+  return "Finds the newest clear Sentinel-2 picture since the fire was first reported, and the newest clear one of the same "
+    + "tile from up to 60 days before it, and lays them side by side on the globe. Element 84 Earth Search receives a box "
+    + `about 20 km across around its last report (${box}) and the two date ranges; it and Amazon's archive see your `
+    + "IP address, as any site does, and the archive sees which parts of the pictures you look at.";
+}
+
+/** Why there is no pair: nothing listed since the first report, nothing clear since, or nothing clear before. */
+export function pairNoneText(n: { missing: "before" | "after"; screened: number; listed: { before: number; after: number } }): string {
+  // Nothing listed is a different answer from nothing clear: the archive has no picture of here since then at all.
+  if (n.missing === "after" && n.listed.after === 0) {
+    return "The Sentinel-2 archive lists no picture of here taken since the first report yet, so there is no picture after to "
+      + "show. Passes reach the archive within a day or so; it may hold one later.";
+  }
+  return n.missing === "after"
+    ? `No Sentinel-2 picture since the first report is clear enough here yet: ${n.listed.after} listed, ${n.screened} cloud `
+      + "masks read. The mask calls thick smoke cloud, and a fire reported in the last few days may not have been passed over."
+    : `No clear picture of the same tile from the 60 days before the first report (${n.listed.before} listed), so there is `
+      + "nothing to compare the picture after with.";
+}
+
 /** Square kilometres as the card writes them. */
 export const km2Text = (v: number) => `${v < 10 ? v.toFixed(1) : Math.round(v).toLocaleString("en-GB")} km²`;
 

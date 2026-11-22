@@ -10,6 +10,9 @@
 import { JulianDate } from "@cesium/core";
 import type { CesiumWidget } from "@cesium/engine";
 import { useCallback, useMemo, useRef, useState, type MutableRefObject } from "react";
+import { latestReport } from "../events/track";
+import type { Mode } from "../sentinel2/bands";
+import type { FireTarget } from "../sentinel2/usePair";
 import type { Chapter, Family } from "../stories/format";
 import type { StoryHandle, StorySubject } from "../stories/handle";
 
@@ -31,6 +34,11 @@ export interface Telling {
   families: { wants: readonly Family[]; shows: readonly Family[] };
   /** The chapter in words, for the live region the page keeps mounted. */
   status: string;
+  /** A 10 m chapter's fire, as the fire's card looks for its pictures (the same box), and the view; null otherwise. */
+  pairTarget: FireTarget | null;
+  pairMode: Mode | null;
+  /** Holds the clock at a moment (a 10 m picture's), if the clock's window reaches it; false if it does not. */
+  holdClock: (ms: number) => boolean;
   handle: MutableRefObject<StoryHandle | null>;
   begin: (subject: StorySubject) => void;
   apply: (chapter: Chapter) => void;
@@ -51,6 +59,7 @@ export function useStory({ viewer, refreshClock, clockWindow, speed, playing, se
   const [wind, setWind] = useState(false);
   const [shows, setShows] = useState<readonly Family[]>(NONE as readonly Family[]);
   const [status, setStatus] = useState("");
+  const [picture, setPicture] = useState<Chapter["picture"] | null>(null);
   const handle = useRef<StoryHandle | null>(null);
   const giveBack = useRef<GiveBack | null>(null);
 
@@ -74,6 +83,7 @@ export function useStory({ viewer, refreshClock, clockWindow, speed, playing, se
   const apply = useCallback((c: Chapter) => {
     setLayers((prev) => (sameIds(prev, c.layers) ? prev : [...c.layers]));
     setWind(c.wind ?? false);
+    setPicture(c.picture ?? null);
     const families = c.families ?? [];
     setShows((prev) => (sameIds(prev, families) ? prev : [...families]));
     if (c.clock === "keep" || !viewer) return;
@@ -92,6 +102,7 @@ export function useStory({ viewer, refreshClock, clockWindow, speed, playing, se
     setWind(false);
     setShows(NONE as readonly Family[]);
     setStatus("");
+    setPicture(null);
     if (!g || !viewer) return;
     setClockTo(g.clockMs + (g.animate ? (Date.now() - g.wallMs) * g.multiplier : 0));
     viewer.clock.multiplier = g.multiplier;
@@ -100,7 +111,23 @@ export function useStory({ viewer, refreshClock, clockWindow, speed, playing, se
     setPlaying(g.playing);
   }, [viewer, setClockTo, setSpeed, setPlaying]);
 
+  const holdClock = useCallback((ms: number) => {
+    if (!viewer || (clockWindow && (ms < clockWindow.start.getTime() || ms > clockWindow.stop.getTime()))) return false;
+    setClockTo(ms);
+    viewer.clock.shouldAnimate = false;
+    setPlaying(false);
+    return true;
+  }, [viewer, clockWindow, setClockTo, setPlaying]);
+
+  const event = picture && subject?.kind === "wildfire" ? subject.event : null;
+  const pairTarget = useMemo<FireTarget | null>(() => {
+    if (!event) return null;
+    const r = latestReport(event);
+    return { id: event.id, lat: r.lat, lon: r.lon, firstReport: event.reports[0].at };
+  }, [event]);
+  const pairMode: Mode | null = picture === "severity" ? "severity" : picture === "pair" ? "infrared" : null;
+
   const wantsKey = wantsOf(subject).join(",");
   const families = useMemo(() => ({ wants: wantsKey ? (wantsKey.split(",") as Family[]) : (NONE as readonly Family[]), shows }), [wantsKey, shows]);
-  return { subject, layers, wind, families, status, handle, begin, apply, end, setStatus };
+  return { subject, layers, wind, families, status, pairTarget, pairMode, holdClock, handle, begin, apply, end, setStatus };
 }

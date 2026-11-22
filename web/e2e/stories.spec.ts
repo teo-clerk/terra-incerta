@@ -56,43 +56,51 @@ test("a wildfire's story plays from the invitation: where it was first reported,
   await page.getByRole("button", { name: "Pause the clock" }).click();
   await play(page);
   const p = panel(page);
-  // Chapter 1: the first report's day, over that day's true colour, the clock held there; the story is playing.
-  await expect(p).toContainText("Chapter 1 of 2");
+  // It plays at once, its play button focused; paused here, so each chapter can be read before it moves on.
+  await expect(page.getByRole("button", { name: "Pause the story" })).toBeFocused();
+  await page.evaluate(() => { window.__eoatlas!.storyAct({ type: "pause" }); window.__eoatlas!.storyAct({ type: "chapter", index: 0 }); });
+  // Chapter 1: the first report's day, over that day's true colour, the clock held there.
+  await expect(p).toContainText("Chapter 1 of 4");
   await expect(p.getByRole("heading", { name: "Where it was first reported" })).toBeVisible();
   await expect(p).toContainText("first reported Wildfire Old Burn, Lake, Oregon here on");
   await expect(p).toContainText("Reported as an agency reported it, not measured here.");
   await expect(p).toContainText(`From NASA's event tracker (EONET) and ${TRUE_COLOUR}.`);
-  await expect(page.getByRole("button", { name: "Pause the story" })).toBeFocused();
   await expect.poll(() => clockMs(page)).toBe(FIRST_REPORT);
   await expect.poll(() => drawnRows(page)).toContain("viirs_true_colour");
   await expect(page.getByRole("button", { name: "Run the clock" })).toBeVisible();
   // The page's live region says the chapter.
-  await expect(page.getByRole("status").filter({ hasText: "Chapter 1 of 2: Where it was first reported." })).toHaveCount(1);
+  await expect(page.getByRole("status").filter({ hasText: "Chapter 1 of 4: Where it was first reported." })).toHaveCount(1);
   expect(firesAsked.length).toBe(1);
 
   // The arrow keys step a chapter (the focus is on the panel's play button).
+  await expect(p.getByRole("button", { name: "Play the story" })).toBeFocused();
   await page.keyboard.press("ArrowRight");
-  await expect(p).toContainText("Chapter 2 of 2");
+  await expect(p).toContainText("Chapter 2 of 4");
   await expect(p.getByRole("heading", { name: "Heat seen from orbit" })).toBeVisible();
   await expect(p).toContainText("NASA FIRMS has 6 detections of heat within 10 km of the fire's latest report, by VIIRS on NOAA-20; the strongest radiated 13 MW.");
   await expect(p).toContainText("Measured by a satellite's instrument.");
   await expect.poll(() => clockMs(page)).toBe(TRUE_AT);
   await page.keyboard.press("ArrowLeft");
-  await expect(p).toContainText("Chapter 1 of 2");
+  await expect(p).toContainText("Chapter 1 of 4");
   // The chapter bar's parts are buttons to their chapters.
   await p.getByRole("button", { name: "Chapter 2: Heat seen from orbit" }).click();
-  await expect(p).toContainText("Chapter 2 of 2");
+  await expect(p).toContainText("Chapter 2 of 4");
   await expect(p.getByRole("button", { name: "Chapter 2: Heat seen from orbit" })).toHaveAttribute("aria-current", "step");
 
-  // Pause holds the story's time; play moves it on.
+  // Play moves the story's time on; pause holds it.
+  const before = (await story(page))!.elapsedSec;
+  await p.getByRole("button", { name: "Play the story" }).click();
+  await expect.poll(async () => (await story(page))!.elapsedSec).toBeGreaterThan(before);
   await p.getByRole("button", { name: "Pause the story" }).click();
   const paused = (await story(page))!.elapsedSec;
   await page.waitForTimeout(600);
   expect((await story(page))!.elapsedSec).toBe(paused);
-  await p.getByRole("button", { name: "Play the story" }).click();
-  await expect.poll(async () => (await story(page))!.elapsedSec).toBeGreaterThan(paused);
 
-  // Next from the last chapter ends it: the panel says so and offers Done.
+  // The 10 m chapters ask first (sentinel2.spec plays them); Next past both ends the story: the panel says so.
+  await p.getByRole("button", { name: "Next chapter" }).click();
+  await expect(p.getByRole("button", { name: "Show the pictures" })).toBeVisible();
+  await p.getByRole("button", { name: "Next chapter" }).click();
+  await expect(p).toContainText("Chapter 4 of 4");
   await p.getByRole("button", { name: "Next chapter" }).click();
   await expect(p).toContainText("The end of the story");
   expect((await story(page))!.ended).toBe(true);

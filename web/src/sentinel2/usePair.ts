@@ -185,7 +185,9 @@ function usePairRun(viewer: CesiumWidget | null, session: string | null, refs: R
     setRun({ session, state: SEARCHING, progress: NO_PROGRESS, burn: NOT_MEASURED });
     // Updates from a session that has been replaced are dropped.
     const update = (f: (r: Run) => Run) => setRun((prev) => (prev?.session === session ? f(prev) : prev));
-    return startLater(() => startPair(viewer, t, {
+    // Left (the target gone, or the yes withdrawn), the run goes with it: coming back to the same place is a new search,
+    // never one render of the old answer.
+    const stop = startLater(() => startPair(viewer, t, {
       state: (state) => update((r) => ({ ...r, state })),
       burn: (burn) => update((r) => ({ ...r, burn })),
       progress: (f) => update((r) => { const p = f(r.progress); return p === r.progress ? r : { ...r, progress: p }; }),
@@ -193,6 +195,7 @@ function usePairRun(viewer: CesiumWidget | null, session: string | null, refs: R
       const m = refs.current.mode;
       return pairModes(found.before, found.after).includes(m) ? m : "true";
     }));
+    return () => { stop(); setRun(null); };
   }, [viewer, session, refs, live]);
   return run && run.session === session ? run : null;
 }

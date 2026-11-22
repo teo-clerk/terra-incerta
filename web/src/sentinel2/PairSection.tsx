@@ -13,7 +13,7 @@ import type { BurnState, PairView } from "./usePair";
 import { SPLIT_INPUT_ID } from "./SplitHandle";
 import { useSceneReading } from "./useScene";
 import { ViewSwitch } from "./ViewSwitch";
-import { areaRows, km2Text, meterText, MODE_WORDS, pairDatesText, percentText, sizeText } from "./words";
+import { areaRows, km2Text, meterText, MODE_WORDS, pairAskText, pairDatesText, pairNoneText, percentText, sizeText } from "./words";
 
 type Props = {
   view: PairView;
@@ -33,12 +33,7 @@ function Ask({ boxText, onAsk }: { boxText: string; onAsk: () => void }) {
       <button type="button" className="sign-button small" onClick={onAsk}>
         <Icon name="camera" size={20} /><span>See before and after at 10 m</span>
       </button>
-      <p className="sheet-small">
-        Finds the newest clear Sentinel-2 picture since the fire was first reported, and the newest clear one of the same
-        tile from up to 60 days before it, and lays them side by side on the globe. Element 84 Earth Search receives a box
-        about 20 km across around its last report ({boxText}) and the two date ranges; it and Amazon&apos;s archive see your
-        IP address, as any site does, and the archive sees which parts of the pictures you look at.
-      </p>
+      <p className="sheet-small">{pairAskText(boxText)}</p>
     </div>
   );
 }
@@ -184,28 +179,7 @@ function Body(props: Props & { onRetry: () => void }) {
       </div>
     );
   }
-  if (state.kind === "none") {
-    // Nothing listed is a different answer from nothing clear: the archive has no picture of here since then at all.
-    if (state.missing === "after" && state.listed.after === 0) {
-      return (
-        <p className="sheet-small">
-          The Sentinel-2 archive lists no picture of here taken since the first report yet, so there is no picture after to
-          show. Passes reach the archive within a day or so; it may hold one later.
-        </p>
-      );
-    }
-    return state.missing === "after" ? (
-      <p className="sheet-small">
-        No Sentinel-2 picture since the first report is clear enough here yet: {state.listed.after} listed, {state.screened} cloud
-        masks read. The mask calls thick smoke cloud, and a fire reported in the last few days may not have been passed over.
-      </p>
-    ) : (
-      <p className="sheet-small">
-        No clear picture of the same tile from the 60 days before the first report ({state.listed.before} listed), so there is
-        nothing to compare the picture after with.
-      </p>
-    );
-  }
+  if (state.kind === "none") return <p className="sheet-small">{pairNoneText(state)}</p>;
   return <Ready {...props} />;
 }
 

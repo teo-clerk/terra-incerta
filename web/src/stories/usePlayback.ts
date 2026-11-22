@@ -13,6 +13,7 @@ import { governorOf } from "../globe/renderGovernor";
 import { poseAt, type Pose } from "./camera";
 import { poseOf, setPose } from "./cameraPose";
 import type { Chapter, Story } from "./format";
+import type { PictureGate } from "./gate";
 import { START, step, type PlaybackAction, type PlaybackState } from "./playback";
 import { chapterTiming, seek, type Timed } from "./timeline";
 
@@ -25,16 +26,18 @@ type Args = {
   /** Whether a key pressed on this target belongs to the globe (the globe itself, or the page's body). */
   keyScope: (target: EventTarget | null) => boolean;
   panel: RefObject<HTMLElement | null>;
+  /** What a chapter waits for before its time moves (gate.ts); its time stands still while this is not null. */
+  gateOf: (chapter: Chapter) => PictureGate;
 };
 
-export type Playback = { state: PlaybackState; dispatch: Dispatch<PlaybackAction>; timed: readonly Timed[]; totalSec: number };
+export type Playback = { state: PlaybackState; dispatch: Dispatch<PlaybackAction>; timed: readonly Timed[]; totalSec: number; gate: PictureGate };
 
 type Flight = { from: Pose; p0: number; done: boolean };
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 const isPose = (c: Chapter["camera"]): c is Pose => !("ride" in c);
 
-export function usePlayback({ viewer, story, reduceMotion, apply, setStatus, keyScope, panel }: Args): Playback {
+export function usePlayback({ viewer, story, reduceMotion, apply, setStatus, keyScope, panel, gateOf }: Args): Playback {
   // The pose the camera had when the story started: the first chapter flies from it.
   const [start] = useState(() => poseOf(viewer));
   const timed = useMemo<Timed[]>(() => story.chapters.map((c) => ({
@@ -44,6 +47,7 @@ export function usePlayback({ viewer, story, reduceMotion, apply, setStatus, key
   // It plays at once: the press that started the story was the visitor's.
   const [state, dispatch] = useReducer((s: PlaybackState, a: PlaybackAction) => step(s, a, timed), { ...START, playing: true });
   const flight = useRef<Flight | null>(null);
+  const gate = gateOf(story.chapters[state.index]);
 
   const place = (elapsedSec: number) => {
     const f = flight.current;
@@ -67,8 +71,8 @@ export function usePlayback({ viewer, story, reduceMotion, apply, setStatus, key
     // ``place`` reads this render's flight and times; the chapter is entered once per visit, not per render.
   }, [state.visit, state.index, state.playing, state.elapsedSec, story, apply, setStatus, viewer]);
 
-  // The globe keeps drawing while the story plays.
-  useEffect(() => { governorOf(viewer)?.hold("story", state.playing); }, [viewer, state.playing]);
+  // The globe keeps drawing while the story's time moves.
+  useEffect(() => { governorOf(viewer)?.hold("story", state.playing && !gate); }, [viewer, state.playing, gate]);
   useEffect(() => () => governorOf(viewer)?.hold("story", false), [viewer]);
 
   // Play resumed: a flight left half way goes on from the camera's place.
@@ -86,8 +90,10 @@ export function usePlayback({ viewer, story, reduceMotion, apply, setStatus, key
   // dragging the globe during a pause redraws the page) leaves the camera where the visitor put it.
   useEffect(() => { if (state.playing) place(state.elapsedSec); }, [state.playing, state.elapsedSec]);
 
+  // Time moves while the story plays and its chapter waits for nothing (a 10 m chapter waits for the visitor's yes,
+  // then its pictures); the visitor's own play or pause is left as it was either way.
   useEffect(() => {
-    if (!state.playing) return;
+    if (!state.playing || gate) return;
     let last = performance.now();
     let id = requestAnimationFrame(function frame(now) {
       dispatch({ type: "tick", dtSec: (now - last) / 1000 });
@@ -95,7 +101,7 @@ export function usePlayback({ viewer, story, reduceMotion, apply, setStatus, key
       id = requestAnimationFrame(frame);
     });
     return () => cancelAnimationFrame(id);
-  }, [state.playing]);
+  }, [state.playing, gate]);
 
   useEffect(() => {
     const canvas = viewer.canvas;
@@ -121,5 +127,5 @@ export function usePlayback({ viewer, story, reduceMotion, apply, setStatus, key
     return () => window.removeEventListener("keydown", onKey);
   }, [keyScope, panel]);
 
-  return { state, dispatch, timed, totalSec };
+  return { state, dispatch, timed, totalSec, gate };
 }

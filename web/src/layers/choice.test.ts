@@ -89,7 +89,11 @@ describe("the layers a story shows", () => {
   });
   it("draw over the measured look's hold, and with no story the hold is as before", () => {
     expect(drawnSwitches(LAYERS, chosen, "fires", ["sst"])).toEqual({ ...chosen, sst: true, fires: false });
-    expect(drawnSwitches(LAYERS, chosen, "fires", [])).toEqual(drawnSwitches(LAYERS, chosen, "fires"));
-    expect(drawnSwitches(LAYERS, chosen, null, [])).toBe(chosen);
+    expect(drawnSwitches(LAYERS, chosen, "fires", null)).toEqual(drawnSwitches(LAYERS, chosen, "fires"));
+    expect(drawnSwitches(LAYERS, chosen, null, null)).toBe(chosen);
+  });
+  it("set the visitor's overlays aside for a chapter that names no row, as for one that does", () => {
+    expect(drawnSwitches(LAYERS, chosen, null, [])).toEqual({ ...chosen, sst: false });
+    expect(drawnSwitches(LAYERS, chosen, "fires", [])).toEqual({ ...chosen, sst: false, fires: false });
   });
 });

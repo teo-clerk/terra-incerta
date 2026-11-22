@@ -59,15 +59,17 @@ const sameAcross = (page: Page, gapMs: number) => page.evaluate(`(() => {
   return read() === first;
 })()`) as Promise<boolean>;
 
-/** Pauses the clock and waits until the Earth is drawn (a fifth of the shrunk frame lit) and two reads agree, so most
- * tiles have loaded. Two reads of a globe with nothing loaded yet would agree too. */
+/** Pauses the clock and waits until the globe's tiles have loaded and two reads agree. Not "how much is lit": the
+ * landing globe shows today's lighting, and in the evening (UTC) the home view is mostly night, a fifth of the frame
+ * bright or less, so that test failed at those hours. A floor still tells a drawn Earth from a blank canvas. */
 async function stillGlobe(page: Page) {
   await page.getByRole("button", { name: "Pause the clock" }).click();
   let last = "";
   await expect.poll(async () => {
     const pixels = await frame(page);
     const now = JSON.stringify(pixels);
-    const same = now === last && lit(pixels) > (96 * 60) / 5;
+    const loaded = await page.evaluate(() => window.__eoatlas!.tilesLoaded());
+    const same = now === last && loaded && lit(pixels) > (96 * 60) / 50;
     last = now;
     return same;
   }, { intervals: [1000, 1000, 2000], timeout: 60_000 }).toBe(true);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bandLift, bandShift, EARTH_RADIUS_M, groundAngle, heightToFit, HOME_SHARE_OF_HEIGHT, HOME_SHARE_OF_WIDTH, homeHeight, landingPitch, liftAngle, obliqueView, type Vec3 } from "./framing";
+import { bandLift, bandShift, EARTH_RADIUS_M, fitInBand, groundAngle, heightToFit, HOME_SHARE_OF_HEIGHT, HOME_SHARE_OF_WIDTH, homeHeight, landingPitch, liftAngle, obliqueView, type Vec3 } from "./framing";
 
 const RAD = Math.PI / 180;
 const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -170,5 +170,34 @@ describe("the height that fits a picture's width", () => {
     expect(wide).toBeCloseTo((12_500 / Math.tan(Math.PI / 6)) * 1.15, 0);
     expect(tall).toBeGreaterThan(2 * wide);
     expect(tall).toBeLessThan(60_000);
+  });
+});
+
+describe("a box fitted into the part of the canvas a panel leaves", () => {
+  const FOV = Math.PI / 3;
+  it("over the whole canvas, sits in its middle at the height that fits it", () => {
+    const f = fitInBand({ widthM: 20_000, heightM: 20_000 }, { width: 1000, height: 1000 }, { left: 0, top: 0, right: 1000, bottom: 1000 }, FOV);
+    expect(f.alt).toBeCloseTo(heightToFit(20_000, FOV, 1), 6);
+    expect(f.eastM).toBeCloseTo(0, 6);
+    expect(f.northM).toBeCloseTo(0, 6);
+  });
+
+  it("left of a side panel, the camera sits east of the box, so the box shows in the band's middle", () => {
+    // 1440 x 900, panel from x = 990: the band is 990 wide and 848 tall below the header.
+    const f = fitInBand({ widthM: 20_000, heightM: 20_000 }, { width: 1440, height: 900 }, { left: 0, top: 52, right: 990, bottom: 900 }, FOV);
+    const metresPerPx = (1.15 * 20_000) / 848;
+    expect(f.eastM).toBeCloseTo((720 - 495) * metresPerPx, 3);
+    expect(f.northM).toBeCloseTo((476 - 450) * metresPerPx, 3);
+    // The box's 20 km fit the band's height, with the margin.
+    const fovy = 2 * Math.atan(Math.tan(FOV / 2) / 1.6);
+    expect(f.alt).toBeCloseTo((metresPerPx * 900) / 2 / Math.tan(fovy / 2), 3);
+  });
+
+  it("above a phone's panel at the foot, the camera sits south of the box, so the box shows above the panel", () => {
+    const f = fitInBand({ widthM: 20_000, heightM: 20_000 }, { width: 390, height: 844 }, { left: 0, top: 210, right: 390, bottom: 448 }, FOV);
+    expect(f.northM).toBeLessThan(0);
+    expect(f.eastM).toBeCloseTo(0, 6);
+    // Fitted to the band's 238 px height, not the canvas's 390 px width: higher than the whole view would need.
+    expect(f.alt).toBeGreaterThan(heightToFit(20_000, FOV, 390 / 844));
   });
 });

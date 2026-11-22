@@ -21,6 +21,8 @@ declare global {
      * nothing anywhere and holds nothing private, so it ships in the built page the tests run against. */
     __eoatlas?: {
       frameStats: () => FrameStats;
+      /** Whether the globe's tiles for this view have all loaded (Cesium's own count), whatever the hour's lighting. */
+      tilesLoaded: () => boolean;
       jumpDays: (d: number) => void;
       /** The clock's UTC day (it runs ahead of the wall clock at speed, so near midnight the two differ). */
       clockDay: () => string;
@@ -122,6 +124,7 @@ export function useTestHook(viewer: CesiumWidget | null, layers: Layers, refresh
     const frames = trackFrameTimes(viewer);
     window.__eoatlas = {
       frameStats: frames.stats,
+      tilesLoaded: () => viewer.scene.globe.tilesLoaded,
       jumpDays: (d) => { viewer.clock.currentTime = JulianDate.addDays(viewer.clock.currentTime, d, new JulianDate()); refreshClock(); },
       cameraHeightKm: () => cameraHeightKm(viewer),
       band: (norad) => {

@@ -2,8 +2,12 @@
 // the view fires no pointer events, so the player can tell its own camera moves from the visitor's drag.
 
 import { Cartesian3, Math as CesiumMath } from "@cesium/core";
-import type { CesiumWidget } from "@cesium/engine";
-import type { Pose } from "./camera";
+import { PerspectiveFrustum, type CesiumWidget } from "@cesium/engine";
+import { fitInBand, type Rect } from "../globe/framing";
+import { ONE_SHEET_QUERY } from "../globe/flight";
+import { metresPerDegreeLon } from "../sentinel2/grid";
+import { regionAround } from "../sentinel2/stac";
+import { normalizeLongitude, type Pose } from "./camera";
 
 export function poseOf(viewer: CesiumWidget): Pose {
   const { camera } = viewer;
@@ -19,4 +23,47 @@ export function setPose(viewer: CesiumWidget, p: Pose): void {
     destination: Cartesian3.fromDegrees(p.lon, p.lat, p.alt),
     orientation: { heading: CesiumMath.toRadians(p.heading), pitch: CesiumMath.toRadians(p.pitch), roll: CesiumMath.toRadians(p.roll) },
   });
+}
+
+/** Metres per degree of latitude, near enough for an offset of a few kilometres. */
+const METRES_PER_DEGREE_LAT = 111_320;
+/** The gap kept between the story's panel and the pictures. */
+const PANEL_GAP_PX = 8;
+
+/** The part of the canvas the story's panel and the chrome leave uncovered (px from the canvas's top-left): below the
+ * header, and on a phone below the search, tabs and clock and above the panel's tallest (styles/story.css caps it);
+ * on a wider screen left of the panel. Measured when the story is built, while its panel's slot is on the page. */
+function storyBand(viewer: CesiumWidget): Rect {
+  const canvas = viewer.canvas.getBoundingClientRect();
+  const below = (el: Element | null) => (el ? Math.max(0, el.getBoundingClientRect().bottom - canvas.top) : 0);
+  const wrap = viewer.container.closest(".globe-wrap");
+  const slot = wrap?.querySelector(".story-slot") ?? null;
+  const whole = { left: 0, top: below(document.querySelector(".topbar")), right: canvas.width, bottom: canvas.height };
+  if (!wrap || !slot) return whole;
+  if (window.matchMedia(ONE_SHEET_QUERY).matches) {
+    // The cap is a share of the globe's height (a computed max-height keeps its percentage), or a length.
+    const cap = getComputedStyle(slot).maxHeight;
+    const tallest = cap.endsWith("%") ? (parseFloat(cap) / 100) * (wrap as HTMLElement).clientHeight : parseFloat(cap);
+    const panelTop = canvas.height - (Number.isFinite(tallest) ? tallest : canvas.height / 2) - PANEL_GAP_PX * 2;
+    const top = Math.max(whole.top, below(wrap.querySelector(".hud-tabs")), below(wrap.querySelector(".clock-dock")));
+    return { ...whole, top, bottom: Math.max(top + 1, panelTop) };
+  }
+  return { ...whole, right: Math.max(1, slot.getBoundingClientRect().left - canvas.left - PANEL_GAP_PX) };
+}
+
+/** Where the camera looks straight down on the 10 m pictures' box around a point, so the whole box shows beside the
+ * story's panel on this screen, not under it (as "Fly in" frames a picture beside the card, globe/flight.ts). */
+export function pictureView(viewer: CesiumWidget, lat: number, lon: number): { lat: number; lon: number; alt: number } {
+  const r = regionAround(lat, lon);
+  const mid = (r.north + r.south) / 2;
+  const box = { widthM: (r.east - r.west) * metresPerDegreeLon(mid), heightM: (r.north - r.south) * METRES_PER_DEGREE_LAT };
+  const frustum = viewer.camera.frustum;
+  const fov = frustum instanceof PerspectiveFrustum && frustum.fov !== undefined ? frustum.fov : Math.PI / 3;
+  const canvas = { width: viewer.canvas.clientWidth, height: viewer.canvas.clientHeight };
+  const f = fitInBand(box, canvas, storyBand(viewer), fov);
+  return {
+    lat: Math.max(-89, Math.min(89, (r.north + r.south) / 2 + f.northM / METRES_PER_DEGREE_LAT)),
+    lon: normalizeLongitude((r.east + r.west) / 2 + f.eastM / metresPerDegreeLon(mid)),
+    alt: f.alt,
+  };
 }

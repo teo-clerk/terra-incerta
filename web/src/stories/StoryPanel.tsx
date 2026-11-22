@@ -1,10 +1,12 @@
 // The story's panel (fusion phase 6): the chapter in words, where its evidence comes from and how sure it is, a bar
 // of chapters that fills as it plays (each part a button to that chapter), and play, pause, previous and next. Laid
-// out only: the playback is usePlayback.ts's. The chapter's words are announced by the page's own live region.
+// out only: the playback is usePlayback.ts's. The chapter's words are announced by the page's own live region. A 10 m
+// chapter adds its question (in the fire card's words), or what its pictures showed and the colours of the classes.
 
 import type { Dispatch, RefObject } from "react";
 import { Icon } from "../ui/Icon";
 import type { Story } from "./format";
+import type { PictureShown } from "./picturePart";
 import type { PlaybackAction, PlaybackState } from "./playback";
 import { chapterTiming, type Timed } from "./timeline";
 import { confidenceWords, elapsedWords, sourceLine } from "./words";
@@ -20,9 +22,15 @@ type Props = {
   panel: RefObject<HTMLElement | null>;
   playButton: RefObject<HTMLButtonElement | null>;
   onEnd: () => void;
+  picture: PictureShown | null;
+  onAsk: () => void;
+  onStop: () => void;
+  onRetry: (() => void) | null;
 };
 
-export function StoryPanel({ story, kicker, rows, state, dispatch, timed, totalSec, panel, playButton, onEnd }: Props) {
+export function StoryPanel({ story, kicker, rows, state, dispatch, timed, totalSec, panel, playButton, onEnd, picture, onAsk, onStop, onRetry }: Props) {
+  // A button that goes once pressed hands the focus to the play button rather than letting it fall to the page.
+  const thenFocusPlay = (f: () => void) => () => { f(); requestAnimationFrame(() => playButton.current?.focus({ preventScroll: true })); };
   const { index, playing, ended, elapsedSec } = state;
   const chapter = story.chapters[index];
   const sure = confidenceWords(chapter.confidence);
@@ -52,13 +60,45 @@ export function StoryPanel({ story, kicker, rows, state, dispatch, timed, totalS
           );
         })}
       </ol>
-      <div className="story-chapter" key={state.visit}>
+      {/* The words scroll when they are taller than the panel may be (story.css), so the pictures stay in sight; a new
+          chapter starts them at the top. */}
+      <div className="story-body" key={state.visit}>
+      <div className="story-chapter">
         <p className="story-count">{ended ? "The end of the story" : `Chapter ${index + 1} of ${story.chapters.length}`}</p>
         <h3 className="story-chapter-title">{chapter.title}</h3>
+        {/* A 10 m chapter's finding comes first, then how it was made and its limits. */}
+        {picture?.line && <p className="story-picture">{picture.line}</p>}
+        {picture && picture.rows.length > 0 && (
+          // The colours only: the line above gives each class's area in words.
+          <ul className="story-classes" aria-hidden="true">
+            {picture.rows.map((r) => <li key={r.label}><span className="ink" style={{ background: `rgb(${r.rgb.join(", ")})` }} />{r.label}</li>)}
+          </ul>
+        )}
+        {picture && onRetry && (
+          <div className="story-ask-actions"><button type="button" className="tile-button" onClick={thenFocusPlay(onRetry)}>Try again</button></div>
+        )}
         <p className="story-text">{chapter.text}</p>
         <p className="story-source"><strong className="story-sure">{sure.word}</strong> {sure.rest} {sourceLine(chapter.source, rows)}</p>
       </div>
+      {picture?.ask && (
+        <div className="story-ask">
+          <p className="story-ask-text">{picture.ask}</p>
+          <div className="story-ask-actions">
+            <button type="button" className="sign-button small" onClick={thenFocusPlay(onAsk)}>
+              <Icon name="camera" size={18} /><span>Show the pictures</span>
+            </button>
+            <button type="button" className="tile-button" onClick={onEnd}>End the story here</button>
+          </div>
+        </div>
+      )}
+      {picture?.sent && (
+        <p className="story-sent">
+          {picture.sent}{" "}
+          <button type="button" className="link-button" onClick={thenFocusPlay(onStop)}>Stop sending places</button>
+        </p>
+      )}
       {story.note && <p className="story-note">{story.note}</p>}
+      </div>
       <div className="story-controls">
         <button type="button" className="tile-button icon-only" onClick={() => dispatch({ type: "previous" })} aria-label="Previous chapter" title="Previous chapter (←)">
           <Icon name="previous" size={18} />

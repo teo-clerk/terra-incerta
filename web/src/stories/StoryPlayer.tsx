@@ -1,25 +1,34 @@
 // The story player (fusion phase 6): a chunk of its own, loaded when the visitor presses "Play the story". It builds
 // the story from today's data once that data is in (the fire detections for a wildfire, the clock's window), checks
-// it against the rules (format.ts) and plays it; a story the rules refuse is not played, and the panel says why.
+// it against the rules (format.ts) and plays it; a story the rules refuse is not played, and the panel says why. A
+// 10 m chapter waits for the visitor's yes and then its pictures (gate.ts), holds the clock at the picture after, and
+// says what was found.
 
 import type { CesiumWidget } from "@cesium/engine";
 import { useEffect, useRef, useState, type MutableRefObject, type RefObject } from "react";
 import { kindWord } from "../events/describe";
+import { latestReport } from "../events/track";
 import { fireSpan } from "../families/familySpans";
 import type { FiresView } from "../fires/useFires";
 import type { Telling } from "../globe/useStory";
 import type { Layer } from "../lib/types";
+import { regionAround } from "../sentinel2/stac";
+import type { PairView } from "../sentinel2/usePair";
+import { boxText } from "../sentinel2/words";
 import { Icon } from "../ui/Icon";
+import { pictureView } from "./cameraPose";
 import { storyProblems, type Story } from "./format";
+import { pictureGate } from "./gate";
 import type { StoryReport, StorySubject } from "./handle";
 import type { PlaybackAction } from "./playback";
 import { StoryPanel } from "./StoryPanel";
+import { usePictureChapter } from "./usePictureChapter";
 import { usePlayback } from "./usePlayback";
 import { wildfireStory } from "./wildfireStory";
 
 type Props = {
   viewer: CesiumWidget;
-  telling: Pick<Telling, "apply" | "setStatus" | "handle">;
+  telling: Pick<Telling, "apply" | "setStatus" | "handle" | "holdClock">;
   subject: StorySubject;
   layers: readonly Layer[];
   /** The clock's window; null while the satellites that set it are still coming (``windowPending``), or if there are
@@ -30,30 +39,35 @@ type Props = {
   reduceMotion: boolean;
   keyScope: (target: EventTarget | null) => boolean;
   onEnd: () => void;
+  /** The 10 m pictures: whether the visitor agreed this visit, their yes and its withdrawal (the card's Stop sending
+   * places), and the pair the page is finding. */
+  picture: { asked: boolean; onAsk: () => void; onStop: () => void; view: PairView };
 };
 
 type Built = { story: Story; problems: string[] };
 
 const GATHERING = "Gathering what the story is told from…";
-const REPORT_BASE = { id: null, chapters: [], problems: [], note: null, index: 0, playing: false, ended: false, elapsedSec: 0, totalSec: 0, pose: null };
+const REPORT_BASE = { id: null, chapters: [], problems: [], note: null, index: 0, playing: false, ended: false, elapsedSec: 0, totalSec: 0, pose: null, gate: null };
 
 /** The story, once what it is built from has arrived; null until then. */
-function build(subject: StorySubject, fires: FiresView["storyFires"], window: { startMs: number; stopMs: number } | null, layers: readonly Layer[]): Built | null {
+function build(subject: StorySubject, fires: FiresView["storyFires"], window: { startMs: number; stopMs: number } | null,
+  layers: readonly Layer[], view: { lat: number; lon: number; alt: number }): Built | null {
   if (fires === "loading") return null;
   const loaded = fires === "failed" ? null : fires;
-  const story = wildfireStory(subject.event, { fires: loaded, window });
+  const story = wildfireStory(subject.event, { fires: loaded, window, pictureView: view });
   const span = loaded ? fireSpan(loaded.fires, loaded.trueAt.getTime()) : null;
   const problems = storyProblems(story, { layers, window, spans: span ? { fires: { fromMs: span.fromMs, toMs: span.toMs } } : {} });
   return { story, problems };
 }
 
-export default function StoryPlayer({ viewer, telling, subject, layers, clockWindow, windowPending, fires, reduceMotion, keyScope, onEnd }: Props) {
+export default function StoryPlayer({ viewer, telling, subject, layers, clockWindow, windowPending, fires, reduceMotion, keyScope, onEnd, picture }: Props) {
   const { handle } = telling;
   // Built once: a feed refreshed while it plays does not rebuild the chapters under the visitor.
   const [built, setBuilt] = useState<Built | null>(null);
   if (!built && !windowPending) {
     const window = clockWindow ? { startMs: clockWindow.start.getTime(), stopMs: clockWindow.stop.getTime() } : null;
-    const b = build(subject, fires, window, layers);
+    const at = latestReport(subject.event);
+    const b = build(subject, fires, window, layers, pictureView(viewer, at.lat, at.lon));
     if (b) setBuilt(b);
   }
   const report = useRef<StoryReport>({ ...REPORT_BASE, phase: "preparing" });
@@ -91,10 +105,10 @@ export default function StoryPlayer({ viewer, telling, subject, layers, clockWin
       </section>
     );
   }
-  return <Playing {...{ viewer, telling, story: built.story, kicker, layers, reduceMotion, keyScope, onEnd, panel, report, act }} />;
+  return <Playing {...{ viewer, telling, subject, story: built.story, kicker, layers, reduceMotion, keyScope, onEnd, panel, report, act, picture }} />;
 }
 
-type PlayingProps = Pick<Props, "viewer" | "telling" | "layers" | "reduceMotion" | "keyScope" | "onEnd"> & {
+type PlayingProps = Pick<Props, "viewer" | "telling" | "subject" | "layers" | "reduceMotion" | "keyScope" | "onEnd" | "picture"> & {
   story: Story;
   kicker: string;
   panel: RefObject<HTMLElement | null>;
@@ -102,10 +116,17 @@ type PlayingProps = Pick<Props, "viewer" | "telling" | "layers" | "reduceMotion"
   act: MutableRefObject<((a: PlaybackAction) => void) | null>;
 };
 
-function Playing({ viewer, telling, story, kicker, layers, reduceMotion, keyScope, onEnd, panel, report, act }: PlayingProps) {
-  const { apply, setStatus } = telling;
-  const playback = usePlayback({ viewer, story, reduceMotion, apply, setStatus, keyScope, panel });
-  const { state, dispatch, totalSec } = playback;
+function Playing({ viewer, telling, subject, story, kicker, layers, reduceMotion, keyScope, onEnd, panel, report, act, picture }: PlayingProps) {
+  const { apply, setStatus, holdClock } = telling;
+  const { asked, onAsk, onStop, view } = picture;
+  const severity = view.modes.includes("severity");
+  const gateOf = (c: Story["chapters"][number]) => pictureGate(c, { asked, pair: view.state.kind, burn: view.burn.kind, severity });
+  const playback = usePlayback({ viewer, story, reduceMotion, apply, setStatus, keyScope, panel, gateOf });
+  const { state, dispatch, totalSec, gate } = playback;
+  const at = latestReport(subject.event);
+  const box = boxText(regionAround(at.lat, at.lon));
+  const shown = usePictureChapter({ story, state, gate, view, box, holdClock, setStatus });
+  const retry = shown?.retry === "search" ? view.retry : shown?.retry === "count" ? view.remeasure : null;
   const playButton = useRef<HTMLButtonElement | null>(null);
   useEffect(() => { playButton.current?.focus({ preventScroll: true }); }, []);
   useEffect(() => {
@@ -117,8 +138,9 @@ function Playing({ viewer, telling, story, kicker, layers, reduceMotion, keyScop
     report.current = {
       phase: "ready", id: story.id, chapters: story.chapters.map((x) => x.title), problems: [], note: story.note,
       index: state.index, playing: state.playing, ended: state.ended, elapsedSec: state.elapsedSec, totalSec,
-      pose: "ride" in c.camera ? null : c.camera,
+      pose: "ride" in c.camera ? null : c.camera, gate,
     };
   });
-  return <StoryPanel {...playback} story={story} kicker={kicker} rows={layers} panel={panel} playButton={playButton} onEnd={onEnd} />;
+  return <StoryPanel {...playback} story={story} kicker={kicker} rows={layers} panel={panel} playButton={playButton} onEnd={onEnd}
+    picture={shown} onAsk={onAsk} onStop={onStop} onRetry={retry} />;
 }

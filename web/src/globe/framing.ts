@@ -95,3 +95,25 @@ export function heightToFit(widthM: number, fov: number, aspect: number, margin 
   const across = aspect >= 1 ? fov : 2 * Math.atan(Math.tan(fov / 2) * aspect);
   return (widthM / 2 / Math.tan(across / 2)) * margin;
 }
+
+/** A region of the canvas, px from its top-left corner. */
+export interface Rect { left: number; top: number; right: number; bottom: number }
+
+/**
+ * Looking straight down with north up, where to put the camera so a box ``widthM`` by ``heightM`` fills the part of
+ * the canvas a panel leaves uncovered (``band``), with a margin: its height, and how far east and north of the box's
+ * middle it sits (metres on the ground, negative for west and south). The scale on the ground comes from the whole
+ * view (Cesium's ``fov`` is horizontal on a wide view and vertical on a tall one); the offset moves the box's middle
+ * from the canvas's middle to the band's.
+ */
+export function fitInBand(box: { widthM: number; heightM: number }, canvas: { width: number; height: number }, band: Rect,
+  fov: number, margin = 1.15): { alt: number; eastM: number; northM: number } {
+  const bandW = Math.max(1, band.right - band.left), bandH = Math.max(1, band.bottom - band.top);
+  const metresPerPx = margin * Math.max(box.widthM / bandW, box.heightM / bandH);
+  const aspect = canvas.width / Math.max(1, canvas.height);
+  const fovy = aspect >= 1 ? 2 * Math.atan(Math.tan(fov / 2) / aspect) : fov;
+  const alt = (metresPerPx * canvas.height) / 2 / Math.tan(fovy / 2);
+  const eastM = (canvas.width / 2 - (band.left + band.right) / 2) * metresPerPx;
+  const northM = ((band.top + band.bottom) / 2 - canvas.height / 2) * metresPerPx;
+  return { alt, eastM, northM };
+}

@@ -4,6 +4,8 @@
   position: absolute; z-index: 4; width: var(--panel-w);
   right: calc(var(--gutter) + 46px + var(--s2)); bottom: calc(var(--gutter) + var(--clock-h) + var(--s2));
   display: flex; flex-direction: column; align-items: stretch;
+  /* Never under the header: between it and the clock. On a phone, less than half the globe (below). */
+  max-height: calc(100% - var(--top) - var(--gutter) - var(--clock-h) - var(--s2));
 }
 .story-panel, .story-wait, .story-slot > .error-box {
   color: var(--label); border-radius: var(--radius-panel);
@@ -11,7 +13,9 @@
   transform-origin: bottom right; animation: panel-in var(--enter) var(--ease-out) both;
 }
 .story-wait { margin: 0; padding: 14px 16px; font-size: 13px; line-height: 18px; color: var(--label-2); }
-.story-panel { display: grid; gap: 12px; padding: 14px 16px 12px; }
+.story-panel { display: flex; flex-direction: column; gap: 12px; min-height: 0; padding: 14px 16px 12px; }
+.story-panel > :not(.story-body) { flex: none; }
+.story-body { display: grid; gap: 12px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .story-panel:focus { outline: none; }
 .story-panel:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; box-shadow: 0 0 0 2px var(--focus-halo), var(--rim), var(--shadow); }
 .story-head { position: relative; display: grid; gap: 2px; padding-right: 36px; }
@@ -52,8 +56,23 @@
 }
 
 @media (max-width: 840px) {
-  .story-slot { left: var(--gutter); right: var(--gutter); bottom: 8px; width: auto; }
+  /* The pictures of a 10 m chapter are framed above this height (stories/cameraPose.ts reads it). */
+  .story-slot { left: var(--gutter); right: var(--gutter); bottom: 8px; width: auto; max-height: 46%; }
+  /* While a chapter asks, no picture is drawn yet: the question and its buttons may rise to below the clock. */
+  .story-slot:has(.story-ask) { max-height: calc(100% - var(--top) - var(--search-h) - var(--tabs-h) - var(--clock-h) - 3 * var(--s2) - 8px); }
   .story-panel, .story-wait, .story-slot > .error-box { transform-origin: bottom center; }
-  /* The foot is the story's while it plays; the caption and the keys come back with the card or the drawer. */
+  /* The foot is the story's while it plays; the caption and the keys come back with the card or the drawer. So the
+   * severity classes' colours come with the panel here; wider, the picture's own key shows them. */
   .globe-wrap:has(.story-slot) .hud-corner { display: none; }
 }
+
+/* A 10 m chapter: its question, in the fire card's words, then what the pictures showed and the classes' colours. */
+.story-ask { display: grid; gap: 10px; padding: 12px; border-radius: var(--radius); background: var(--fill); }
+.story-ask-text { margin: 0; font-size: 13px; line-height: 18px; color: var(--label-2); }
+.story-chapter .story-picture { margin: 2px 0 4px; font-size: 14px; line-height: 20px; color: var(--label); }
+.story-sent { margin: 0; font-size: 12px; line-height: 16px; color: var(--label-2); }
+.story-ask-actions { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.story-classes { display: none; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 4px; padding: 0; list-style: none; font-size: 12px; line-height: 16px; color: var(--label-2); }
+.story-classes li { display: inline-flex; align-items: center; gap: 6px; }
+.story-classes .ink { width: 10px; height: 10px; border-radius: 3px; }
+@media (max-width: 840px) { .story-classes { display: flex; } }

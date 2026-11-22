@@ -201,14 +201,12 @@ function frameFails(ctx: SwapContext, entry: Entry, il: ImageryLayer, frame: Sho
   stepFrame(ctx, entry);
 }
 
-const NO_STORY: readonly string[] = [];
-
 /** ``clockMs`` is the clock's time, rounded down to a frame grain (layers/frames.ts); ``held`` is a layer the console
  * holds on (or null); ``onHoldEnds`` is told when the visitor switches on another of its group, which ends the hold.
- * ``story`` is the rows a playing story's chapter shows, drawn over the visitor's switches (layers/choice.ts); it must
- * keep its identity while its ids do not change, or every row is drawn again. */
+ * ``story`` is the rows a playing story's chapter shows, drawn over the visitor's switches (layers/choice.ts), or null
+ * when no story plays; it must keep its identity while its ids do not change, or every row is drawn again. */
 export function useImagery(viewer: CesiumWidget | null, layers: Layer[] | null, heightKm: number, clockDay: string,
-  clockMs: number, held: string | null = null, onHoldEnds: () => void = () => {}, story: readonly string[] = NO_STORY): ImageryState {
+  clockMs: number, held: string | null = null, onHoldEnds: () => void = () => {}, story: readonly string[] | null = null): ImageryState {
   const [chosen, setEnabled] = useState<Record<string, boolean>>({});
   const enabled = useMemo(() => (layers ? drawnSwitches(layers, chosen, held, story) : chosen), [layers, chosen, held, story]);
   const [opacity, setOpacity] = useState<Record<string, number>>({});

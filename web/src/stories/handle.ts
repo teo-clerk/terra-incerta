@@ -22,6 +22,8 @@ export interface StoryReport {
   totalSec: number;
   /** The pose the chapter flies to. */
   pose: Pose | null;
+  /** What the chapter waits for before its time moves (gate.ts). */
+  gate: "consent" | "searching" | "measuring" | null;
 }
 
 export interface StoryHandle {
