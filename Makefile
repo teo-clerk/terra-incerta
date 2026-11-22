@@ -2,7 +2,7 @@
 PY      := uv run --no-sync
 WEB     := cd web &&
 
-.PHONY: help install test lint cov synth arena-synth lab registry places basemap legends elements s2-fixtures s2-oracle s2-ledger web-install web-test web-build e2e bundle-audit check
+.PHONY: help install test lint cov synth arena-synth lab registry places basemap legends elements feeds s2-fixtures s2-oracle s2-ledger web-install web-test web-build e2e bundle-audit check
 
 help:            ## list targets
 	@grep -E '^[a-z0-9-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*## /\t/'
@@ -55,6 +55,11 @@ s2-ledger: web-build  ## NETWORK: time the live Sentinel-2 picture on the real a
 
 elements:        ## NETWORK: fetch CelesTrak elements (at most once per 2 h) and publish elements.json
 	$(PY) eoatlas-elements fetch
+	$(PY) eoatlas-elements publish
+
+feeds:           ## NETWORK: ask CelesTrak (each URL at most once per 2 h), write the catalogue feeds and elements.json
+	$(PY) python -m eoatlas.feeds.cli celestrak
+	$(PY) python -m eoatlas.feeds.cli catalogue
 	$(PY) eoatlas-elements publish
 
 web-test:        ## web unit tests and typecheck

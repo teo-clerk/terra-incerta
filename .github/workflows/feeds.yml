@@ -1,0 +1,127 @@
+name: feeds
+
+# The data files made from outside sources, refreshed on a schedule (phase 3 of the fusion onwards).
+#
+# CelesTrak's GP data make both the curated fleet's elements (web/public/data/elements.json, committed to main as
+# before, doc 08 §5, R3) and the catalogue feeds (catalogue.json, starlink.json), from one set of downloads. CelesTrak
+# updates GP data every two hours and asks for one download per update, so each URL is asked at most once per two
+# hours (eoatlas.feeds.celestrak) and this runs every three. A refusal keeps the last good answers and ends the run's
+# requests (50 errors in two hours gets an address firewalled). Visitors' browsers never contact CelesTrak.
+#
+# The feed files go to a storage branch, `feeds`, replaced by a single commit each time so no history grows there,
+# with the gzipped download cache a fresh runner needs to keep the once-per-update rule. The pages workflow lays the
+# branch's files over the built site. A push made with this job's token starts no workflow (GitHub's rule against
+# loops), so the pages workflow is asked for by name: a dispatch is the one event that token may start.
+#
+# Two jobs, so the write token never shares a job with third-party code: `fetch` runs the project's dependencies with
+# a read-only token and uploads the files; `publish` installs nothing, checks the files, commits and dispatches.
+on:
+  schedule:
+    - cron: "41 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: feeds
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    if: github.event.repository.visibility == 'public'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884  # v10.3.0
+        with:
+          python-version: "3.12"
+      - run: uv sync --frozen
+      - name: Restore the download cache from the feeds branch (a fresh runner has none)
+        run: |
+          mkdir -p feeds-state
+          if git fetch --depth 1 origin feeds; then
+            git show FETCH_HEAD:state/gp_groups.json.gz > feeds-state/gp_groups.json.gz || true
+          fi
+          uv run --no-sync python -m eoatlas.feeds.cli unpack
+      - name: Ask CelesTrak, each URL at most once per update
+        run: uv run --no-sync python -m eoatlas.feeds.cli celestrak
+      - name: Write the feeds, the curated elements and the cache for next time
+        run: |
+          uv run --no-sync python -m eoatlas.feeds.cli catalogue --out out/data/feeds
+          uv run --no-sync eoatlas-elements publish --out out/elements.json
+          uv run --no-sync python -m eoatlas.feeds.cli pack --packed out/state/gp_groups.json.gz
+      # Starlink's feed is over the 1 MB a job's outputs may hold, so the files travel as an artifact.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: feeds
+          path: out/
+          retention-days: 3
+          if-no-files-found: error
+
+  publish:
+    needs: fetch
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write   # to commit the refreshed elements and replace the feeds branch
+      actions: write    # to start the pages workflow after a refresh
+    steps:
+      # No dependency runs in this job, so the checkout may keep its token for the pushes.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: feeds
+          path: /tmp/feeds
+      - name: Check the files are what the page reads
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, re
+          root = pathlib.Path("/tmp/feeds")
+          d = json.loads((root / "elements.json").read_text())
+          assert {"generated", "fetched", "attribution", "epsilon", "error_model", "satellites"} <= d.keys(), "missing keys"
+          assert isinstance(d["satellites"], list) and d["satellites"], "no satellites"
+          assert all(isinstance(s, dict) and {"norad", "name", "omm", "epoch"} <= s.keys() for s in d["satellites"]), "not satellite records"
+          feeds = sorted((root / "data" / "feeds").iterdir())
+          assert [p.name for p in feeds] == ["catalogue.json", "starlink.json"], [p.name for p in feeds]
+          instant = re.compile(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z$")
+          for p in feeds:
+              assert p.stat().st_size < 10_000_000, f"{p.name} is too large"
+              e = json.loads(p.read_text())
+              assert e["feed"] == p.stem and isinstance(e["version"], int), p.name
+              assert instant.match(e["generated"]) and instant.match(e["true_at"]), p.name
+              rec = e["records"]
+              assert all(len(rec[c]) == rec["count"] for c in ("norad", "name", "epoch", "n", "e", "i")), p.name
+          assert (root / "state" / "gp_groups.json.gz").stat().st_size > 0
+          PY
+      - name: Commit the curated elements to main if they changed
+        run: |
+          cp /tmp/feeds/elements.json web/public/data/elements.json
+          git config user.name "eoatlas-feeds"
+          git config user.email "eoatlas-feeds@users.noreply.github.com"
+          git add web/public/data/elements.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "chore: refresh orbital elements"
+          git pull --rebase origin main
+          git push origin HEAD:main
+      - name: Replace the feeds branch with one commit of the newest files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          work="$(mktemp -d)"
+          cp -r /tmp/feeds/data /tmp/feeds/state "$work"/
+          cd "$work"
+          git init -q -b feeds
+          git config user.name "eoatlas-feeds"
+          git config user.email "eoatlas-feeds@users.noreply.github.com"
+          git add -A
+          git commit -q -m "feeds: $(python3 -c 'import json; print(json.load(open("data/feeds/catalogue.json"))["true_at"])')"
+          gh auth setup-git
+          git push --force "https://github.com/${GITHUB_REPOSITORY}.git" feeds
+      - name: Publish the site again
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --ref main --repo "${GITHUB_REPOSITORY}"

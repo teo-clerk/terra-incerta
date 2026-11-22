@@ -56,6 +56,11 @@ export default function About({ registry, elements }: Props) {
         )}
         {elements.status === "ready" && <li><strong>Orbital elements</strong>: {elements.data.attribution}</li>}
         <li>
+          <strong>The satellite catalogue</strong>: orbital elements from CelesTrak (celestrak.org), GP data, from twelve
+          of its groups and Starlink&rsquo;s, fetched by a scheduled job at most once per two-hour update and served by
+          this site. CelesTrak states no licence; its usage policy governs the downloads.
+        </li>
+        <li>
           <strong>The live 10 m pictures</strong>: {CREDIT} Sentinel data are free, full and open under the Sentinel
           Data Legal Notice; cite as doi:10.5270/S2_-742ikth.
         </li>

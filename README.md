@@ -51,11 +51,15 @@ secret (`.github/workflows/pages.yml`):
    the bundle, and deploys to `https://<owner>.github.io/<repository>/`. The build reads the repository's name
    from the workflow, so the share preview's address and the About page's link to the source are right with no
    setting; for a custom domain, set `EOATLAS_SITE_URL` (and `EOATLAS_REPO_URL`) in the workflow's environment.
-4. The *elements* workflow refreshes the satellites' orbital elements every six hours, commits them, and starts the
-   *pages* workflow again, so the swaths never age out on the published site. It runs as two jobs: *refresh*
-   installs the project and fetches with a read-only token; *publish* installs nothing, checks the file it is
-   handed, commits it and starts *pages*. Only *publish* holds the two write permissions (contents, to commit;
-   actions, to start *pages*); an organisation that caps workflow tokens at read must allow them.
+4. The *feeds* workflow refreshes, every three hours, the curated satellites' orbital elements (committed to
+   `main`) and the satellite catalogue feeds (kept on a `feeds` branch, replaced by one commit each time, with the
+   download cache that keeps CelesTrak's once-per-update rule on a fresh runner), then starts the *pages* workflow
+   again, which lays the feeds over the site; so the swaths never age out on the published site. It runs as two
+   jobs: *fetch* installs the project and asks CelesTrak with a read-only token; *publish* installs nothing, checks
+   the files it is handed, commits, replaces the `feeds` branch and starts *pages*. Only *publish* holds the two
+   write permissions (contents, to commit; actions, to start *pages*); an organisation that caps workflow tokens at
+   read must allow them. Until the first run, the committed samples in `web/public/data/feeds/` are served, and the
+   page states their age.
 5. A mistyped address gets the site's own `404.html`, which links back to the globe (it does not redirect, so a
    custom domain whose address was not set cannot loop). `robots.txt` allows everything; the share preview is
    `og.png`, redrawn by `node scripts/brand-images.mjs` from `web/`.

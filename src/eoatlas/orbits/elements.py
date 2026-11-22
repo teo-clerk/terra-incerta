@@ -19,6 +19,7 @@ from pathlib import Path
 
 import httpx
 
+from eoatlas.feeds.celestrak import Fetched, fetch_urls
 from eoatlas.naturalearth import write_json_atomic
 from eoatlas.orbits.fleet import BY_NORAD, FLEET
 from eoatlas.orbits.validate import age_limit
@@ -30,7 +31,6 @@ GP_URLS = (
     "https://celestrak.org/NORAD/elements/gp.php?GROUP=resource&FORMAT=JSON",
     "https://celestrak.org/NORAD/elements/gp.php?GROUP=weather&FORMAT=JSON",
 )
-USER_AGENT = "eoatlas-elements/0.1"
 MIN_INTERVAL = timedelta(hours=2)
 ATTRIBUTION = "Orbital elements: CelesTrak (celestrak.org), GP data; epoch shown per satellite"
 EPSILON = 0.1  # footprint tolerance as a fraction of the swath (doc 03 §4)
@@ -39,21 +39,6 @@ log = logging.getLogger("eoatlas.elements")
 
 class TooSoon(RuntimeError):
     """CelesTrak updates GP data every two hours; asking again inside the window gets the IP blocked."""
-
-
-def _cached(cache: Path) -> tuple[dict[int, dict], dict[str, datetime]]:
-    """Records by catalogue number, and when each query was last answered. A cache from before per-query times
-    counts every query it lists as answered at its single ``fetched`` time."""
-    if not cache.exists():
-        return {}, {}
-    cached = json.loads(cache.read_text(encoding="utf-8"))
-    records = {int(r["NORAD_CAT_ID"]): r for r in cached.get("records", [])}
-    if "url_fetched" in cached:
-        times = {u: datetime.fromisoformat(t) for u, t in cached["url_fetched"].items()}
-    else:
-        listed = cached.get("urls") or [cached.get("url")]
-        times = {u: datetime.fromisoformat(cached["fetched"]) for u in listed if u}
-    return records, times
 
 
 def _write_cache(cache: Path, records: dict[int, dict], times: dict[str, datetime]) -> None:
@@ -65,35 +50,38 @@ def _write_cache(cache: Path, records: dict[int, dict], times: dict[str, datetim
     })
 
 
+def shared_cache(cache: Path) -> Path:
+    """The one cache of CelesTrak's answers (eoatlas.feeds.celestrak), beside the fleet's: the catalogue feed reads
+    the same downloads, so "resource" and "weather" are fetched once for both."""
+    return cache.with_name("gp_groups.json")
+
+
 def fetch_gp(cache: Path, *, now: datetime | None = None, client: httpx.Client | None = None) -> list[dict]:
-    """Download the fleet's GP records, asking each CelesTrak query at most once per two hours. Only fleet
-    members are kept from the group queries. The cache is written after every answered query, so a failure part
-    way through never makes a retry ask CelesTrak again for what it already answered."""
+    """The fleet's GP records, each CelesTrak query asked at most once per two hours through the shared cache
+    (written after every answer, so a failure part way through never makes a retry ask again for what was
+    answered). Only fleet members are kept from the group queries."""
     now = now or datetime.now(UTC)
-    records, times = _cached(cache)
-    due = [u for u in GP_URLS if u not in times or now - times[u] >= MIN_INTERVAL]
-    if not due:
-        newest = max(times.values())
+    got = fetch_urls(shared_cache(cache), GP_URLS, now=now, client=client)
+    if got.error is not None:
+        raise got.error
+    if not got.answered:
+        newest = max(got.times.values())
         raise TooSoon(f"cached elements are {now - newest} old; CelesTrak allows one download per update")
-    own = client is None
-    client = client or httpx.Client(timeout=30.0, headers={"User-Agent": USER_AGENT})
-    try:
-        for url in due:
-            resp = client.get(url)
-            resp.raise_for_status()
-            batch = resp.json()
-            if not isinstance(batch, list) or not batch:
-                raise ValueError(f"CelesTrak returned no GP records for {url}")
-            for r in batch:
-                n = int(r["NORAD_CAT_ID"])
-                # A satellite in two groups keeps whichever record has the newer epoch.
-                if n in BY_NORAD and (n not in records or str(r.get("EPOCH", "")) >= str(records[n].get("EPOCH", ""))):
-                    records[n] = r
-            times[url] = now
-            _write_cache(cache, records, times)
-    finally:
-        if own:
-            client.close()
+    return write_fleet_cache(cache, got)
+
+
+def write_fleet_cache(cache: Path, got: Fetched) -> list[dict]:
+    """The fleet's records from CelesTrak's answers, written where ``publish`` reads them. Only fleet members are
+    kept from the group queries; a satellite in two groups keeps whichever record has the newer epoch."""
+    records: dict[int, dict] = {}
+    for url in GP_URLS:
+        for r in got.records.get(url, []):
+            n = int(r["NORAD_CAT_ID"])
+            if n in BY_NORAD and (n not in records or str(r.get("EPOCH", "")) >= str(records[n].get("EPOCH", ""))):
+                records[n] = r
+    times = {u: got.times[u] for u in GP_URLS if u in got.times}
+    if records and times:
+        _write_cache(cache, records, times)
     return list(records.values())
 
 

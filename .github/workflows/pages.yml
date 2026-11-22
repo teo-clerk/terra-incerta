@@ -34,6 +34,21 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: npm ci
       - run: npm run build
+      # The feeds workflow keeps the newest feed files on the `feeds` branch. Until that branch exists the committed
+      # samples (web/public/data/feeds, already in dist) are served, and the page states their age.
+      - name: Lay the newest feeds over the built site
+        working-directory: .
+        run: |
+          if git fetch --depth 1 origin feeds; then
+            mkdir -p /tmp/feeds
+            git archive FETCH_HEAD data/feeds | tar -x -C /tmp/feeds
+            for f in /tmp/feeds/data/feeds/*.json; do
+              name="$(basename "$f")"
+              case "$name" in catalogue.json|starlink.json) cp "$f" "web/dist/data/feeds/$name" ;; esac
+            done
+          else
+            echo "No feeds branch yet: serving the committed samples."
+          fi
       - name: No credential in the browser bundle
         working-directory: .
         run: python3 scripts/bundle_audit.py web/dist env.template
