@@ -3,8 +3,9 @@
 // Then today's strongest storm or quake, then a place worth a look, one per day. A story the visitor dismissed is not
 // offered again; the next one is.
 
-import { hectares, isPlannedBurn, leadEvent } from "../events/describe";
+import { hectares, isPlannedBurn, leadEvent, leadLine } from "../events/describe";
 import type { EarthEvent } from "../events/types";
+import { formatDate } from "../lib/format";
 import { SIGHTS, type Sight } from "../place/sights";
 
 const DAY_MS = 86_400_000;
@@ -51,4 +52,20 @@ export function chooseStory(events: readonly EarthEvent[], now: number, dismisse
   if (lead) return { kind: "event", id: lead.id, event: lead };
   const sight = sightOfTheDay(now, dismissed);
   return sight ? { kind: "sight", id: storyId(sight), sight } : null;
+}
+
+/** The invitation's title and one line: for a fire, when it began and how large, and that its card can compare the
+ * ground before and after; for a storm or a quake, its strength and age; for a place, the first sentence of why. */
+export function storyWords(story: Story, now: number): { title: string; line: string } {
+  if (story.kind === "sight") {
+    const why = story.sight.why;
+    const end = why.search(/\.(\s|$)/);
+    return { title: story.sight.name, line: end < 0 ? why : why.slice(0, end + 1) };
+  }
+  const e = story.event;
+  if (e.kind !== "fire") return { title: e.title, line: leadLine(e, now) };
+  const ha = hectares(e);
+  // Numbers keep their units on the same line (no-break spaces).
+  const size = ha === null ? "" : `, about ${Math.round(ha).toLocaleString("en-GB")}\u00a0ha`;
+  return { title: e.title, line: `First reported ${formatDate(new Date(e.reports[0].at))}${size}. Its card can show the ground before and after, at 10\u00a0m.` };
 }

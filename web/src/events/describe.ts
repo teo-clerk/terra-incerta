@@ -168,7 +168,7 @@ export function pictureTime(utcDayStart: number, lon: number): number {
 
 const dayStart = (ms: number): number => ms - (((ms % DAY_MS) + DAY_MS) % DAY_MS);
 
-/** One short line for the first-run sign: the strength and how recent. */
+/** One short line for the landing invitation: the strength and how recent. */
 export function leadLine(e: EarthEvent, now: number): string {
   const last = latestReport(e);
   const ago = agoText(last.at, now);
@@ -178,7 +178,7 @@ export function leadLine(e: EarthEvent, now: number): string {
 }
 
 /** The event worth pointing a first-time visitor at: the strongest storm of the last three days, else a strong
- * recent quake, else none (the sign then just says what can be clicked). */
+ * recent quake, else none (the landing invitation then offers a fire or a place worth a look instead). */
 export function leadEvent(events: readonly EarthEvent[], now: number): EarthEvent | null {
   const recent = (e: EarthEvent, days: number) => now - latestReport(e).at <= days * DAY_MS && latestReport(e).at <= now;
   const strength = (e: EarthEvent) => latestReport(e).magnitude?.value ?? 0;

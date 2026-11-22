@@ -94,7 +94,7 @@ describe("seeing an event from orbit", () => {
   });
 });
 
-describe("the event the first-run sign points at", () => {
+describe("the event the landing invitation points at", () => {
   it("is the strongest storm reported in the last three days", () => {
     const weak = { ...storm, id: "eonet-W", reports: [report("2026-11-12T00:00:00Z", 0, 0, 30, "kts")] };
     expect(leadEvent([weak, fire, storm], Date.parse("2026-11-12T12:00:00Z"))?.id).toBe("eonet-S");

@@ -6,7 +6,7 @@
 import { JulianDate } from "@cesium/core";
 import { PerspectiveFrustum } from "@cesium/engine";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { leadEvent, leadLine, orbitPlan, seeSentence } from "../events/describe";
+import { orbitPlan, seeSentence } from "../events/describe";
 import { EventList } from "../events/EventList";
 import { latestReport } from "../events/track";
 import { EVENT_KINDS, type EarthEvent, type EventKind } from "../events/types";
@@ -39,7 +39,9 @@ import { EventSlot, PointSlot, SatelliteSlot } from "./CardSlot";
 import { cameraHeightKm, HOME, tiltView, zoomStep } from "./cesium";
 import { heightToFit } from "./framing";
 import { Chooser } from "./Chooser";
-import { FirstRun, firstRunSeen, rememberFirstRun } from "./FirstRun";
+import { Invitation } from "./Invitation";
+import { chooseStory, type Story } from "./story";
+import { isFirstVisit, pageStore, readDismissed, rememberDismissed, rememberVisit } from "./storyMemory";
 import { LayerKey } from "../layers/LayerKey";
 import { nowShowing, useCameraHeight, useCameraPitch, useClockDate, useHomeFraming, useSettledDay, useViewCentre, useViewer } from "./hooks";
 import { LayerList } from "./LayerList";
@@ -114,7 +116,10 @@ export default function GlobeView({ registry, elements }: Props) {
   // A fire's two pictures open side by side in infrared, where a burn scar shows best.
   const [pairMode, setPairMode] = useState<Mode>("infrared");
   const [chooser, setChooser] = useState<ChooserState | null>(null);
-  const [hinted, setHinted] = useState(firstRunSeen);
+  const [firstVisit, setFirstVisit] = useState(() => isFirstVisit(pageStore()));
+  // Today's story: undefined until the feeds settle, then chosen once, so the invitation never changes under the
+  // pointer; null once there is none, or it was taken or dismissed this visit.
+  const [story, setStory] = useState<Story | null | undefined>(undefined);
   const [speed, setSpeed] = useState(60);
   const [playing, setPlaying] = useState(true);
   const [clockWindow, setClockWindow] = useState<{ start: Date; stop: Date } | null>(null);
@@ -271,10 +276,15 @@ export default function GlobeView({ registry, elements }: Props) {
     if (elements.status === "ready" && selectedNorad !== null && !satRecord) close();
   }, [elements.status, selectedNorad, satRecord, close]);
 
-  // Opening anything ends the first-run hint for good.
+  // Opening anything ends the first visit for good.
   useEffect(() => {
-    if (hasCard && !hinted) { setHinted(true); rememberFirstRun(); }
-  }, [hasCard, hinted]);
+    if (hasCard && firstVisit) { setFirstVisit(false); rememberVisit(pageStore()); }
+  }, [hasCard, firstVisit]);
+  const feedsSettled = Object.values(live.feeds).every((f) => f.status !== "loading");
+  useEffect(() => {
+    if (story !== undefined || !feedsSettled) return;
+    setStory(chooseStory(live.events, Date.now(), readDismissed(pageStore())));
+  }, [story, feedsSettled, live.events]);
 
   const setClock = useCallback((d: Date) => {
     if (!viewer) return;
@@ -389,7 +399,19 @@ export default function GlobeView({ registry, elements }: Props) {
     if (openSightId !== s.id) openPoint(sightPlace(s));
     else if (sightReady) showSight(s);
   };
-  const lead = useMemo(() => leadEvent(live.events, Date.now()), [live.events]);
+  const endFirstVisit = () => { setFirstVisit(false); rememberVisit(pageStore()); };
+  const takeStory = (s: Story) => {
+    setStory(null);
+    endFirstVisit();
+    if (s.kind === "sight") { openSight(s.sight); return; }
+    openEvent(s.event, false);
+    seeFromOrbit(s.event);
+  };
+  const dismissStory = (s: Story) => {
+    rememberDismissed(pageStore(), s.id);
+    setStory(null);
+    endFirstVisit();
+  };
 
   // Page Up and Page Down step the clock a day while the globe (or nothing) has focus; anywhere else they keep
   // their usual job of scrolling a drawer or a card.
@@ -445,7 +467,7 @@ export default function GlobeView({ registry, elements }: Props) {
   const failure = registry.status === "error" ? registry.message : elements.status === "error" ? elements.message : null;
   const centreInDark = centre ? solarElevationDeg(clockDate, centre.lat, centre.lon) < 0 : false;
   const showing = layers ? nowShowing(layers, imagery.enabled, heightKm, centreInDark) : null;
-  const showFirstRun = !hinted && !hasCard && !drawer && !failure;
+  const offered = story && !hasCard && !drawer && !failure ? story : null;
   const common = { now: clockDate, rows, fleet, places: places.index, onBack: canBack ? back : null, onClose: closeCard };
 
   return (
@@ -484,10 +506,6 @@ export default function GlobeView({ registry, elements }: Props) {
           </section>
         )}
       </div>
-      {showFirstRun && (
-        <FirstRun lead={lead ? { title: lead.title, line: leadLine(lead, Date.now()), onOpen: () => { openEvent(lead, false); seeFromOrbit(lead); } } : null}
-          onSatellites={() => showDrawer("satellites")} onDismiss={() => { setHinted(true); rememberFirstRun(); }} />
-      )}
       {failure && <div className="error-box overlay" role="alert">This page could not load its data: {failure}</div>}
       {chooser && (
         <Chooser key={`${chooser.x},${chooser.y}`} hits={chooser.hits} x={chooser.x} y={chooser.y} onClose={dismissChooser}
@@ -510,6 +528,7 @@ export default function GlobeView({ registry, elements }: Props) {
           onSceneMoment={() => sceneFound && holdAt(sceneFound.scene.taken.getTime(), [])} onSceneMode={setSceneMode} onSatellite={(n) => openSatellite(n, true)} />
       )}
       <div className="hud-foot">
+        {offered && <Invitation story={offered} firstVisit={firstVisit} now={Date.now()} onTake={() => takeStory(offered)} onDismiss={() => dismissStory(offered)} />}
         <div className="hud-corner">
           <NowShowing layer={showing} shown={showing ? imagery.shown[showing.id] ?? null : null}
             loading={showing ? imagery.loading[showing.id] ?? null : null} paint={revealed.satelliteDetail} onOpenLayers={() => showDrawer("layers")}>

@@ -157,18 +157,21 @@
 .layer-card .deeper .caveat { margin-left: 0; }
 .opacity { display: grid; gap: 2px; margin-top: 6px; }
 
-/* ---- the first-run sign */
-.first-run {
-  position: absolute; top: var(--top); left: 50%; translate: -50% 0; z-index: 3;
-  display: flex; align-items: center; gap: var(--s3); max-width: min(660px, calc(100% - 2 * var(--panel-w) - 4 * var(--gutter)));
-  padding: 8px 8px 8px 18px; color: var(--label); border-radius: var(--radius-panel);
+/* ---- the invitation: today's story, at the foot of the left column, above the caption */
+.invitation {
+  position: relative; display: grid; gap: 10px; width: 100%; padding: 14px 16px;
+  color: var(--label); border-radius: var(--radius-panel);
   background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: var(--rim), var(--shadow);
   animation: panel-in 400ms var(--ease-out) 600ms both;
 }
-.first-run-text { margin: 0; display: grid; gap: 1px; font-size: 13px; line-height: 18px; color: var(--label-2); }
-.first-run-text strong { font-size: 15px; line-height: 20px; font-weight: 600; color: var(--label); }
-.first-run .tile-button { flex: none; }
-.first-run .sign-button { flex: none; white-space: nowrap; padding-inline: 12px; box-shadow: none; }
+.invitation-text { display: grid; gap: 2px; padding-right: 36px; }
+.invitation-text p { margin: 0; }
+.invitation-kicker { font-size: 12px; line-height: 16px; color: var(--label-2); }
+.invitation-title { font-size: 15px; line-height: 20px; font-weight: 600; }
+.invitation-line { font-size: 13px; line-height: 18px; color: var(--label-2); }
+.invitation-actions { display: flex; }
+.invitation .sign-button { white-space: nowrap; padding-inline: 14px; box-shadow: none; }
+.invitation .icon-only { position: absolute; top: 8px; right: 8px; }
 
 /* ---- several markers under one click */
 .chooser {

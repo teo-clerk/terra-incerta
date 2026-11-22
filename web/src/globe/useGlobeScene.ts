@@ -144,7 +144,7 @@ function satelliteBoxes(layer: SatelliteLayer | null): Box[] {
 
 /** Panels floating over the globe hide whatever is under them: names are not placed there. The header is one of them:
  * the canvas runs on under it. */
-const COVERING = ".topbar, .hud-top, .card, .hud-corner, .credits, .zoom-plates, .clock-pill, .clock-pop, .first-run, .chooser";
+const COVERING = ".topbar, .hud-top, .card, .hud-corner, .credits, .zoom-plates, .clock-pill, .clock-pop, .invitation, .chooser";
 function coveredBoxes(canvas: HTMLCanvasElement): Box[] {
   const origin = canvas.getBoundingClientRect();
   return [...document.querySelectorAll(COVERING)].map((el) => {

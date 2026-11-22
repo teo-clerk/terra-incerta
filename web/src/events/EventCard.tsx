@@ -67,11 +67,14 @@ export function EventCard({ event, now, rows, issued, seeText, onSee, picture, o
   const last = latestReport(event);
   const notYet = !appearsBy(event, now.getTime());
   const feed = event.feed === "USGS" ? "USGS" : "NASA EONET";
+  // A fire's card leads with its best evidence: the same ground at 10 m before and after (still behind its own press).
+  const picturesFirst = event.kind === "fire";
   const sub = event.kind === "volcano" ? `Erupting since ${formatDate(new Date(event.reports[0].at))}`
     : event.kind === "quake" ? `Struck ${agoText(last.at, Date.now())}` : `Last reported ${agoText(last.at, Date.now())}`;
   return (
     <Card cardKey={`evt-${event.id}`} kicker={`${kindWord(event)} · ${feed}`} title={event.title} sub={sub} onBack={onBack} onClose={onClose}>
       <p className="card-plain">{first}</p>
+      {picturesFirst && picture}
       <p>{second}</p>
       {notYet && (
         <p className="sheet-small">
@@ -84,7 +87,7 @@ export function EventCard({ event, now, rows, issued, seeText, onSee, picture, o
         </button>
       </div>
       <p id={seeId} className="sheet-small">{seeText}</p>
-      {picture}
+      {!picturesFirst && picture}
       <NextPasses rows={rows} now={now} issued={issued} onSatellite={onSatellite} label="Next satellites over it" />
       <Deeper title="How sure">
         <HowSure event={event} />

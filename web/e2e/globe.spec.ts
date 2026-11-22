@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { card, FLEET_COUNT, LAYER_COUNT, openGlobe, problems, searchFor, seriousProblems, serveFeeds, STORM_LAST } from "./globe-helpers";
+import { card, FLEET_COUNT, HOUR_MS, isoSecond, LAYER_COUNT, NOW_MS, openGlobe, problems, searchFor, seriousProblems, serveFeeds, STORM_LAST } from "./globe-helpers";
 
 // The globe as a field guide: everything on it opens a card, every card says how sure it is, and the honesty
 // rules (doc 00) hold on screen. Satellite positions depend on the clock, so tests that click a satellite find
@@ -37,17 +37,48 @@ async function canvasOrigin(page: Page) {
   return box;
 }
 
-test("the first-run sign says what to do, and goes for good once dismissed", async ({ page }) => {
+const invitation = (page: Page) => page.getByRole("region", { name: "Today's story" });
+
+test("the invitation offers today's story, says what to do on a first visit, and a dismissed story is not offered again", async ({ page }) => {
   await openGlobe(page, "/#/", { firstRun: true });
-  const hint = page.getByRole("note", { name: "How to explore" });
-  await expect(hint).toContainText("Click any satellite, or anywhere on Earth.");
-  // A strong quake in the last two days (and no storm in the last three) is what the sign points at.
-  await expect(hint).toContainText("Live now: M 6.2, 30 km E of Testville");
-  await hint.getByRole("button", { name: "Dismiss the hint" }).click();
-  await expect(hint).toBeHidden();
+  const offer = invitation(page);
+  // No fire old enough for a picture after it, and no storm in the last three days: the strong quake leads.
+  await expect(offer).toContainText("M 6.2, 30 km E of Testville");
+  await expect(offer).toContainText("Magnitude 6.2");
+  await expect(offer).toContainText("Or click anywhere on Earth.");
+  await offer.getByRole("button", { name: "Not now" }).click();
+  await expect(offer).toBeHidden();
   await page.reload();
   await expect.poll(() => page.evaluate(() => typeof window.__eoatlas?.cameraHeightKm === "function")).toBe(true);
-  await expect(hint).toHaveCount(0);
+  // The next story (a place worth a look) is offered instead, and the first visit is over.
+  await expect(offer).toBeVisible();
+  await expect(offer).not.toContainText("Testville");
+  await expect(offer).not.toContainText("Or click anywhere on Earth.");
+});
+
+test("the invitation's fire flies there and opens its card, which leads with before and after; nothing goes to Element 84", async ({ page }) => {
+  const toE84: string[] = [];
+  page.on("request", (r) => { if (/element84|e84-earth-search/.test(r.url())) toE84.push(r.url()); });
+  const oldFire = {
+    id: "EONET_9100", title: "Wildfire Old Burn, Lake, Oregon", categories: [{ id: "wildfires" }], sources: [{ id: "IRWIN", url: "https://irwin.doi.gov/observer/" }],
+    geometry: [{ date: isoSecond(NOW_MS - 8 * 24 * HOUR_MS), type: "Point", coordinates: [-120.5, 43.2], magnitudeValue: 12000, magnitudeUnit: "acres" }],
+  };
+  await openGlobe(page, "/#/", { extraEvents: [oldFire] });
+  const offer = invitation(page);
+  await expect(offer).toContainText("Wildfire Old Burn, Lake, Oregon");
+  await expect(offer).toContainText("before and after, at 10 m");
+  const before = await height(page);
+  await offer.getByRole("button", { name: "Take me there" }).click();
+  const fire = card(page, "Wildfire Old Burn, Lake, Oregon");
+  await expect(fire).toBeVisible();
+  await expect(offer).toBeHidden();
+  await expect.poll(() => height(page)).toBeLessThan(before / 2);
+  // Before and after comes first on a fire's card, above its other actions, and still waits for its own press.
+  const pictureY = (await fire.getByText("Before and after at 10 m", { exact: true }).first().boundingBox())!.y;
+  const seeY = (await fire.getByRole("button", { name: "See it from orbit" }).boundingBox())!.y;
+  expect(pictureY).toBeLessThan(seeY);
+  await page.waitForTimeout(1000);
+  expect(toE84).toEqual([]);
 });
 
 test("clicking a satellite on the globe opens its card, in plain words first", async ({ page }) => {

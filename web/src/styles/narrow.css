@@ -3,7 +3,6 @@
 @media (max-width: 1100px) {
   /* The header keeps one line: the strapline goes before the navigation would wrap. */
   .brand-sub { display: none; }
-  .first-run { top: auto; bottom: calc(var(--gutter) + var(--clock-h) + 80px); max-width: calc(100% - 2 * var(--gutter)); }
 }
 
 /* A phone: the globe stays full screen; whatever is open (the card, else a drawer) rises as one bottom sheet, and the
@@ -33,10 +32,9 @@
   .hud-corner .now-showing, .zoom-plates, .credits { display: none; }
   .has-card .hud-corner, .has-drawer .hud-corner { display: none; }
   .hud-foot { bottom: 8px; }
-  .globe-wrap:has(.first-run) .hud-corner { display: none; }
+  .globe-wrap:has(.invitation) .hud-corner { display: none; }
   .plates .legend { padding: 5px 8px; gap: 2px 10px; }
   .legend .plate-label, .legend-row { font-size: 12px; }
-  .first-run { bottom: 10px; left: var(--gutter); right: var(--gutter); translate: none; flex-wrap: wrap; }
   .card-title { font-size: 20px; line-height: 25px; }
   .toy-split { grid-template-columns: 1fr; }
   .arena-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

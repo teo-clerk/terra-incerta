@@ -173,7 +173,7 @@ Text must stay readable over anything the globe can put behind it, snow, cloud a
 
 ### Not yet built
 
-This is the system as of stage 4 of the calm shell. These are planned (docs/plans/2026-11-fusion.md, Phase 1) and are not rules yet: the invitation that replaces the first-run sign, calmer cards and enter/exit motion.
+This is the system as of stage 5 of the calm shell. These are planned (docs/plans/2026-11-fusion.md, Phase 1) and are not rules yet: calmer cards and enter/exit motion.
 
 ## Colors
 
@@ -279,6 +279,11 @@ Quiet and tactile: soft grey fills that brighten, one blue for the thing to pres
 ### Clock
 - **Pill:** glass, 44 px, holding a clear play or pause button and the time ("14:02 UTC · Live"; away from now, "09:15 UTC 19 Nov 3 d ago"). Live is a green dot and the word. Hovered or open, the time's segment takes the stronger fill and all its words turn primary.
 - **Popover:** thick glass, 22 px, 340 px at most, growing from the pill (up from the bottom right; down on a phone). It holds the time large (28px/650), the date and how far from now; the speeds as a segmented control; Now and a day back or forward; the scrubber, bright where the orbit data reaches and dim where it does not, with its end dates, and a warning sentence when the clock is out of that reach. Escape closes it first and returns focus to the time; a press elsewhere or tabbing out closes it too.
+
+### Invitation
+- **Place:** the foot of the left column, above the caption (full width at the bottom of a phone); shown on the landing view only, never with a card or a drawer open.
+- **Content:** glass, 22 px. A quiet kind line ("Wildfire", "A place worth a look"), the story's title (15px/600), one line of what it is, and on a first visit "Or click anywhere on Earth.". One blue "Take me there" button; a circular close ("Not now") in the top right corner.
+- **Behaviour:** the story is chosen once, when the feeds settle, so the button never changes under the pointer: an open wildfire first reported at least five days ago (largest first), else the day's strongest storm or quake, else a place worth a look. Taking it flies there and opens the card; the 10 m pictures still wait for their own press. A dismissed story is remembered in this browser and not offered again.
 
 ### Card and drawers
 - **Style:** Thick glass, 22 px radius, rim and lift. Header: a circular close button, a 22 px title, a quiet kind line, then a hairline. Body: the plain two-sentence answer (16px), the status word, readouts, actions, then "How it works" and "How sure" as disclosures with a turning chevron.

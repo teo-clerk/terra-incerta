@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { EarthEvent, Report } from "../events/types";
 import { SIGHTS } from "../place/sights";
-import { chooseStory, sightOfTheDay, STORY_FIRE_MIN_DAYS, storyId } from "./story";
+import { chooseStory, sightOfTheDay, STORY_FIRE_MIN_DAYS, storyId, storyWords } from "./story";
 
 const DAY = 86_400_000;
 const NOW = Date.UTC(2026, 10, 21, 12);
@@ -63,5 +63,31 @@ describe("the story the landing view offers", () => {
   it("gives events and places ids that cannot collide", () => {
     expect(storyId(storm)).toBe("eonet-S");
     expect(storyId(SIGHTS[0])).toBe(`sight-${SIGHTS[0].id}`);
+  });
+});
+
+describe("the invitation's words for a story", () => {
+  it("names a fire, when it was first reported and how large, and what its card can show", () => {
+    const w = storyWords({ kind: "event", id: oldLarge.id, event: oldLarge }, NOW);
+    expect(w.title).toBe("Wildfire Long Valley, Nevada");
+    expect(w.line).toBe("First reported 14 Nov 2026, about 3,000\u00a0ha. Its card can show the ground before and after, at 10\u00a0m.");
+  });
+
+  it("leaves out a fire's size when no report gives one", () => {
+    expect(storyWords({ kind: "event", id: noArea.id, event: noArea }, NOW).line)
+      .toBe("First reported 13 Nov 2026. Its card can show the ground before and after, at 10\u00a0m.");
+  });
+
+  it("gives a storm's winds and how long ago it was last reported", () => {
+    const w = storyWords({ kind: "event", id: storm.id, event: storm }, NOW);
+    expect(w.title).toBe("Typhoon Cempaka");
+    expect(w.line).toMatch(/^Sustained winds of 65 knots, last reported /);
+  });
+
+  it("gives a place worth a look its name and the first sentence of why", () => {
+    const etna = SIGHTS.find((s) => s.id === "etna")!;
+    const w = storyWords({ kind: "sight", id: storyId(etna), sight: etna }, NOW);
+    expect(w.title).toBe("Etna");
+    expect(w.line).toBe("Europe's most active volcano, about 3,300 m high.");
   });
 });
