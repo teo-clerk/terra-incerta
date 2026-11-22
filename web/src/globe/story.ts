@@ -67,5 +67,5 @@ export function storyWords(story: Story, now: number): { title: string; line: st
   const ha = hectares(e);
   // Numbers keep their units on the same line (no-break spaces).
   const size = ha === null ? "" : `, about ${Math.round(ha).toLocaleString("en-GB")}\u00a0ha`;
-  return { title: e.title, line: `First reported ${formatDate(new Date(e.reports[0].at))}${size}. Its card can show the ground before and after, at 10\u00a0m.` };
+  return { title: e.title, line: `First reported ${formatDate(new Date(e.reports[0].at))}${size}. Its card can look for 10\u00a0m pictures from before and after it.` };
 }

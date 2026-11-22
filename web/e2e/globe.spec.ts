@@ -66,7 +66,7 @@ test("the invitation's fire flies there and opens its card, which leads with bef
   await openGlobe(page, "/#/", { extraEvents: [oldFire] });
   const offer = invitation(page);
   await expect(offer).toContainText("Wildfire Old Burn, Lake, Oregon");
-  await expect(offer).toContainText("before and after, at 10 m");
+  await expect(offer).toContainText("10 m pictures from before and after it");
   const before = await height(page);
   await offer.getByRole("button", { name: "Take me there" }).click();
   const fire = card(page, "Wildfire Old Burn, Lake, Oregon");

@@ -185,6 +185,15 @@ function Body(props: Props & { onRetry: () => void }) {
     );
   }
   if (state.kind === "none") {
+    // Nothing listed is a different answer from nothing clear: the archive has no picture of here since then at all.
+    if (state.missing === "after" && state.listed.after === 0) {
+      return (
+        <p className="sheet-small">
+          The Sentinel-2 archive lists no picture of here taken since the first report yet, so there is no picture after to
+          show. Passes reach the archive within a day or so; it may hold one later.
+        </p>
+      );
+    }
     return state.missing === "after" ? (
       <p className="sheet-small">
         No Sentinel-2 picture since the first report is clear enough here yet: {state.listed.after} listed, {state.screened} cloud

@@ -70,12 +70,12 @@ describe("the invitation's words for a story", () => {
   it("names a fire, when it was first reported and how large, and what its card can show", () => {
     const w = storyWords({ kind: "event", id: oldLarge.id, event: oldLarge }, NOW);
     expect(w.title).toBe("Wildfire Long Valley, Nevada");
-    expect(w.line).toBe("First reported 14 Nov 2026, about 3,000\u00a0ha. Its card can show the ground before and after, at 10\u00a0m.");
+    expect(w.line).toBe("First reported 14 Nov 2026, about 3,000\u00a0ha. Its card can look for 10\u00a0m pictures from before and after it.");
   });
 
   it("leaves out a fire's size when no report gives one", () => {
     expect(storyWords({ kind: "event", id: noArea.id, event: noArea }, NOW).line)
-      .toBe("First reported 13 Nov 2026. Its card can show the ground before and after, at 10\u00a0m.");
+      .toBe("First reported 13 Nov 2026. Its card can look for 10\u00a0m pictures from before and after it.");
   });
 
   it("gives a storm's winds and how long ago it was last reported", () => {

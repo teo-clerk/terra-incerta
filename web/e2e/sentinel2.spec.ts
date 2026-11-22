@@ -390,3 +390,15 @@ test.afterAll(() => {
   const serious = seriousProblems();
   expect(serious.map((p) => `${p.text} ${p.url}`), serious.map((p) => p.text).join("\n")).toEqual([]);
 });
+
+test("a fire with no picture in the archive since its first report says the archive lists none, not that none is clear", async ({ page }) => {
+  const served = await serveSentinel2(page, undefined, [[BEFORE, "clear"]]);
+  await openGlobe(page, `/#/?event=eonet-${FIRE.id}`, { extraEvents: [FIRE] });
+  const fire = card(page, FIRE.title);
+  await fire.getByRole("button", { name: "See before and after at 10 m" }).click();
+  await expect(fire.getByText(/^The Sentinel-2 archive lists no picture of here taken since the first report yet/)).toBeVisible();
+  await expect(fire.getByText(/is clear enough here yet/)).toHaveCount(0);
+  // One search (after), answered empty: no picture file is read.
+  expect(served.searches).toHaveLength(1);
+  expect(served.files).toEqual([]);
+});
