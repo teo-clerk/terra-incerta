@@ -1,0 +1,93 @@
+{
+ "decoded_by": "ecCodes 2.50.0 (eccodes wheel, a scratch environment), 2026-11-22",
+ "messages": {
+  "c06f000-ugrd": {
+   "Ni": 360,
+   "Nj": 181,
+   "orderOfSpatialDifferencing": 2,
+   "numberOfGroupsOfDataValues": 2056,
+   "dataDate": 20261122,
+   "dataTime": 600,
+   "forecastTime": 0,
+   "sum": -7371.707,
+   "min": -19.85644,
+   "max": 24.65356,
+   "points": {
+    "0": 0.05356,
+    "359": 0.07356,
+    "360": -1.24644,
+    "32580": 0.14356,
+    "32760": 0.92356,
+    "65159": 0.25356,
+    "12345": 2.65356,
+    "54321": 2.44356
+   }
+  },
+  "c06f000-vgrd": {
+   "Ni": 360,
+   "Nj": 181,
+   "orderOfSpatialDifferencing": 2,
+   "numberOfGroupsOfDataValues": 2178,
+   "dataDate": 20261122,
+   "dataTime": 600,
+   "forecastTime": 0,
+   "sum": -7384.108,
+   "min": -21.61966,
+   "max": 20.74034,
+   "points": {
+    "0": -1.15966,
+    "359": -1.15966,
+    "360": -0.87966,
+    "32580": -1.47966,
+    "32760": 6.67034,
+    "65159": -2.62966,
+    "12345": -2.76966,
+    "54321": -2.12966
+   }
+  },
+  "c00f000-ugrd": {
+   "Ni": 360,
+   "Nj": 181,
+   "orderOfSpatialDifferencing": 2,
+   "numberOfGroupsOfDataValues": 2053,
+   "dataDate": 20261122,
+   "dataTime": 0,
+   "forecastTime": 0,
+   "sum": -7849.527,
+   "min": -18.39192,
+   "max": 25.94808,
+   "points": {
+    "0": 1.29808,
+    "359": 1.31808,
+    "360": -1.38192,
+    "32580": -0.65192,
+    "32760": 0.51808,
+    "65159": 2.54808,
+    "12345": 2.76808,
+    "54321": 4.54808
+   }
+  },
+  "c06f006-vgrd": {
+   "Ni": 360,
+   "Nj": 181,
+   "orderOfSpatialDifferencing": 2,
+   "numberOfGroupsOfDataValues": 2176,
+   "dataDate": 20261122,
+   "dataTime": 600,
+   "forecastTime": 6,
+   "sum": -7862.495,
+   "min": -21.62366,
+   "max": 19.28634,
+   "points": {
+    "0": -0.70366,
+    "359": -0.72366,
+    "360": -0.57366,
+    "32580": 0.34634,
+    "32760": 5.36634,
+    "65159": 0.15634,
+    "12345": 0.76634,
+    "54321": -3.52366
+   }
+  }
+ }
+}
