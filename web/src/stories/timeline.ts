@@ -48,6 +48,27 @@ export interface SeekState {
   camera: Pose;
 }
 
+/** The chapter at ``normalized`` (0 to 1) of the story, and where it starts: the one rule for "which chapter", used by
+ * the seek and by the playback. An exact boundary is the next chapter. */
+function locate(lengths: readonly number[], totalSec: number, normalized: number): { index: number; startSec: number } {
+  let startSec = 0;
+  for (let i = 0; i < lengths.length; i += 1) {
+    const endSec = startSec + lengths[i];
+    // Compared as shares: a chapter's start share times the total can round below its start and pick the one before.
+    if (i === lengths.length - 1 || normalized < endSec / totalSec) return { index: i, startSec };
+    startSec = endSec;
+  }
+  return { index: 0, startSec: 0 };
+}
+
+/** The chapter playing ``elapsedSec`` into the story. */
+export function chapterAt(chapters: readonly Timed[], elapsedSec: number): number {
+  if (chapters.length === 0) return 0;
+  const lengths = chapters.map(lengthOf);
+  const totalSec = lengths.reduce((sum, d) => sum + d, 0);
+  return totalSec > 0 ? locate(lengths, totalSec, clamp01(elapsedSec / totalSec)).index : 0;
+}
+
 /** The story at ``progress`` (0 to 1) of its length; the first chapter flies from ``start``, the camera's pose. */
 export function seek(chapters: readonly Timed[], progress: number, start: Pose): SeekState | null {
   if (chapters.length === 0) return null;
@@ -55,14 +76,7 @@ export function seek(chapters: readonly Timed[], progress: number, start: Pose):
   const totalSec = lengths.reduce((sum, d) => sum + d, 0);
   const normalized = totalSec > 0 ? clamp01(Number(progress) || 0) : 0;
   const targetSec = normalized * totalSec;
-  let startSec = 0;
-  let index = chapters.length - 1;
-  for (let i = 0; i < chapters.length; i += 1) {
-    const endSec = startSec + lengths[i];
-    // Compared as shares: a chapter's start share times the total can round below its start and pick the one before.
-    if (normalized < endSec / totalSec || i === chapters.length - 1) { index = i; break; }
-    startSec = endSec;
-  }
+  const { index, startSec } = totalSec > 0 ? locate(lengths, totalSec, normalized) : { index: 0, startSec: 0 };
   // The elapsed time stays inside the chosen chapter, so it agrees with ``index`` when the target rounded below.
   const elapsedSec = Math.max(targetSec, startSec);
   const chapter = chapters[index];

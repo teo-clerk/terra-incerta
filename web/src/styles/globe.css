@@ -190,7 +190,8 @@
 .invitation-kicker { font-size: 12px; line-height: 16px; color: var(--label-2); }
 .invitation-title { font-size: 15px; line-height: 20px; font-weight: 600; }
 .invitation-line { font-size: 13px; line-height: 18px; color: var(--label-2); }
-.invitation-actions { display: flex; }
+.invitation-actions { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.invitation .invitation-take { white-space: nowrap; padding-inline: 12px; }
 .invitation .sign-button { white-space: nowrap; padding-inline: 14px; box-shadow: none; }
 .invitation .icon-only { position: absolute; top: 8px; right: 8px; }
 

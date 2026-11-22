@@ -43,6 +43,7 @@ import { WatchingSection } from "../watching/WatchingSection";
 import { EventSlot, PointSlot, SatelliteSlot } from "./CardSlot";
 import { cameraHeightKm, HOME, tiltView, zoomStep } from "./cesium";
 import { useHolds } from "./useHolds";
+import { useStory } from "./useStory";
 import { Chooser } from "./Chooser";
 import { Invitation } from "./Invitation";
 import { chooseStory, type Story } from "./story";
@@ -78,6 +79,8 @@ import { useSky } from "../sky/useSky";
 /** The Layers drawer's rows, fetched the first time it opens (off the landing page's budget). */
 const LayersDrawer = lazy(() => import("./LayersDrawer"));
 const RELOAD_LAYERS = reloadRemedy("them");
+// The story player (stories/StoryPlayer.tsx): fetched when a story is first played.
+const StoryPlayer = lazy(() => import("../stories/StoryPlayer"));
 
 type Props = { registry: Loaded<LayerRegistry>; elements: Loaded<ElementsFile> };
 type ChooserState = { hits: ScreenPoint[]; x: number; y: number };
@@ -116,18 +119,24 @@ export default function GlobeView({ registry, elements }: Props) {
   useEffect(() => { governorOf(viewer)?.wake(); });
   const fontsReady = useFontsReady();
   const reduceMotion = usePrefersReducedMotion();
+  const [clockDate, refreshClock] = useClockDate(viewer);
+  const [speed, setSpeed] = useState(60);
+  const [playing, setPlaying] = useState(true);
+  const [clockWindow, setClockWindow] = useState<{ start: Date; stop: Date } | null>(null);
+  // A story being told (useStory.ts): its layers, wind and families drawn over the visitor's, their look set aside.
+  const telling = useStory({ viewer, refreshClock, clockWindow, speed, playing, setSpeed, setPlaying });
+  const storyOn = telling.subject !== null;
   // Console mode (header switch): the heads-up display and the looks (looks/looks.ts). Leaving it turns the look off;
   // the reset happens during render, so no frame is drawn with a look in calm mode. A styled look is a post-process
   // over the picture; the measured one holds its registry layer on (below, where the registry is read).
   const consoleOn = useConsoleMode();
   const [look, setLook] = useState<LookId | null>(null);
   if (!consoleOn && look !== null) setLook(null);
-  const lookDef = consoleOn && look ? lookById(look) ?? null : null;
+  const lookDef = consoleOn && look && !storyOn ? lookById(look) ?? null : null;
   useLooks(viewer, lookDef?.kind === "styled" ? lookDef.id : null, reduceMotion);
   // The real star sky: the visitor's own switch in the Layers list, and always on in console mode.
   const [skyChoice, setSkyChoice] = useState(false);
   const skyOn = consoleOn || skyChoice;
-  const [clockDate, refreshClock] = useClockDate(viewer);
   const skyState = useSky(viewer, skyOn, clockDate.getTime());
   const heightKm = useCameraHeight(viewer);
   const homeKm = useHomeFraming(viewer);
@@ -144,7 +153,7 @@ export default function GlobeView({ registry, elements }: Props) {
   if (look !== null && layers && !lookOffered(look)) setLook(null);
   const heldLayer = lookDef?.kind === "measured" && lookOffered(lookDef.id) ? lookDef.layer : null;
   const clockMs = clockDate.getTime();
-  const imagery = useImagery(viewer, layers, heightKm, clockDay, Math.floor(clockMs / FRAME_GRAIN_MS) * FRAME_GRAIN_MS, heldLayer, () => setLook(null));
+  const imagery = useImagery(viewer, layers, heightKm, clockDay, Math.floor(clockMs / FRAME_GRAIN_MS) * FRAME_GRAIN_MS, heldLayer, () => setLook(null), telling.layers);
   const places = usePlaceIndex();
   const fleet = useFleet(elements);
   const live = useEvents();
@@ -167,9 +176,6 @@ export default function GlobeView({ registry, elements }: Props) {
   // Today's story: undefined until the feeds settle, then chosen once, so the invitation never changes under the
   // pointer; null once there is none, or it was taken or dismissed this visit.
   const [story, setStory] = useState<Story | null | undefined>(undefined);
-  const [speed, setSpeed] = useState(60);
-  const [playing, setPlaying] = useState(true);
-  const [clockWindow, setClockWindow] = useState<{ start: Date; stop: Date } | null>(null);
 
   const place = current?.kind === "point" ? current.place : lastPlace;
   const point = useMemo(() => ({ lat: place.lat, lon: place.lon, heightKm: 0 }), [place]);
@@ -239,8 +245,8 @@ export default function GlobeView({ registry, elements }: Props) {
   const scenePoint = current?.kind === "point" ? point : current?.kind === "event" ? eventPoint : null;
   const scene = useScene(viewer, scenePoint, sceneAsked, clockDate.getTime(), shownSceneMode);
   const pair = usePair(viewer, current?.kind === "event" ? fireTarget : null, sceneAsked, clockDate.getTime(), pairMode);
-  useTestHook(viewer, { satellites: satLayer, events: eventLayer, objects: catalogue.layers, names: names.layer, sign: !!sign }, refreshClock,
-    current?.kind === "event" && fireTarget ? pair : scene);
+  useTestHook(viewer, { satellites: satLayer, events: eventLayer, objects: catalogue.layers, names: names.layer, sign: !!sign, drawn: imagery.enabled }, refreshClock,
+    current?.kind === "event" && fireTarget ? pair : scene, telling.handle);
 
   // An open event is the place its passes and sign are for: where it was last reported. Keyed on the values, not the
   // event object, which a refreshed feed replaces (that would cancel a fly-in waiting for the pictures).
@@ -346,7 +352,7 @@ export default function GlobeView({ registry, elements }: Props) {
     fly(lon, lat, FLY_HEIGHT_M);
   }, [openPoint, nameOf, fly]);
   const families = useFamilies(viewer, { drawer, visible: revealed.events, current, events: live.events, openEvent: selectedEvent,
-    at: clockDate, now: new Date(), open: openFamily, openGround, nameOf, onBack: canBack ? back : null, onClose: leaveCard });
+    at: clockDate, now: new Date(), open: openFamily, openGround, nameOf, onBack: canBack ? back : null, onClose: leaveCard, story: telling.families });
   const nearLayers = useMemo(() => [...catalogue.layers, ...families.layers], [catalogue.layers, families.layers]);
 
   const pickEvent = useCallback((e: EarthEvent) => openEvent(e, true), [openEvent]);
@@ -506,6 +512,26 @@ export default function GlobeView({ registry, elements }: Props) {
     openEvent(event, false);
     seeFromOrbit(event);
   };
+  // "Play the story": today's wildfire told in chapters. Whatever moves the camera now stops, so the story is not fought.
+  const playStory = (s: Story) => {
+    if (s.kind !== "event" || !viewer) return;
+    setStory(null);
+    endFirstVisit();
+    ride.stop();
+    follow.stop();
+    viewer.camera.cancelFlight();
+    telling.begin({ kind: "wildfire", event: live.events.find((e) => e.id === s.event.id) ?? s.event });
+  };
+  const { end: endTelling } = telling;
+  const endStory = useCallback(() => { endTelling(); focusGlobe(); }, [endTelling, focusGlobe]);
+  // A card or a drawer opened while a story plays ends it: the visitor has taken over. What they had comes back.
+  useEffect(() => { if (storyOn && (hasCard || drawer)) endTelling(); }, [storyOn, hasCard, drawer, endTelling]);
+  // A story whose player stopped (its chunk failed, or it threw) is ended from its message: the clock and the layers
+  // come back. Reloading the page fetches the player afresh.
+  const endRemedy = useMemo(() => ({ label: "End the story", run: endStory,
+    sentence: "ending it gives back the clock and the layers you had, and reloading the page fetches it afresh" }), [endStory]);
+  /** Space and the arrows steer a story while the globe, or nothing, has the focus. */
+  const storyKeys = useCallback((t: EventTarget | null) => t === null || t === document.body || (t instanceof Node && !!container.current?.contains(t)), []);
   const dismissStory = (s: Story) => {
     rememberDismissed(pageStore(), s.id);
     setStory(null);
@@ -528,18 +554,19 @@ export default function GlobeView({ registry, elements }: Props) {
     return () => window.removeEventListener("keydown", onKey);
   }, [stepDay]);
 
-  // Escape walks back: the chooser, then an open drawer, then the card's history, then the card itself.
+  // Escape walks back: a story, the chooser, then an open drawer, then the card's history, then the card itself.
   useEffect(() => {
     const onKey = (e: globalThis.KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented) return;
-      if (chooser) dismissChooser();
+      if (storyOn) endStory();
+      else if (chooser) dismissChooser();
       else if (drawer && !drawerLeaving) leaveDrawer();
       else if (canBack) back();
       else if (current && !cardLeaving) leaveCard();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [chooser, drawer, drawerLeaving, canBack, current, cardLeaving, back, leaveCard, leaveDrawer, dismissChooser]);
+  }, [storyOn, endStory, chooser, drawer, drawerLeaving, canBack, current, cardLeaving, back, leaveCard, leaveDrawer, dismissChooser]);
 
   const handlePick = (p: Place) => {
     openPoint(p);
@@ -558,7 +585,8 @@ export default function GlobeView({ registry, elements }: Props) {
   const handleGlobeKey = (event: KeyboardEvent) => {
     // Ctrl/Cmd with + or − is the browser's own page zoom: leave it alone.
     if (event.ctrlKey || event.metaKey || event.altKey) return;
-    const asked = consoleOn ? lookForKey(event.key) : undefined;
+    // While a story plays the visitor's look is set aside, so the look keys wait for it to end.
+    const asked = consoleOn && !storyOn ? lookForKey(event.key) : undefined;
     if (asked !== undefined) { if (asked === null || lookOffered(asked)) setLook(asked); return; }
     if (event.key === "+" || event.key === "=") zoom(1);
     else if (event.key === "-" || event.key === "_") zoom(-1);
@@ -568,7 +596,7 @@ export default function GlobeView({ registry, elements }: Props) {
   const toggleDrawer = (id: Drawer) => { if (drawer === id && !drawerLeaving) leaveDrawer(); else showDrawer(id); };
   const setLayers = (ids: string[], on: boolean) => ids.forEach((id) => imagery.toggle(id, on));
   const [windOn, setWindOn] = useState(false);
-  const wind = useWind(viewer, { on: windOn, atMs: clockMs, reduceMotion, plateActive: !drawer, onOpenLayers: () => showDrawer("layers") });
+  const wind = useWind(viewer, { on: windOn || telling.wind, atMs: clockMs, reduceMotion, plateActive: !drawer, onOpenLayers: () => showDrawer("layers") });
   // The frame layers switched on say until when they have a picture, as the families do, for the clock's popover.
   const frameSpans = layers
     ? layers.filter((l) => !l.part_of && imagery.enabled[l.id] && mayAsk(l) && l.tiles.temporal === "subdaily").flatMap((l) => frameSpan(l.title, ruleOf(l.tiles), Date.now()) ?? [])
@@ -577,7 +605,7 @@ export default function GlobeView({ registry, elements }: Props) {
   const failure = registry.status === "error" ? registry.message : elements.status === "error" ? elements.message : null;
   const centreInDark = centre ? solarElevationDeg(clockDate, centre.lat, centre.lon) < 0 : false;
   const showing = layers ? nowShowing(layers, imagery.enabled, heightKm, centreInDark) : null;
-  const offered = story && !hasCard && !drawer && !failure ? story : null;
+  const offered = story && !hasCard && !drawer && !failure && !storyOn ? story : null;
   const keyed = Boolean(key) || (pair.state.kind === "ready" && pair.shown) || (scene.state.kind === "ready" && !scene.hidden);
   // A styled look says whether the keys below still apply; the measured one says what measured it, and when.
   const lookText = !lookDef ? null
@@ -591,7 +619,7 @@ export default function GlobeView({ registry, elements }: Props) {
         aria-keyshortcuts={consoleOn ? "0 1 2 3 4 5 Plus -" : "Plus -"}
         aria-label={`Globe lit by the real sun. Click a satellite, an event or a place to open its card, or use the Layers, Events, Satellites and Places lists. Plus and minus keys zoom.${consoleOn ? " Number keys 1 to 4 choose a styled look, 5 the measured thermal view, 0 the plain picture." : ""}`} />
       <SplitHandle viewer={viewer} view={pair} onLeave={focusGlobe} />
-      {consoleOn && <ConsoleHud viewer={viewer} at={clockDate} look={look} offered={lookOffered} onLook={setLook} />}
+      {consoleOn && <ConsoleHud viewer={viewer} at={clockDate} look={storyOn ? null : look} offered={lookOffered} onLook={setLook} />}
       {/* Shown on a phone only while a sheet hides the display and the plates (narrow.css). */}
       {lookDef && (
         <div className="look-pill">
@@ -601,6 +629,18 @@ export default function GlobeView({ registry, elements }: Props) {
       )}
       {/* Kept mounted, so a change of look is announced (a live region added with its text often is not). */}
       <p className="visually-hidden" role="status">{consoleOn ? lookText ?? "No look: the plain picture." : ""}</p>
+      {/* The story's chapter, announced from here, so a player that has just arrived is heard too. */}
+      <p className="visually-hidden" role="status">{telling.status}</p>
+      {telling.subject && viewer && layers && (
+        <div className="story-slot">
+          <ErrorBoundary part="The story" remedy={endRemedy}>
+            <Suspense fallback={<p className="story-wait">Loading the story…</p>}>
+              <StoryPlayer viewer={viewer} telling={telling} subject={telling.subject} layers={layers} clockWindow={clockWindow}
+                windowPending={!clockWindow && (elements.status === "loading" || fleet.tracked.length > 0)} fires={families.storyFires} reduceMotion={reduceMotion} keyScope={storyKeys} onEnd={endStory} />
+            </Suspense>
+          </ErrorBoundary>
+        </div>
+      )}
       <div className="hud-top">
         <SearchBox index={places.index} failed={places.failed} onPick={handlePick} />
         <nav className="hud-tabs" aria-label="Explore">
@@ -673,7 +713,8 @@ export default function GlobeView({ registry, elements }: Props) {
           watching={<WatchingSection latDeg={place.lat} lonDeg={place.lon} at={clockDate} view={catalogue} onOpen={(feed, norad) => openObject(feed, norad, true)} />} />
       )}
       <div className="hud-foot">
-        {offered && <Invitation story={offered} firstVisit={firstVisit} now={Date.now()} onTake={() => takeStory(offered)} onDismiss={() => dismissStory(offered)} />}
+        {offered && <Invitation story={offered} firstVisit={firstVisit} now={Date.now()} onTake={() => takeStory(offered)} onDismiss={() => dismissStory(offered)}
+          onPlay={offered.kind === "event" && offered.event.kind === "fire" ? () => playStory(offered) : undefined} />}
         <div className="hud-corner">
           <NowShowing layer={showing} shown={showing ? imagery.shown[showing.id] ?? null : null}
             loading={showing ? imagery.loading[showing.id] ?? null : null} clockMs={clockMs} paint={revealed.satelliteDetail} onOpenLayers={() => showDrawer("layers")}

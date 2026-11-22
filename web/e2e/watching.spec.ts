@@ -46,7 +46,8 @@ test("a point's card says what is watching it only when asked: Galileo overhead 
     const word = "(north|east|south|west)(-(north|east|south|west)){0,2}";
     await expect(passes.first()).toContainText(new RegExp(`\\d\\d:\\d\\d to \\d\\d:\\d\\d UTC, from the ${word} to the ${word}, highest \\d+° in the ${word}`));
     const name = (await passes.first().locator(".sat-name").textContent())!;
-    await passes.first().click();
+    // The list is worked out again as the clock runs, and its order can change: the pass clicked is the one named.
+    await passes.filter({ has: page.locator(".sat-name", { hasText: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`) }) }).first().click();
     await expect(page.getByRole("complementary", { name })).toBeVisible();
   }
   expect(seriousProblems()).toEqual([]);

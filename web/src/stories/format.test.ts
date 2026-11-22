@@ -19,7 +19,7 @@ const chapter = (over: Partial<Chapter> = {}): Chapter => ({
   holdSec: 6,
   ...over,
 });
-const story = (chapters: Chapter[]): Story => ({ id: "wildfire:EONET_1", kind: "wildfire", title: "Wildfire near Perry", chapters });
+const story = (chapters: Chapter[]): Story => ({ id: "wildfire:EONET_1", kind: "wildfire", title: "Wildfire near Perry", chapters, note: null });
 
 describe("a story the player may play", () => {
   it("passes when every chapter's sources and layers resolve and its times are in reach", () => {

@@ -36,6 +36,8 @@ export interface Story {
   kind: StoryKind;
   title: string;
   chapters: readonly Chapter[];
+  /** What the story had to leave out, in a sentence, or null. */
+  note: string | null;
 }
 
 export interface StoryContext {

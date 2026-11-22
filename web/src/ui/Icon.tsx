@@ -1,12 +1,14 @@
 // The page's icons: one 24-unit grid, one light stroke (1.75), round caps and joins.
 
-type Name = "arrow" | "locate" | "play" | "pause" | "close" | "camera" | "chevron" | "now" | "satellite" | "plus" | "minus"
-  | "back" | "search" | "layers" | "pin" | "eye" | "follow" | "pulse" | "console";
+type Name = "arrow" | "locate" | "play" | "pause" | "previous" | "next" | "close" | "camera" | "chevron" | "now" | "satellite" | "plus"
+  | "minus" | "back" | "search" | "layers" | "pin" | "eye" | "follow" | "pulse" | "console";
 
 const PATHS: Record<Name, string> = {
   arrow: "M4 12h14M12 5l7 7-7 7",
   locate: "M12 3v4M12 17v4M3 12h4M17 12h4M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8",
   play: "M7 4.5v15l12-7.5z",
+  previous: "M18 6v12l-9-6zM6 6v12",
+  next: "M6 6v12l9-6zM18 6v12",
   pause: "M7 5v14M17 5v14",
   close: "M5 5l14 14M19 5L5 19",
   camera: "M3 8h4l2-3h6l2 3h4v11H3zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 1 0 0-7",

@@ -11,6 +11,8 @@ import { usePerimeters } from "../fires/usePerimeters";
 import type { Nearable, ScreenPoint } from "../globe/picking";
 import type { Drawer } from "../globe/reveal";
 import type { FamilyName, Selection } from "../globe/selection";
+import type { Family as StoryFamily } from "../stories/format";
+import type { FiresView } from "../fires/useFires";
 import type { FamilySpan } from "../feeds/spans";
 import { useLaunches } from "../launches/useLaunches";
 
@@ -25,6 +27,8 @@ export interface FamiliesView {
   evidenceFor: (event: EarthEvent, measured: { burnedKm2: number; boxKm2: number } | null) => ReactNode;
   /** The spans of time the loaded families have data for (the clock's popover says which have nothing then). */
   spans: readonly FamilySpan[];
+  /** The fire detections for a story's builder (stories/wildfireStory.ts). */
+  storyFires: FiresView["storyFires"];
 }
 
 type Options = {
@@ -44,12 +48,15 @@ type Options = {
   nameOf: (lat: number, lon: number) => string;
   onBack: (() => void) | null;
   onClose: () => void;
+  /** A story's families: the files it may tell of (fetched), and the ones its chapter shows (drawn over the visitor's
+   * switches). Only the fire detections take part so far (phase 6, stage 1). */
+  story: { wants: readonly StoryFamily[]; shows: readonly StoryFamily[] };
 };
 
 const selectedOf = (current: Selection | null, family: FamilyName) => (current?.kind === "family" && current.family === family ? current.id : null);
 
 export function useFamilies(viewer: CesiumWidget | null, o: Options): FamiliesView {
-  const { drawer, visible, current, events, openEvent, at, now, open, openGround, nameOf, onBack, onClose } = o;
+  const { drawer, visible, current, events, openEvent, at, now, open, openGround, nameOf, onBack, onClose, story } = o;
   const drawerOpen = drawer === "events";
   const common = { drawerOpen, visible, at, now, onBack, onClose };
   const launches = useLaunches(viewer, { ...common, selected: selectedOf(current, "launch"), onOpen: useCallback((l) => open("launch", l.id, l), [open]) });
@@ -59,6 +66,7 @@ export function useFamilies(viewer: CesiumWidget | null, o: Options): FamiliesVi
   });
   const fires = useFires(viewer, {
     ...common, selected: selectedOf(current, "fire"), wildfireOpen: openEvent?.kind === "fire", events, nameOf, onGround: openGround,
+    storyWants: story.wants.includes("fires"), storyShows: story.shows.includes("fires"),
     onOpen: useCallback((f) => open("fire", f.id, f), [open]),
   });
   const cyclones = useCyclones(viewer, {
@@ -93,5 +101,5 @@ export function useFamilies(viewer: CesiumWidget | null, o: Options): FamiliesVi
   const card = current?.kind === "family" ? cards[current.family] : null;
   const spans = useMemo(() => [launches.span, perimeters.span, fires.span, cyclones.span].filter((s): s is FamilySpan => s !== null),
     [launches.span, perimeters.span, fires.span, cyclones.span]);
-  return { drawer: sections, card, layers, openHit, placeOf, evidenceFor, spans };
+  return { drawer: sections, card, layers, openHit, placeOf, evidenceFor, spans, storyFires: fires.storyFires };
 }

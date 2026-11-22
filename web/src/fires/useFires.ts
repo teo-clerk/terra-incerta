@@ -1,6 +1,8 @@
 // FIRMS's fires on the globe page (fusion phase 4, stage 3): nothing at landing; the code and the file arrive the first
 // time the Events drawer opens with detections on, a wildfire's card opens, or a link names a fire. A fire within
-// 10 km of an EONET wildfire is told inside that wildfire's card; the rest are dots with cards of their own.
+// 10 km of an EONET wildfire is told inside that wildfire's card; the rest are dots with cards of their own. A story
+// (phase 6) asks for the file when its subject is a wildfire, and shows the dots while a chapter names them, over the
+// visitor's own switch, which it leaves as it was.
 
 import { createElement, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { CesiumWidget } from "@cesium/engine";
@@ -26,6 +28,8 @@ export interface FiresView {
   fireOf: (id: string) => Fire | null | undefined;
   evidenceFor: (eventId: string) => ReactNode | null;
   span: FamilySpan | null;
+  /** The file for a story's builder: its detections and the time it is true for, once asked for (``storyWants``). */
+  storyFires: { trueAt: Date; fires: readonly Fire[] } | "loading" | "failed";
 }
 
 type Options = {
@@ -33,6 +37,10 @@ type Options = {
   visible: boolean;
   selected: string | null;
   wildfireOpen: boolean;
+  /** A story may tell of these fires: the file is fetched. */
+  storyWants: boolean;
+  /** A story's chapter shows them: drawn and visible, whatever the visitor's switch and the landing's reveal say. */
+  storyShows: boolean;
   events: readonly EarthEvent[];
   now: Date;
   at: Date;
@@ -65,23 +73,24 @@ function matchAll(fires: readonly Fire[], events: readonly EarthEvent[]): Map<st
 }
 
 export function useFires(viewer: CesiumWidget | null, o: Options): FiresView {
-  const { drawerOpen, visible, selected, wildfireOpen, events, now, at, nameOf, onOpen, onGround, onBack, onClose } = o;
+  const { drawerOpen, visible, selected, wildfireOpen, storyWants, storyShows, events, now, at, nameOf, onOpen, onGround, onBack, onClose } = o;
   const [on, setOn] = useState(true);
   const [layer, setLayer] = useState<ReturnType<Family["addFires"]> | null>(null);
-  const { module: family, load, asked, retry } = useLazyFamily((drawerOpen && on) || selected !== null || wildfireOpen,
+  const { module: family, load, asked, retry } = useLazyFamily((drawerOpen && on) || selected !== null || wildfireOpen || storyWants || storyShows,
     () => import("./firesFamily"), (f, signal) => f.loadFires(signal));
   const data = load.state === "ready" ? load.data : null;
   const matches = useMemo(() => (data ? matchAll(data.fires, events) : new Map<string, string>()), [data, events]);
   const matchedKey = [...matches.keys()].sort().join(",");
   const matched = useMemo(() => new Set(matchedKey ? matchedKey.split(",") : []), [matchedKey]);
   // Matched fires stay drawn as dots too: the EONET mark says "a wildfire", the dots where it burned in the 24 hours.
+  const drawn = on || storyShows;
   useEffect(() => {
-    if (!viewer || !family || !data || !on) return;
+    if (!viewer || !family || !data || !drawn) return;
     const l = family.addFires(viewer, data.fires, MIN_DETECTIONS_DRAWN);
     setLayer(l);
     return () => { l.stop(); setLayer(null); };
-  }, [viewer, family, data, on]);
-  useEffect(() => { layer?.setVisible(visible); }, [layer, visible]);
+  }, [viewer, family, data, drawn]);
+  useEffect(() => { layer?.setVisible(visible || storyShows); }, [layer, visible, storyShows]);
   useEffect(() => { layer?.highlight(selected); }, [layer, selected]);
 
   const byId = useMemo(() => new Map((data?.fires ?? []).map((f) => [f.id, f])), [data]);
@@ -115,6 +124,8 @@ export function useFires(viewer: CesiumWidget | null, o: Options): FiresView {
       ? createElement(FamilyUnavailable, { kicker: "Fire", message: load.message, onRetry: retry, onBack, onClose })
       : null;
   const layers = useMemo(() => (layer ? [layer] : NO_LAYERS), [layer]);
-  const span = useMemo(() => (on && data ? fireSpan(data.fires, data.file.trueAt.getTime()) : null), [on, data]);
-  return { drawer, card, layers, openHit, fireOf, evidenceFor, span };
+  const span = useMemo(() => (drawn && data ? fireSpan(data.fires, data.file.trueAt.getTime()) : null), [drawn, data]);
+  const storyFires = useMemo(() => (data ? { trueAt: data.file.trueAt, fires: data.fires } : load.state === "failed" ? "failed" as const : "loading" as const),
+    [data, load.state]);
+  return { drawer, card, layers, openHit, fireOf, evidenceFor, span, storyFires };
 }

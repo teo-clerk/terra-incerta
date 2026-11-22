@@ -2,11 +2,13 @@ import { Cartesian3, JulianDate, Matrix3 } from "@cesium/core";
 import { PerspectiveFrustum, SceneTransforms, Transforms, type CesiumWidget } from "@cesium/engine";
 import { precessFromJ2000 } from "../sky/precession";
 import { raDecToUnitVector } from "../sky/stars";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type MutableRefObject } from "react";
 import type { CatalogueLayer, CatalogueStats } from "../catalogue/layer";
 import type { EventLayer } from "../events/entities";
 import type { SatelliteLayer } from "../satellites/entities";
 import type { TileStats } from "../sentinel2/tiles";
+import type { StoryHandle, StoryReport } from "../stories/handle";
+import type { PlaybackAction } from "../stories/playback";
 import { EARTH_RADIUS_M } from "./framing";
 import type { MapLayer } from "./mapLayer";
 import { governorOf } from "./renderGovernor";
@@ -62,6 +64,11 @@ declare global {
       aimAtSky: (raDeg: number, decDeg: number, fovDeg: number, precess: boolean) => void;
       /** ``n`` drawing-buffer pixels across the canvas's centre row, centred, from a frame rendered for the purpose. */
       centreRow: (n: number) => [number, number, number][] | null;
+      /** The registry rows drawn now, by id, sorted. */
+      drawnRows: () => string[];
+      /** The story being told (stories/handle.ts), or null; and a step of its playback, as its buttons would. */
+      story: () => StoryReport | null;
+      storyAct: (action: PlaybackAction) => void;
     };
   }
 }
@@ -69,8 +76,12 @@ declare global {
 /** What the hook reads of the live picture on screen: a point's scene or a fire's pair. */
 type LivePicture = { progress: { bytes: number; requests: number; budget: number }; state: { kind: string }; stats: () => TileStats | null };
 
-/** The globe's layers the hook reads, and whether the place sign is drawn. */
-type Layers = { satellites: SatelliteLayer | null; events: EventLayer | null; objects: readonly CatalogueLayer[]; names: MapLayer | null; sign: boolean };
+/** The globe's layers the hook reads, whether the place sign is drawn, and the registry rows drawn (the visitor's
+ * switches with a story's or a measured look's drawn over them: layers/choice.ts). */
+type Layers = {
+  satellites: SatelliteLayer | null; events: EventLayer | null; objects: readonly CatalogueLayer[]; names: MapLayer | null; sign: boolean;
+  drawn: Readonly<Record<string, boolean>>;
+};
 
 /** How much of the canvas's height the Earth's disc spans: its apparent diameter over the vertical field of view. */
 function earthShare(viewer: CesiumWidget): number {
@@ -99,7 +110,8 @@ function missingLetters(viewer: CesiumWidget): { text: string; missing: string }
   return out;
 }
 
-export function useTestHook(viewer: CesiumWidget | null, layers: Layers, refreshClock: () => void, scene: LivePicture): void {
+export function useTestHook(viewer: CesiumWidget | null, layers: Layers, refreshClock: () => void, scene: LivePicture,
+  story: MutableRefObject<StoryHandle | null>): void {
   const layersRef = useRef(layers);
   const sceneRef = useRef(scene);
   useEffect(() => { layersRef.current = layers; sceneRef.current = scene; }, [layers, scene]);
@@ -191,6 +203,9 @@ export function useTestHook(viewer: CesiumWidget | null, layers: Layers, refresh
         const data = ctx.getImageData(0, 0, n, 1).data;
         return Array.from({ length: n }, (_, i) => [data[i * 4], data[i * 4 + 1], data[i * 4 + 2]] as [number, number, number]);
       },
+      drawnRows: () => Object.entries(layersRef.current.drawn).filter(([, on]) => on).map(([id]) => id).sort(),
+      story: () => story.current?.report() ?? null,
+      storyAct: (action) => story.current?.act(action),
       lookStages: () => {
         const stages = viewer.scene.postProcessStages;
         return Array.from({ length: stages.length }, (_, i) => stages.get(i))
@@ -216,5 +231,5 @@ export function useTestHook(viewer: CesiumWidget | null, layers: Layers, refresh
       },
     };
     return () => { frames.stop(); delete window.__eoatlas; };
-  }, [viewer, refreshClock]);
+  }, [viewer, refreshClock, story]);
 }
