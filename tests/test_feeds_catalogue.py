@@ -12,6 +12,7 @@ from eoatlas.feeds.envelope import validate
 
 T0 = datetime(2026, 11, 22, 7, 50, tzinfo=UTC)
 SAMPLES = Path(__file__).resolve().parents[1] / "web" / "public" / "data" / "feeds"
+STARLINK_SAMPLE = Path(__file__).resolve().parents[1] / "web" / "src" / "catalogue" / "fixtures" / "starlink.json"
 
 
 def omm(norad, name, epoch="2026-11-22T01:00:00.000000", **more):
@@ -83,7 +84,9 @@ def test_a_record_sgp4_cannot_use_is_left_out():
 
 @pytest.mark.parametrize("feed", ["catalogue", "starlink"])
 def test_the_committed_samples_are_valid_feed_files(feed):
-    data = json.loads((SAMPLES / f"{feed}.json").read_text(encoding="utf-8"))
+    # Starlink's sample is a test fixture only: its file is not published (cat.PUBLISHED).
+    path = SAMPLES / "catalogue.json" if feed == "catalogue" else STARLINK_SAMPLE
+    data = json.loads(path.read_text(encoding="utf-8"))
     validate(data, feed)
     rec = data["records"]
     assert rec["count"] > (1000 if feed == "catalogue" else 10000)
@@ -91,7 +94,7 @@ def test_the_committed_samples_are_valid_feed_files(feed):
         assert len(rec[column]) == rec["count"]
 
 
-def test_the_command_writes_both_feeds_and_the_fleet_cache_from_saved_answers(tmp_path):
+def test_the_command_writes_the_published_feed_and_the_fleet_cache_from_saved_answers(tmp_path):
     from eoatlas.feeds import cli
 
     saved = tmp_path / "saved"
@@ -103,7 +106,7 @@ def test_the_command_writes_both_feeds_and_the_fleet_cache_from_saved_answers(tm
     assert cli.main(["catalogue", "--cache", str(cache), "--out", str(tmp_path / "feeds")]) == 0
     written = {p.stem: json.loads(p.read_text()) for p in (tmp_path / "feeds").glob("*.json")}
     assert written["catalogue"]["records"]["norad"] == [1]
-    assert written["starlink"]["records"]["norad"] == [2]
+    assert sorted(written) == ["catalogue"], "Starlink's file is not published"
     assert cli.main(["pack", "--cache", str(cache), "--packed", str(tmp_path / "state.gz")]) == 0
     restored = tmp_path / "restored.json"
     assert cli.main(["unpack", "--cache", str(restored), "--packed", str(tmp_path / "state.gz")]) == 0
@@ -116,8 +119,8 @@ def test_the_fleet_queries_are_asked_first_and_each_url_once():
 
     urls = cli.all_urls()
     assert urls[: len(GP_URLS)] == GP_URLS
-    assert len(urls) == len(set(urls)) == len(GP_URLS) + len(cat.CATALOGUE_GROUPS) + 1 - 2  # resource, weather shared
-    assert urls[-1] == ck.group_url("starlink")
+    assert len(urls) == len(set(urls)) == len(GP_URLS) + len(cat.CATALOGUE_GROUPS) - 2  # resource, weather shared
+    assert ck.group_url("starlink") not in urls
 
 
 def test_a_record_the_page_would_refuse_is_left_out():

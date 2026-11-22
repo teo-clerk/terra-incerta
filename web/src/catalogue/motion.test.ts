@@ -86,8 +86,10 @@ describe("a satellite reckoned from one SGP4 sample", () => {
   it("keeps every object in the committed feeds within 60 m of SGP4 at the resample interval and 1.3 km at the cap", () => {
     // The worst in the samples is the lowest orbit (a decaying rocket body at 16 revolutions a day), not the ISS.
     const worst: Record<number, { m: number; who: string }> = { [RESAMPLE_MS]: { m: 0, who: "" }, [MAX_RECKON_MS]: { m: 0, who: "" } };
+    // The published catalogue, and Starlink's sample (kept as a fixture: its file is not published).
+    const paths: Record<FeedName, string> = { catalogue: "../../public/data/feeds/catalogue.json", starlink: "./fixtures/starlink.json" };
     for (const feed of ["catalogue", "starlink"] as FeedName[]) {
-      const file = JSON.parse(readFileSync(new URL(`../../public/data/feeds/${feed}.json`, import.meta.url), "utf8")) as { records: CatalogueRecords; true_at: string };
+      const file = JSON.parse(readFileSync(new URL(paths[feed], import.meta.url), "utf8")) as { records: CatalogueRecords; true_at: string };
       const at = Date.parse(file.true_at);
       for (const o of decodeObjects(file.records, feed)) {
         const s = o.satrec && sampleOrbit(o.satrec, at);

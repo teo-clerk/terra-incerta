@@ -44,6 +44,8 @@ export interface CatalogueStats {
   behind: number;
   /** The longest time the layer's own work took in one frame since the last read, ms (for the frame gate). */
   peakMs: number;
+  /** Points given a new ink since the last read: a fade moves a step in about a day of clock time, never each frame. */
+  recoloured: number;
 }
 
 export interface CatalogueLayer {
@@ -88,7 +90,8 @@ export function addCatalogue(viewer: CesiumWidget, objects: readonly CatalogueOb
     return rec !== null && sampleOrbitInto(rec, atMs, samples, i * ORBIT_SAMPLE_LENGTH);
   });
   const young = new Uint8Array(n);
-  const alpha = new Float32Array(n).fill(-1);
+  // Each point's ink as a whole number of ALPHA_STEPs: compared as integers, so an unchanged fade sets nothing.
+  const alphaStep = new Int8Array(n).fill(-1);
   const index = new Map(objects.map((o, i) => [o.norad, i]));
   let keys: ReadonlySet<CatalogueKey> = new Set();
   let selected = -1;
@@ -97,6 +100,7 @@ export function addCatalogue(viewer: CesiumWidget, objects: readonly CatalogueOb
   let dirty = true;
   let counts = { objects: n, wanted: 0, drawn: 0, behind: 0 };
   let peakMs = 0;
+  let recoloured = 0;
   let holding = false;
   const owner = `catalogue-${feed}`;
   const ledger = ledgerOf(scene);
@@ -109,10 +113,11 @@ export function addCatalogue(viewer: CesiumWidget, objects: readonly CatalogueOb
     for (let i = 0; i < n; i++) {
       const ink = inkAt(objects[i], atMs);
       young[i] = ink.draw ? 1 : 0;
-      const a = Math.round(ink.alpha / ALPHA_STEP) * ALPHA_STEP;
-      if (ink.draw && a !== alpha[i]) {
-        alpha[i] = a;
-        points[i].color = base[i].withAlpha(a);
+      const step = Math.round(ink.alpha / ALPHA_STEP);
+      if (ink.draw && step !== alphaStep[i]) {
+        alphaStep[i] = step;
+        points[i].color = base[i].withAlpha(step * ALPHA_STEP);
+        recoloured++;
       }
     }
   }
@@ -216,7 +221,7 @@ export function addCatalogue(viewer: CesiumWidget, objects: readonly CatalogueOb
         return w ? [{ id: objectId(feed, o.norad), kind: "object" as const, label: o.name, x: w.x, y: w.y }] : [];
       });
     },
-    stats: () => { const s = { ...counts, peakMs }; peakMs = 0; return s; },
+    stats: () => { const s = { ...counts, peakMs, recoloured }; peakMs = 0; recoloured = 0; return s; },
     stop: () => {
       stopFrames();
       hold(false);

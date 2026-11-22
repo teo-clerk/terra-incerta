@@ -1,7 +1,7 @@
 """``python -m eoatlas.feeds.cli``: fetch CelesTrak's GP data once per update and write the feeds the site serves.
 
     celestrak   ask every CelesTrak URL due (the fleet's and the catalogue's), into the shared cache
-    catalogue   write catalogue.json and starlink.json from the shared cache
+    catalogue   write the published feeds (catalogue.json) from the shared cache
     pack        gzip the shared cache for the feeds branch; unpack restores it on a fresh runner
 """
 
@@ -23,8 +23,9 @@ log = logging.getLogger("eoatlas.feeds")
 
 
 def all_urls() -> tuple[str, ...]:
-    """The fleet's queries first (the curated satellites matter most), then the catalogue's groups, Starlink last."""
-    groups = [celestrak.group_url(g) for g in (*catalogue.CATALOGUE_GROUPS, catalogue.STARLINK_GROUP)]
+    """The fleet's queries first (the curated satellites matter most), then the catalogue's groups; not Starlink's,
+    whose file is not published (catalogue.PUBLISHED)."""
+    groups = [celestrak.group_url(g) for g in catalogue.CATALOGUE_GROUPS]
     return tuple(dict.fromkeys([*GP_URLS, *groups]))
 
 
@@ -54,6 +55,8 @@ def main(argv: list[str] | None = None) -> int:
         celestrak.unpack(args.packed, args.cache)
         return 0
     for feed, data in catalogue.build(celestrak.load(args.cache, all_urls()), generated=datetime.now(UTC)).items():
+        if feed not in catalogue.PUBLISHED:
+            continue
         write_json_atomic(args.out / f"{feed}.json", data)
         log.info("%s: %d objects, true at %s, partial %s", feed, data["records"]["count"], data["true_at"], data["partial"])
     return 0

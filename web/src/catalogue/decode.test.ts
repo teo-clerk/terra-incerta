@@ -4,7 +4,9 @@ import { describe, expect, it } from "vitest";
 import { isFeedEnvelope } from "../feeds/envelope";
 import { decodeObjects, isCatalogueRecords, type CatalogueRecords } from "./decode";
 
-const sample = (feed: string) => JSON.parse(readFileSync(new URL(`../../public/data/feeds/${feed}.json`, import.meta.url), "utf8")) as { records: unknown };
+// The published catalogue, and Starlink's sample: a fixture only, as its file is not published.
+const SAMPLE_AT: Record<string, string> = { catalogue: "../../public/data/feeds/catalogue.json", starlink: "./fixtures/starlink.json" };
+const sample = (feed: string) => JSON.parse(readFileSync(new URL(SAMPLE_AT[feed], import.meta.url), "utf8")) as { records: unknown };
 
 /** A right-to-left override, built here so no invisible control sits in the source. */
 const RLO = String.fromCharCode(0x202e);

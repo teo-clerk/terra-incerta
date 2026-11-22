@@ -1,5 +1,5 @@
 """The catalogue feed (phase 3 of the fusion): CelesTrak's groups joined into one columnar file of about 1,340
-satellites, and Starlink's 11,000 into a file of their own, fetched by the page only when asked for.
+satellites. Starlink's 11,000 can be built into a file of their own, which is not published (PUBLISHED).
 
 Each object is listed once, with the groups it came in (a bit field over the file's own list of group names: the page
 classes it from them, web/src/catalogue/classes.ts) and its newest elements, in the columns SGP4 needs.
@@ -17,6 +17,10 @@ from eoatlas.feeds.envelope import envelope
 CATALOGUE_GROUPS = ("stations", "visual", "gps-ops", "glo-ops", "galileo", "beidou", "geo", "resource", "weather",
                     "planet", "sar", "science")
 STARLINK_GROUP = "starlink"
+# The files the site serves. Starlink's 11,000 points failed the frame gate (docs/plans/2026-11-fusion-phase3.md,
+# stage 2 as built), so no page reads its file: it is neither asked of CelesTrak nor published. build() can still make
+# it, for the way back in (a reckoning in the vertex shader).
+PUBLISHED = ("catalogue",)
 VERSION = 1
 
 #: Columns besides ``count`` and ``groups``; every one is as long as the count.
@@ -92,7 +96,7 @@ def _times(fetched: Fetched, groups: tuple[str, ...]) -> tuple[datetime | None, 
 
 
 def build(fetched: Fetched, *, generated: datetime) -> dict[str, dict]:
-    """Both feed files, ready to write: ``catalogue`` and ``starlink``."""
+    """Both feed files, ready to write: ``catalogue`` and ``starlink`` (only the first is published, see PUBLISHED)."""
     cat_objects, cat_bits = _join(fetched, CATALOGUE_GROUPS)
     star_objects, star_bits = _join(fetched, (STARLINK_GROUP,))
     # A Starlink also in another group (a bright one, say) is listed in the catalogue only.

@@ -3,7 +3,8 @@ name: feeds
 # The data files made from outside sources, refreshed on a schedule (phase 3 of the fusion onwards).
 #
 # CelesTrak's GP data make both the curated fleet's elements (web/public/data/elements.json, committed to main as
-# before, doc 08 §5, R3) and the catalogue feeds (catalogue.json, starlink.json), from one set of downloads. CelesTrak
+# before, doc 08 §5, R3) and the catalogue feed (catalogue.json), from one set of downloads (Starlink's group is not
+# asked: its file is not published, as its points failed the frame gate). CelesTrak
 # updates GP data every two hours and asks for one download per update, so each URL is asked at most once per two
 # hours (eoatlas.feeds.celestrak) and this runs every three. A refusal keeps the last good answers and ends the run's
 # requests (50 errors in two hours gets an address firewalled). Visitors' browsers never contact CelesTrak.
@@ -54,7 +55,7 @@ jobs:
           uv run --no-sync python -m eoatlas.feeds.cli catalogue --out out/data/feeds
           uv run --no-sync eoatlas-elements publish --out out/elements.json
           uv run --no-sync python -m eoatlas.feeds.cli pack --packed out/state/gp_groups.json.gz
-      # Starlink's feed is over the 1 MB a job's outputs may hold, so the files travel as an artifact.
+      # Several files (the feeds, the elements, the packed cache) go to the publish job, so they travel as an artifact.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: feeds
@@ -86,7 +87,7 @@ jobs:
           assert isinstance(d["satellites"], list) and d["satellites"], "no satellites"
           assert all(isinstance(s, dict) and {"norad", "name", "omm", "epoch"} <= s.keys() for s in d["satellites"]), "not satellite records"
           feeds = sorted((root / "data" / "feeds").iterdir())
-          assert [p.name for p in feeds] == ["catalogue.json", "starlink.json"], [p.name for p in feeds]
+          assert [p.name for p in feeds] == ["catalogue.json"], [p.name for p in feeds]
           instant = re.compile(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z$")
           for p in feeds:
               assert p.stat().st_size < 10_000_000, f"{p.name} is too large"

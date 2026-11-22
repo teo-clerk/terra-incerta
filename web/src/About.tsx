@@ -57,7 +57,7 @@ export default function About({ registry, elements }: Props) {
         {elements.status === "ready" && <li><strong>Orbital elements</strong>: {elements.data.attribution}</li>}
         <li>
           <strong>The satellite catalogue</strong>: orbital elements from CelesTrak (celestrak.org), GP data, from twelve
-          of its groups and Starlink&rsquo;s, fetched by a scheduled job at most once per two-hour update and served by
+          of its groups, fetched by a scheduled job at most once per two-hour update and served by
           this site. CelesTrak states no licence; its usage policy governs the downloads.
         </li>
         <li>

@@ -3,30 +3,31 @@ import { readFileSync } from "node:fs";
 import { card, HOUR_MS, isoSecond, NOW_MS, openGlobe, seriousProblems } from "./globe-helpers";
 
 // The satellite catalogue (phase 3, stage 2): off at landing with nothing fetched, a class switched on fetches its file
-// and draws its points. Starlink failed the frame gate and is not offered; its file is never fetched. The committed
-// samples are served with their epochs moved to two hours before the test's own time, so their age never empties them.
+// and draws its points. Starlink failed the frame gate and is not offered; its file is never fetched (nor published).
+// The committed sample is served with its epochs moved to two hours before the test's own time, so their age never
+// empties it.
 
 type Feed = "catalogue" | "starlink";
 type FeedFile = { true_at: string; generated: string; records: { epoch: number[]; norad: number[]; name: string[] } };
 
-function shifted(feed: Feed): FeedFile {
-  const file = JSON.parse(readFileSync(`public/data/feeds/${feed}.json`, "utf8")) as FeedFile;
+function shifted(): FeedFile {
+  const file = JSON.parse(readFileSync("public/data/feeds/catalogue.json", "utf8")) as FeedFile;
   const shift = NOW_MS - 2 * HOUR_MS - Date.parse(file.true_at);
   return {
     ...file, generated: isoSecond(NOW_MS - HOUR_MS), true_at: isoSecond(Date.parse(file.true_at) + shift),
     records: { ...file.records, epoch: file.records.epoch.map((e) => e + shift) },
   };
 }
-const FILES: Record<Feed, FeedFile> = { catalogue: shifted("catalogue"), starlink: shifted("starlink") };
+const CATALOGUE = shifted();
 
 /** Serves the shifted files (after ``delayMs``) and records every request for a feed file or the catalogue's code. */
 async function serveCatalogue(page: Page, { delayMs = 0 } = {}): Promise<string[]> {
   const asked: string[] = [];
   page.on("request", (r) => { if (/\/data\/feeds\/|loadCatalogue-/.test(r.url())) asked.push(new URL(r.url()).pathname); });
   await page.route("**/data/feeds/*.json", async (route) => {
-    const feed = new URL(route.request().url()).pathname.split("/").at(-1)!.replace(".json", "") as Feed;
+    const name = new URL(route.request().url()).pathname.split("/").at(-1);
     if (delayMs) await new Promise((resolve) => setTimeout(resolve, delayMs));
-    await route.fulfill({ json: FILES[feed] });
+    await (name === "catalogue.json" ? route.fulfill({ json: CATALOGUE }) : route.fulfill({ status: 404, body: "" }));
   });
   return asked;
 }
@@ -137,6 +138,26 @@ test("far from the elements' epochs the clock hides them, and the tab says how m
   await page.evaluate(() => window.__eoatlas!.jumpDays(-20));
   await expect.poll(() => drawn(page, "catalogue"), { timeout: 30_000 }).toBe(0);
   await expect(page.locator("#drawer")).toContainText(/\d+ not drawn at this time: their elements are more than 14 days from the clock's time\./);
+  expect(seriousProblems()).toEqual([]);
+});
+
+test("with the clock running, faded objects are given their ink once, not again each frame", async ({ page }) => {
+  test.setTimeout(120_000);
+  await serveCatalogue(page);
+  await openGlobe(page);
+  await openSatellites(page);
+  await page.locator("#catalogue-navigation").check();
+  await expect.poll(() => drawn(page, "catalogue"), { timeout: 60_000 }).toBeGreaterThan(20);
+  // Five days on, every object is in its fade (full ink only within two days of its elements).
+  await page.evaluate(() => window.__eoatlas!.jumpDays(5));
+  await expect.poll(() => stats(page).then((s) => s.catalogue?.recoloured ?? 0)).toBeGreaterThan(20);
+  await stats(page);  // the count starts again from here
+  const before = await frames(page);
+  // At ×1 the governor draws a few frames a second (fewer under load); each one judges the ages again.
+  await expect.poll(() => frames(page), { timeout: 30_000 }).toBeGreaterThanOrEqual(before + 5);
+  // A fade moves a step in about a day of clock time: over these seconds a handful at most, not every faded point
+  // (over a hundred navigation satellites) each frame.
+  expect((await stats(page)).catalogue!.recoloured).toBeLessThan(20);
   expect(seriousProblems()).toEqual([]);
 });
 
