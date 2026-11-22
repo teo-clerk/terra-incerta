@@ -15,6 +15,8 @@ export function useRideAlong(viewer: CesiumWidget | null, selected: number | nul
   const start = useCallback((norad: number) => {
     const entity = viewer?.entities.getById(`sat-${norad}`);
     if (!viewer || !entity) return;
+    // A flight still under way (opening the card flies to the satellite) would end far off and leave the ride there.
+    viewer.camera.cancelFlight();
     viewer.trackedEntity = entity;
     setRiding(norad);
   }, [viewer]);

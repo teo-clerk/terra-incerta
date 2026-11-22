@@ -53,6 +53,9 @@ export interface CatalogueLayer {
   readonly feed: FeedName;
   setShown: (keys: ReadonlySet<CatalogueKey>) => void;
   select: (norad: number | null) => void;
+  /** Leaves one object's point out (a followed station, whose model is drawn where SGP4 puts it: the point, reckoned
+   * between samples, would sit beside it), or none. */
+  stepAside: (norad: number | null) => void;
   /** Drawn objects within ``radius`` of a window point, nearest first, at most MAX_NEAR. */
   near: (x: number, y: number, radius: number) => CatalogueHit[];
   /** Every drawn object on the near side, projected: for the tests. */
@@ -96,6 +99,7 @@ export function addCatalogue(viewer: CesiumWidget, objects: readonly CatalogueOb
   const index = new Map(objects.map((o, i) => [o.norad, i]));
   let keys: ReadonlySet<CatalogueKey> = new Set();
   let selected = -1;
+  let aside = -1;
   let lastMs = Number.NaN;
   const lastTime = new JulianDate(0, 0);
   let dirty = true;
@@ -156,7 +160,7 @@ export function addCatalogue(viewer: CesiumWidget, objects: readonly CatalogueOb
     let want = 0, drawn = 0, behind = 0;
     for (let i = 0; i < n; i++) {
       const w = wanted(i);
-      const show = w && resampler.placeable(i, t);
+      const show = w && i !== aside && resampler.placeable(i, t);
       if (w) { want++; if (resampler.behind(i, t)) behind++; }
       if (show) {
         reckonEarthFixed(samples, t, gmst, at, i * ORBIT_SAMPLE_LENGTH);
@@ -195,6 +199,11 @@ export function addCatalogue(viewer: CesiumWidget, objects: readonly CatalogueOb
       selected = i;
       if (i >= 0) { points[i].pixelSize = SELECTED_PX; points[i].outlineColor = SELECTED_OUTLINE; points[i].outlineWidth = 2; }
       rings.select(i >= 0 ? objects[i] : null);
+      wake();
+    },
+    stepAside: (norad) => {
+      aside = norad === null ? -1 : index.get(norad) ?? -1;
+      dirty = true;
       wake();
     },
     near: (x, y, radius) => {

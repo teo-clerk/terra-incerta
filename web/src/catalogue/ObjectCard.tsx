@@ -5,9 +5,12 @@
 import { ageSentence } from "../feeds/state";
 import { MAX_UNMEASURED_AGE_DAYS } from "../uncertainty/ink";
 import { Card, Deeper } from "../ui/Card";
+import { Icon } from "../ui/Icon";
 import { CLASS_NAMES } from "./classes";
 import type { CatalogueObject } from "./decode";
 import { elementsWhen, orbitFacts } from "./facts";
+import { STATION_MODELS, type StationModel } from "./follow";
+import type { FollowState } from "./useFollow";
 import { MAX_RECKON_MS, RESAMPLE_MS } from "./resample";
 import type { LoadedFeed } from "./loadCatalogue";
 import { elementAgeDays, inkAt, STARLINK_NAME } from "./tally";
@@ -19,15 +22,43 @@ type Props = {
   at: Date;
   /** The wall clock: how old the file is. */
   now: Date;
+  /** Following it with its model (the stations with one): the state, and to start or stop. */
+  follow: { state: FollowState; onFollow: (on: boolean) => void };
   onBack: (() => void) | null;
   onClose: () => void;
 };
+
+/** "Follow it", what is loading, and, once it is drawn, whose model it is and how far to trust where it is drawn. */
+function FollowAction({ station, drawn, state, onFollow }: { station: StationModel; drawn: boolean; state: FollowState; onFollow: (on: boolean) => void }) {
+  const on = state !== null;
+  const status = state?.model === "loading" ? `Loading the station’s model (${station.megabytes.toFixed(1)} MB) from this site…`
+    : state?.model === "failed" ? "The station’s model could not be loaded; the view follows where it is." : "";
+  return (
+    <>
+      {drawn && (
+        <div className="card-actions">
+          <button type="button" className={on ? "tile-button" : "sign-button small"} aria-pressed={on} onClick={() => onFollow(!on)}>
+            <Icon name="follow" size={18} /><span>Follow it</span>
+          </button>
+        </div>
+      )}
+      <p role="status" className="drawer-note follow-status">{status}</p>
+      {state?.model === "ready" && (
+        <p className="drawer-note">
+          Drawn at true scale where SGP4 puts it, flying along its path; its real place may be kilometres from there, since its
+          position error is not measured here. {station.credit}
+        </p>
+      )}
+    </>
+  );
+}
 
 /** Perigee and apogee within this are one height. */
 const ROUND_ORBIT_KM = 10;
 const kmNumber = (v: number) => Math.round(v).toLocaleString("en-GB");
 
-export function ObjectCard({ object, loaded, at, now, onBack, onClose }: Props) {
+export function ObjectCard({ object, loaded, at, now, follow, onBack, onClose }: Props) {
+  const station = STATION_MODELS[object.norad];
   const facts = orbitFacts(object.meanMotion, object.eccentricity, object.inclinationDeg);
   const drawn = inkAt(object, at.getTime()).draw;
   const ageDays = elementAgeDays(object, at.getTime());
@@ -47,6 +78,7 @@ export function ObjectCard({ object, loaded, at, now, onBack, onClose }: Props) 
         <div><dt>NORAD number</dt><dd>{object.norad}</dd></div>
         {object.cospar && <div><dt>International designator</dt><dd>{object.cospar}</dd></div>}
       </dl>
+      {station && <FollowAction station={station} drawn={drawn} state={follow.state} onFollow={follow.onFollow} />}
       <Deeper title="How it works">
         <p>
           Its place is worked out in your browser from CelesTrak's elements with SGP4, the model they are published for,

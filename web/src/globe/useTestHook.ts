@@ -25,6 +25,8 @@ declare global {
       cameraHeightKm: () => number;
       /** A curated satellite's uncertainty band at the clock's time: whether it is drawn, and its length along the path. */
       band: (norad: number) => { shown: boolean; lengthKm: number } | null;
+      /** The entity the camera follows, if any, and how far the camera is from where it is drawn (m). */
+      tracked: () => { id: string | null; distanceM: number | null };
       /** Puts the camera above a place, looking straight down from ``heightKm``. */
       lookFrom: (lon: number, lat: number, heightKm: number) => void;
       satellitePoints: () => ScreenPoint[];
@@ -116,6 +118,11 @@ export function useTestHook(viewer: CesiumWidget | null, layers: Layers, refresh
         const points = (line.positions?.getValue(now) ?? []) as Cartesian3[];
         const lengthKm = points.slice(1).reduce((sum, p, k) => sum + Cartesian3.distance(p, points[k]), 0) / 1000;
         return { shown: Boolean(line.show?.getValue(now)) && points.length > 1, lengthKm };
+      },
+      tracked: () => {
+        const entity = viewer.trackedEntity;
+        const at = entity?.position?.getValue(viewer.clock.currentTime);
+        return { id: entity?.id ?? null, distanceM: at ? Cartesian3.distance(viewer.camera.positionWC, at) : null };
       },
       lookFrom: (lon, lat, heightKm) => {
         viewer.camera.setView({ destination: Cartesian3.fromDegrees(lon, lat, heightKm * 1000) });

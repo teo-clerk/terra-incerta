@@ -62,6 +62,7 @@ import { governorOf } from "./renderGovernor";
 import { useImagery } from "./useImagery";
 import { useLayerKey } from "./useLayerKey";
 import { useRideAlong } from "./useRideAlong";
+import { useFollow } from "../catalogue/useFollow";
 import { reveal, type Drawer } from "./reveal";
 import { useTestHook } from "./useTestHook";
 import { useExit } from "../ui/exit";
@@ -196,6 +197,7 @@ export default function GlobeView({ registry, elements }: Props) {
   const feedFailed = Object.values(live.feeds).some((f) => f.status === "error");
   const layerIds = useMemo(() => new Set(layers?.map((l) => l.id) ?? []), [layers]);
   const ride = useRideAlong(viewer, selectedNorad, !!satTracked && !positionUnreliable(satTracked, clockDate));
+  const follow = useFollow(viewer, current?.kind === "object" ? objectRecord : null, !!objectRecord && inkAt(objectRecord, clockDate.getTime()).draw, catalogue.layers);
   const key = useLayerKey(layers, imagery, heightKm, current?.kind === "point" ? point : null);
   const satelliteNames = useMemo(() => Object.fromEntries([...fleet.tracked.map((t) => t.record), ...fleet.missing]
     .map((r) => [r.norad, r.name.replace(" Michael Freilich", "")])), [fleet.tracked, fleet.missing]);
@@ -283,6 +285,12 @@ export default function GlobeView({ registry, elements }: Props) {
     cardToFront();
     openSelection({ kind: "point", place: p });
   }, [openSelection, cardToFront]);
+
+  // The ground beneath a ridden satellite, in the point card: its 10 m picture still waits for the card's own press.
+  const seeBeneath = (t: typeof satTracked) => {
+    const g = t ? subPoint(t, JulianDate.toDate(viewer?.clock.currentTime ?? JulianDate.now())) : null;
+    if (g) openPoint({ lat: g.lat, lon: g.lon, name: describePoint(places.index, g.lat, g.lon).title });
+  };
 
   const openSatellite = useCallback((norad: number, focus: boolean) => {
     cardToFront();
@@ -642,10 +650,11 @@ export default function GlobeView({ registry, elements }: Props) {
       {current?.kind === "satellite" && satRecord && (
         <SatelliteSlot {...common} record={satRecord} t={satTracked} placeName={place.mine ? "your location" : place.name}
           riding={ride.riding === satRecord.norad} enabled={imagery.enabled}
-          onRide={(on) => (on ? ride.start(satRecord.norad) : ride.stop())} onLayers={setLayers} />
+          onRide={(on) => (on ? ride.start(satRecord.norad) : ride.stop())} onBeneath={() => seeBeneath(satTracked)} onLayers={setLayers} />
       )}
       {current?.kind === "object" && objectRecord && objectLoaded && (
         <ObjectCard key={`${objectLoaded.feed}-${objectRecord.norad}`} object={objectRecord} loaded={objectLoaded} at={clockDate} now={new Date()}
+          follow={{ state: follow.state, onFollow: (on) => (on ? follow.start(objectRecord) : follow.stop()) }}
           onBack={common.onBack} onClose={common.onClose} />
       )}
       {current?.kind === "event" && selectedEvent && (

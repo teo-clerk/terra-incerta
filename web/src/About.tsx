@@ -83,10 +83,13 @@ export default function About({ registry, elements }: Props) {
         SOURCES.md in the repository.
       </p>
       <p className="small faint">
-        Sensor looks and the star sky's packing are ported from God's Eye View 0.3.0 by Bilawal Sidhu (MIT; <a
-        href="THIRD_PARTY_NOTICES.txt">the licence and what was taken</a>). Stars: Yale Bright Star Catalogue, 5th Revised
-        Ed. (Hoffleit &amp; Warren 1991), CDS/VizieR V/50. Milky Way: ESO/S. Brunier (CC BY 4.0; stars removed, blurred
-        and reprojected).
+        Sensor looks, the star sky's packing, the pass search behind Sky tonight and the two stations&rsquo; models are
+        taken from God's Eye View 0.3.0 by Bilawal Sidhu (MIT; <a href="THIRD_PARTY_NOTICES.txt">the licence and what
+        was taken</a>). Stars: Yale Bright Star Catalogue, 5th Revised Ed. (Hoffleit &amp; Warren 1991), CDS/VizieR V/50.
+        Milky Way: ESO/S. Brunier (CC BY 4.0; stars removed, blurred and reprojected). The ISS model: NASA/JSC Integrated
+        Graphics, Operations, and Analysis Laboratory, &ldquo;International Space Station (ISS) (D) (IGOAL)&rdquo;, reduced
+        by God&rsquo;s Eye View; no endorsement by NASA is implied. The Tiangong model is God&rsquo;s Eye View&rsquo;s own.
+        Each is fetched from this site only when you follow its station.
       </p>
 
       <h2>This site's code</h2>

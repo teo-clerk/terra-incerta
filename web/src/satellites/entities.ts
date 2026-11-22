@@ -41,7 +41,9 @@ const LABEL_GAP_PX = 4;
 const TRACK_AHEAD_MIN = 45;
 const GLYPH_PX = 18;
 const SELECTED_SCALE = 1.5;
-const RIDE_ALONG_OFFSET = new Cartesian3(0, -2_600_000, 1_400_000);
+/** Riding along: Cesium follows a satellite in its orbit's frame (x along the velocity, z away from the Earth), so the
+ * camera sits 1,500 km behind it and 900 km above, looking down along its path at the strip it paints. */
+const RIDE_ALONG_OFFSET = new Cartesian3(-1_500_000, 0, 900_000);
 /** The uncertainty band (band.ts): a wide, pale line along the path, under the dot, in the dot's own ink. */
 const BAND_PX = 8;
 const BAND_ALPHA = 0.3;
@@ -267,7 +269,6 @@ function addSatellite(viewer: CesiumWidget, slot: LabelSlot, layout: LabelLayout
     id: `sat-${norad}`,
     name: t.record.name,
     position,
-    // Riding along: the camera sits behind and above the satellite (east-north-up offset), the Earth below it.
     viewFrom: RIDE_ALONG_OFFSET,
     billboard: {
       show: visible, image: glyph(colour, hollow), width: GLYPH_PX, height: GLYPH_PX,

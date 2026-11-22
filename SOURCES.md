@@ -556,3 +556,25 @@ included. ISTAT did not give a separate "land only" figure on the pages read.
   far north in November is wholly transparent (no daytime pass in the polar night). Licence and acknowledgement as
   the other GIBS layers. The look's plate and the layer's caveat say it is the brightness temperature the sensor
   sees, cloud tops where it is cloudy, not the air's or the ground's temperature.
+
+## Addendum, 2026-11-22 (phase 3: a sky full of satellites)
+
+- **The ISS model**, `web/public/models/iss.glb` (2.95 MB, sha256 `3389baff…`), God's Eye View's reduction of NASA's
+  "International Space Station (ISS) (D) (IGOAL)" (`https://science.nasa.gov/3d-resources/international-space-station-iss-d-igoal/`,
+  source line "NASA/JSC/Integrated Graphics, Operations, and Analysis Laboratory"; the page states no licence).
+  Terms read at the source on 2026-11-22, NASA's Images and Media Usage Guidelines
+  (`https://www.nasa.gov/nasa-brand-center/images-and-media/`): NASA material is "generally … not subject to copyright
+  in the United States"; "you may use this material for educational or informational purposes"; "NASA should be
+  acknowledged as the source of the material"; content "used in a factual manner that does not imply endorsement may
+  be used without needing explicit permission". The guidelines do not speak to changes; God's Eye View's are listed in
+  THIRD_PARTY_NOTICES.md. Credit on the site (the card while following, and About): "Model: NASA/JSC Integrated
+  Graphics, Operations, and Analysis Laboratory, “International Space Station (ISS) (D) (IGOAL)”, reduced by God's Eye
+  View; no endorsement by NASA is implied." Never used in a promotional image (og.png is made from the landing page).
+- **The Tiangong model**, `web/public/models/tiangong.glb` (0.39 MB), God's Eye View's own work under its MIT licence,
+  built in Blender from published dimensions. Credit on the site as above.
+- Both files are Draco-compressed with WebP pictures, decoded by Cesium's own Draco worker and WebAssembly from this
+  site (the page's `script-src 'wasm-unsafe-eval'` and `worker-src 'self' blob:` already allow it; no CSP change).
+  A model is fetched only when its station's card says "Follow it" and it is pressed, never at landing or with the
+  stations class switched on (`web/e2e/follow.spec.ts`). Measured on the built page under a `/eoatlas/` base path in
+  Chromium on an Intel Arc, 2026-11-22: ready about 1 s (ISS) and 0.5 s (Tiangong) after the press, no
+  `securitypolicyviolation`.
