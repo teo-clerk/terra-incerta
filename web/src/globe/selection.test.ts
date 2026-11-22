@@ -48,6 +48,23 @@ describe("deep links: a card can be shared as a URL", () => {
   });
 });
 
+describe("a catalogue object's link names its file", () => {
+  it("round-trips an object of the catalogue; Starlink's, not drawn, opens nothing", () => {
+    const sel = { kind: "object", feed: "catalogue", norad: 25544 } as const;
+    expect(parseDeepLink(deepLink(sel))).toEqual(sel);
+    expect(deepLink(sel)).toBe("#/?object=25544");
+    expect(parseDeepLink("#/?starlink=44713")).toBeNull();
+  });
+
+  it("refuses a malformed number, and tells an object from a curated satellite and from the other file", () => {
+    expect(parseDeepLink("#/?object=x")).toBeNull();
+    expect(parseDeepLink("#/?object=123456789")).toBeNull();
+    expect(sameSelection({ kind: "object", feed: "catalogue", norad: 1 }, { kind: "object", feed: "starlink", norad: 1 })).toBe(false);
+    expect(sameSelection({ kind: "satellite", norad: 1 }, { kind: "object", feed: "catalogue", norad: 1 })).toBe(false);
+    expect(sameSelection({ kind: "object", feed: "starlink", norad: 1 }, { kind: "object", feed: "starlink", norad: 1 })).toBe(true);
+  });
+});
+
 describe("the Back button's history", () => {
   const a: Selection = { kind: "satellite", norad: 1 };
   const b: Selection = { kind: "satellite", norad: 2 };

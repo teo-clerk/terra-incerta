@@ -6,7 +6,9 @@ import { readFileSync } from "node:fs";
 import { gstime, eciToEcf, json2satrec, propagate, twoline2satrec, type SatRec } from "satellite.js";
 import { describe, expect, it } from "vitest";
 import type { ElementsFile } from "../lib/types";
-import { ORBIT_SAMPLE_LENGTH, reckonEarthFixed, sampleOrbit } from "./motion";
+import { decodeObjects, type CatalogueRecords, type FeedName } from "./decode";
+import { ORBIT_SAMPLE_LENGTH, reckonEarthFixed, sampleOrbit, sampleOrbitInto } from "./motion";
+import { MAX_RECKON_MS, RESAMPLE_MS } from "./resample";
 
 const ISS = twoline2satrec(
   "1 25544U 98067A   08264.51782528 -.00002182  00000-0 -11606-4 0  2927",
@@ -79,5 +81,36 @@ describe("a satellite reckoned from one SGP4 sample", () => {
       "2 25544  51.6416 247.4627 9990000 130.5360 325.0288 15.72125391563537",
     );
     expect(sampleOrbit(decayed, AT_MS + 365 * 86_400_000)).toBeNull();
+  });
+
+  it("keeps every object in the committed feeds within 60 m of SGP4 at the resample interval and 1.3 km at the cap", () => {
+    // The worst in the samples is the lowest orbit (a decaying rocket body at 16 revolutions a day), not the ISS.
+    const worst: Record<number, { m: number; who: string }> = { [RESAMPLE_MS]: { m: 0, who: "" }, [MAX_RECKON_MS]: { m: 0, who: "" } };
+    for (const feed of ["catalogue", "starlink"] as FeedName[]) {
+      const file = JSON.parse(readFileSync(new URL(`../../public/data/feeds/${feed}.json`, import.meta.url), "utf8")) as { records: CatalogueRecords; true_at: string };
+      const at = Date.parse(file.true_at);
+      for (const o of decodeObjects(file.records, feed)) {
+        const s = o.satrec && sampleOrbit(o.satrec, at);
+        if (!o.satrec || !s) continue;
+        for (const span of [RESAMPLE_MS, MAX_RECKON_MS]) {
+          for (const t of [at + span, at - span]) {
+            const m = gap(reckoned(s, t), bySgp4(o.satrec, t));
+            if (m > worst[span].m) worst[span] = { m, who: `${o.name} (${o.norad})` };
+          }
+        }
+      }
+    }
+    expect(worst[RESAMPLE_MS].m, worst[RESAMPLE_MS].who).toBeLessThan(60);
+    expect(worst[MAX_RECKON_MS].m, worst[MAX_RECKON_MS].who).toBeLessThan(1300);
+  });
+
+  it("writes the same sample into a shared buffer at any offset, and reckons from there", () => {
+    const one = sampleOrbit(ISS, AT_MS)!;
+    const buffer = new Float64Array(3 * ORBIT_SAMPLE_LENGTH);
+    expect(sampleOrbitInto(ISS, AT_MS, buffer, 2 * ORBIT_SAMPLE_LENGTH)).toBe(true);
+    expect(Array.from(buffer.subarray(2 * ORBIT_SAMPLE_LENGTH))).toEqual(Array.from(one));
+    const at = AT_MS + 20_000;
+    const gmst = gstime(new Date(at));
+    expect(reckonEarthFixed(buffer, at, gmst, { x: 0, y: 0, z: 0 }, 2 * ORBIT_SAMPLE_LENGTH)).toEqual(reckonEarthFixed(one, at, gmst, { x: 0, y: 0, z: 0 }));
   });
 });

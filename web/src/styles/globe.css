@@ -97,6 +97,17 @@
 .sat-status.tone-go { color: var(--good); }
 .sat-status.tone-cancel { color: var(--bad-text); }
 
+/* satellites drawer: the catalogue's classes, each with its ink and its name (never colour alone) */
+.class-list { list-style: none; margin: 0 0 var(--s2); padding: 0; display: grid; gap: 4px; }
+.class-row {
+  display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; align-items: center; gap: 2px 12px;
+  padding: 8px 12px; background: var(--surface-2); border-radius: var(--radius-row);
+}
+.class-dot { width: 8px; height: 8px; border-radius: 50%; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6); }
+.class-name { font-weight: 600; cursor: pointer; }
+.class-hidden { grid-column: 2 / -1; margin: 0; }
+.class-apart { margin-top: var(--s3); font-size: 13px; }
+
 .tab-badge { display: inline-grid; place-items: center; width: 17px; height: 17px; margin-left: 2px; border-radius: 50%; background: var(--bad); color: var(--on-status); font-size: 11px; line-height: 1; font-weight: 700; }
 
 /* events drawer: each kind's own shape, so colour is never the only cue */

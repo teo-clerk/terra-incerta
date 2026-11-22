@@ -3,6 +3,7 @@
 // never guessed at.
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import type { FeedName } from "../catalogue/decode";
 import { EVENT_ID } from "../events/types";
 import type { Place } from "../place/PlaceFinder";
 import { sightById, type Sight } from "../place/sights";
@@ -10,7 +11,17 @@ import { hemi } from "../place/search";
 
 export const sightPlace = (s: Sight): Place => ({ lat: s.lat, lon: s.lon, name: s.name, sight: s.id });
 
-export type Selection = { kind: "satellite"; norad: number } | { kind: "event"; id: string } | { kind: "point"; place: Place };
+export type Selection =
+  | { kind: "satellite"; norad: number }
+  | { kind: "object"; feed: FeedName; norad: number }
+  | { kind: "event"; id: string }
+  | { kind: "point"; place: Place };
+
+/** A catalogue object's link names its file, so a number from a link never pulls in a file it is not in. */
+const OBJECT_PARAM: Record<FeedName, string> = { catalogue: "object", starlink: "starlink" };
+/** The files a link may open. Starlink's is not drawn (it failed the frame gate), so its links open nothing. */
+const LINKED_FEEDS: readonly FeedName[] = ["catalogue"];
+const NORAD = /^\d{1,7}$/;
 
 const MAX_HISTORY = 20;
 const MAX_NAME = 80;
@@ -29,7 +40,11 @@ export function parseDeepLink(hash: string): Selection | null {
   if (route !== "#/" && route !== "#" && route !== "") return null;
   const params = new URLSearchParams(query);
   const sat = params.get("sat");
-  if (sat !== null) return /^\d{1,7}$/.test(sat) ? { kind: "satellite", norad: Number(sat) } : null;
+  if (sat !== null) return NORAD.test(sat) ? { kind: "satellite", norad: Number(sat) } : null;
+  for (const feed of LINKED_FEEDS) {
+    const n = params.get(OBJECT_PARAM[feed]);
+    if (n !== null) return NORAD.test(n) ? { kind: "object", feed, norad: Number(n) } : null;
+  }
   const event = params.get("event");
   if (event !== null) return EVENT_ID.test(event) ? { kind: "event", id: event } : null;
   const sightId = params.get("sight");
@@ -50,6 +65,7 @@ export function parseDeepLink(hash: string): Selection | null {
 export function deepLink(sel: Selection | null): string {
   if (!sel || (sel.kind === "point" && sel.place.mine)) return "#/";
   if (sel.kind === "satellite") return `#/?sat=${sel.norad}`;
+  if (sel.kind === "object") return `#/?${OBJECT_PARAM[sel.feed]}=${sel.norad}`;
   if (sel.kind === "event") return `#/?event=${encodeURIComponent(sel.id)}`;
   if (sel.place.sight) return `#/?sight=${encodeURIComponent(sel.place.sight)}`;
   const params = new URLSearchParams({ lat: sel.place.lat.toFixed(COORD_DIGITS), lon: sel.place.lon.toFixed(COORD_DIGITS), name: sel.place.name });
@@ -59,6 +75,7 @@ export function deepLink(sel: Selection | null): string {
 export function sameSelection(a: Selection | undefined, b: Selection): boolean {
   if (!a || a.kind !== b.kind) return false;
   if (a.kind === "satellite" && b.kind === "satellite") return a.norad === b.norad;
+  if (a.kind === "object" && b.kind === "object") return a.feed === b.feed && a.norad === b.norad;
   if (a.kind === "event" && b.kind === "event") return a.id === b.id;
   if (a.kind === "point" && b.kind === "point") {
     return Math.abs(a.place.lat - b.place.lat) < SAME_POINT_DEG && Math.abs(a.place.lon - b.place.lon) < SAME_POINT_DEG

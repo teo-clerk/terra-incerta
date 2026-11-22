@@ -2,6 +2,8 @@
 // sign, place names, borders, and the strips the satellites image). CSS cannot reach the canvas, so these are the
 // scene's own tokens: the same colours as the stylesheet's (styles/tokens.css), and changed with them.
 
+import type { CatalogueKey } from "../catalogue/tally";
+
 export const INK = {
   /** Camera satellites' strips, and the place marker: --ink-optical. */
   optical: "#ffffff",
@@ -25,6 +27,20 @@ export const EVENT_INK = {
   ice: "#d4f1ff",
   quake: "#f07ad8",
 } as const;
+
+/** The satellite catalogue's classes (catalogue/tally.ts), each its own data ink: none of them the curated fleet's
+ * white or violet, nor an event's colour, so a catalogue point never reads as either. Paired with its name in the
+ * Satellites tab and on the card, never colour alone. Starlink, eleven thousand points, is the quietest. */
+export const CATALOGUE_INK: Readonly<Record<CatalogueKey, string>> = {
+  stations: "#ffd479",
+  navigation: "#7be3a4",
+  weather: "#7fb2ff",
+  observation: "#4fd6c8",
+  science: "#d9a6ff",
+  geostationary: "#ff9e8a",
+  bright: "#c7c7cc",
+  starlink: "#8e9cb3",
+};
 
 const FACE = "'Inter Variable', system-ui, sans-serif";
 

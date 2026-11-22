@@ -1,6 +1,7 @@
 // The Satellites drawer: every satellite in the fleet as a row, with what kind of instrument it carries and what it
 // is doing now. The keyboard path to every marker on the globe.
 
+import type { ReactNode } from "react";
 import type { SatelliteRecord } from "../lib/types";
 import { INK } from "../globe/ink";
 import { glyphColour } from "../satellites/entities";
@@ -9,7 +10,11 @@ import type { Tracked } from "../satellites/orbit";
 import { missionFor } from "./missions";
 import { SATELLITE_WORD_TEXT, satelliteStatus } from "./status";
 
-type Props = { tracked: Tracked[]; missing: SatelliteRecord[]; at: Date; selected: number | null; onSelect: (norad: number) => void };
+type Props = {
+  tracked: Tracked[]; missing: SatelliteRecord[]; at: Date; selected: number | null; onSelect: (norad: number) => void;
+  /** Below the curated fleet: the catalogue's switches. */
+  children?: ReactNode;
+};
 
 function Row({ t, record, at, selected, onSelect }: { t: Tracked | null; record: SatelliteRecord; at: Date; selected: boolean; onSelect: (n: number) => void }) {
   const status = satelliteStatus(t, record, at);
@@ -40,7 +45,7 @@ const GROUPS: { group: SatelliteRecord["group"]; title: string; note: string }[]
   },
 ];
 
-export function SatelliteList({ tracked, missing, at, selected, onSelect }: Props) {
+export function SatelliteList({ tracked, missing, at, selected, onSelect, children }: Props) {
   const rows = [...tracked.map((t) => ({ t, record: t.record })), ...missing.map((record) => ({ t: null, record }))];
   return (
     <>
@@ -56,6 +61,7 @@ export function SatelliteList({ tracked, missing, at, selected, onSelect }: Prop
           </ul>
         </section>
       ))}
+      {children}
     </>
   );
 }

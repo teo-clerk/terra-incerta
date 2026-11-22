@@ -55,7 +55,7 @@ describe("reading the EONET feed", () => {
   });
 
   it("cleans a title of control characters and keeps it short", () => {
-    const [e] = parseEonet({ events: [{ ...storm, title: `Fire‮ ${"x".repeat(200)}` }] });
+    const [e] = parseEonet({ events: [{ ...storm, title: `Fire${String.fromCharCode(0x202e)} ${"x".repeat(200)}` }] });
     expect(e.title.startsWith("Fire x")).toBe(true);
     expect(Array.from(e.title).length).toBeLessThanOrEqual(80);
   });

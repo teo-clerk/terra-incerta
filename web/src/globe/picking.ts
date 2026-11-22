@@ -2,7 +2,7 @@
 // whole Earth and would win every GPU pick, and an 18 px marker is too small to hit exactly. Every marker the globe
 // shows is projected to the window (with the Earth's occlusion) and the click is matched within a radius.
 
-export type PickKind = "satellite" | "event";
+export type PickKind = "satellite" | "event" | "object";
 
 export interface ScreenPoint {
   id: string;

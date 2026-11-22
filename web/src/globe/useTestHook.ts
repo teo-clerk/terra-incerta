@@ -3,6 +3,7 @@ import { PerspectiveFrustum, SceneTransforms, Transforms, type CesiumWidget } fr
 import { precessFromJ2000 } from "../sky/precession";
 import { raDecToUnitVector } from "../sky/stars";
 import { useEffect, useRef } from "react";
+import type { CatalogueLayer, CatalogueStats } from "../catalogue/layer";
 import type { EventLayer } from "../events/entities";
 import type { SatelliteLayer } from "../satellites/entities";
 import type { TileStats } from "../sentinel2/tiles";
@@ -24,6 +25,8 @@ declare global {
       cameraHeightKm: () => number;
       satellitePoints: () => ScreenPoint[];
       eventPoints: () => ScreenPoint[];
+      /** Each drawn catalogue file's counts (catalogue/layer.ts), and its drawn objects on the near side, projected. */
+      catalogue: () => { stats: Partial<Record<string, CatalogueStats>>; points: ScreenPoint[] };
       /** Shown satellite names with letters still drawn as gaps, and those letters. Cesium adds a letter to its atlas the
        * frame after a name first needs it, so a new name can lack letters for a frame or two (seconds in a software
        * renderer); a letter still missing after that is lost. */
@@ -60,7 +63,7 @@ declare global {
 type LivePicture = { progress: { bytes: number; requests: number; budget: number }; state: { kind: string }; stats: () => TileStats | null };
 
 /** The globe's layers the hook reads, and whether the place sign is drawn. */
-type Layers = { satellites: SatelliteLayer | null; events: EventLayer | null; names: MapLayer | null; sign: boolean };
+type Layers = { satellites: SatelliteLayer | null; events: EventLayer | null; objects: readonly CatalogueLayer[]; names: MapLayer | null; sign: boolean };
 
 /** How much of the canvas's height the Earth's disc spans: its apparent diameter over the vertical field of view. */
 function earthShare(viewer: CesiumWidget): number {
@@ -105,6 +108,10 @@ export function useTestHook(viewer: CesiumWidget | null, layers: Layers, refresh
       clockDay: () => JulianDate.toDate(viewer.clock.currentTime).toISOString().slice(0, 10),
       satellitePoints: () => layersRef.current.satellites?.screenPoints() ?? [],
       eventPoints: () => layersRef.current.events?.screenPoints() ?? [],
+      catalogue: () => {
+        const objects = layersRef.current.objects;
+        return { stats: Object.fromEntries(objects.map((l) => [l.feed, l.stats()])), points: objects.flatMap((l) => l.screenPoints()) };
+      },
       // Both read what the frames after a change have laid out, so they ask for those frames (renderGovernor.ts).
       missingLetters: () => { governorOf(viewer)?.wake(); return missingLetters(viewer); },
       shown: () => {

@@ -4,6 +4,7 @@
 import { Cartesian3, Cartographic, ClockRange, JulianDate, Math as CesiumMath } from "@cesium/core";
 import { SceneTransforms, ScreenSpaceEventHandler, ScreenSpaceEventType, type CesiumWidget } from "@cesium/engine";
 import { useEffect, useRef, useState } from "react";
+import type { CatalogueLayer } from "../catalogue/layer";
 import type { EventLayer } from "../events/entities";
 import { FONT } from "./ink";
 import { textWidth } from "./measure";
@@ -81,10 +82,14 @@ function groundAt(viewer: CesiumWidget, position: { x: number; y: number }): { l
 
 const idOf = (marker: string | null, prefix: string): string | null => (marker?.startsWith(prefix) ? marker.slice(prefix.length) : null);
 
-/** Click: the markers under the pointer (satellites and event pins; a chooser if there are several), else the
- * ground. Hover: the marker under the pointer keeps its label and the cursor says it can be clicked. */
+/** At most this many markers are offered in the chooser under a click. */
+const MAX_CHOICES = 10;
+
+/** Click: the markers under the pointer (satellites, event pins and catalogue objects; a chooser if there are
+ * several), else the ground. Hover: the marker under the pointer keeps its label and the cursor says it can be
+ * clicked. Catalogue objects answer for themselves (``near``), so a pointer move never projects thousands. */
 export function usePicking(viewer: CesiumWidget | null, satellites: SatelliteLayer | null, events: EventLayer | null,
-  selected: { norad: number | null; event: string | null }, handlers: PickHandlers): void {
+  objects: readonly CatalogueLayer[], selected: { norad: number | null; event: string | null }, handlers: PickHandlers): void {
   const handlersRef = useRef(handlers);
   useEffect(() => { handlersRef.current = handlers; }, [handlers]);
   const selectedRef = useRef(selected);
@@ -101,6 +106,11 @@ export function usePicking(viewer: CesiumWidget | null, satellites: SatelliteLay
     if (!viewer) return;
     const canvas = viewer.scene.canvas;
     const markers = (): ScreenPoint[] => [...(satellites?.screenPoints() ?? []), ...(events?.screenPoints() ?? [])];
+    const under = (x: number, y: number, radius: number): ScreenPoint[] => {
+      const own = hitTest(markers(), x, y, radius).map((p) => ({ p, d: Math.hypot(p.x - x, p.y - y) }));
+      const near = objects.flatMap((l) => l.near(x, y, radius)).map((h) => ({ p: { id: h.id, kind: h.kind, label: h.label, x: h.x, y: h.y }, d: h.d }));
+      return [...own, ...near].sort((a, b) => a.d - b.d || a.p.label.localeCompare(b.p.label)).slice(0, MAX_CHOICES).map(({ p }) => p);
+    };
     let touch = false;
     let frame = 0;
     const onPointer = (e: PointerEvent) => { touch = e.pointerType === "touch"; };
@@ -108,7 +118,7 @@ export function usePicking(viewer: CesiumWidget | null, satellites: SatelliteLay
     const handler = new ScreenSpaceEventHandler(canvas);
     handler.setInputAction((e: ScreenSpaceEventHandler.PositionedEvent) => {
       const { x, y } = e.position;
-      const hits = hitTest(markers(), x, y, touch ? HIT_RADIUS_PX.touch : HIT_RADIUS_PX.mouse);
+      const hits = under(x, y, touch ? HIT_RADIUS_PX.touch : HIT_RADIUS_PX.mouse);
       if (hits.length) { handlersRef.current.onMarkers(hits, x, y); return; }
       const ground = groundAt(viewer, e.position);
       if (ground) handlersRef.current.onGround(ground.lat, ground.lon);
@@ -118,7 +128,7 @@ export function usePicking(viewer: CesiumWidget | null, satellites: SatelliteLay
       const { x, y } = e.endPosition;
       frame = requestAnimationFrame(() => {
         frame = 0;
-        const hit = hitTest(markers(), x, y, HIT_RADIUS_PX.mouse)[0] ?? null;
+        const hit = under(x, y, HIT_RADIUS_PX.mouse)[0] ?? null;
         canvas.style.cursor = hit ? "pointer" : "";
         const id = hit?.id ?? null;
         if (id === hovered.current) return;
@@ -134,7 +144,7 @@ export function usePicking(viewer: CesiumWidget | null, satellites: SatelliteLay
       canvas.removeEventListener("pointerdown", onPointer);
       canvas.style.cursor = "";
     };
-  }, [viewer, satellites, events]);
+  }, [viewer, satellites, events, objects]);
 }
 
 /** A satellite's label sits to the right of its marker: the box a town name must not cover. */

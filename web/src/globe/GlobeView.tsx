@@ -35,6 +35,11 @@ import { useScene } from "../sentinel2/useScene";
 import { usePrefersReducedMotion } from "../ui/motion";
 import { Icon } from "../ui/Icon";
 import { Clock } from "../ui/Clock";
+import { CatalogueSwitches } from "../catalogue/CatalogueSwitches";
+import type { FeedName } from "../catalogue/decode";
+import { ObjectCard } from "../catalogue/ObjectCard";
+import { useCatalogue } from "../catalogue/useCatalogue";
+import { whereIs } from "../catalogue/where";
 import { EventSlot, PointSlot, SatelliteSlot } from "./CardSlot";
 import { cameraHeightKm, HOME, tiltView, zoomStep } from "./cesium";
 import { heightToFit } from "./framing";
@@ -72,6 +77,8 @@ const FLY_HEIGHT_M = 2.4e6;
 const DAY_MS = 86_400_000;
 const MINE_FLY_HEIGHT_M = 1.2e6;
 const SATELLITE_VIEW_M = 9e6;
+/** A catalogue object from a link is flown to from this many times its height, so a high orbit is seen whole. */
+const OBJECT_VIEW_SCALE = 1.6;
 const FLY_S = 1.6;
 const SIGHT_FLY_S = 2.4;
 const TILT_S = 1.2;
@@ -164,7 +171,19 @@ export default function GlobeView({ registry, elements }: Props) {
   const satTracked = selectedNorad === null ? null : fleet.tracked.find((t) => t.record.norad === selectedNorad) ?? null;
   const eventId = current?.kind === "event" ? current.id : null;
   const selectedEvent = useMemo(() => (eventId ? live.events.find((e) => e.id === eventId) ?? null : null), [eventId, live.events]);
-  const hasCard = (current?.kind === "satellite" && !!satRecord) || (current?.kind === "event" && !!selectedEvent) || current?.kind === "point";
+  // The satellite catalogue (catalogue/useCatalogue.ts): fetched when a class is switched on or a link names an object;
+  // the curated satellites are left out of it, drawn once, as curated.
+  const fleetNorads = useMemo(() => (elements.status === "ready"
+    ? new Set([...fleet.tracked.map((t) => t.record.norad), ...fleet.missing.map((r) => r.norad)]) : null), [elements.status, fleet.tracked, fleet.missing]);
+  const objectFeed = current?.kind === "object" ? current.feed : null;
+  const objectNorad = current?.kind === "object" ? current.norad : null;
+  const selectedObject = useMemo(() => (objectFeed && objectNorad !== null ? { feed: objectFeed, norad: objectNorad } : null), [objectFeed, objectNorad]);
+  const catalogue = useCatalogue(viewer, fleetNorads, selectedObject);
+  const objectLoad = objectFeed ? catalogue.feeds[objectFeed] : null;
+  const objectLoaded = objectLoad?.state === "ready" ? objectLoad.loaded : null;
+  const objectRecord = objectFeed && objectNorad !== null ? catalogue.find(objectFeed, objectNorad) : null;
+  const hasCard = (current?.kind === "satellite" && !!satRecord) || (current?.kind === "object" && !!objectRecord)
+    || (current?.kind === "event" && !!selectedEvent) || current?.kind === "point";
   // What the globe draws at a glance and what waits for a tab, a card or a closer look (reveal.ts). Names fade in steps
   // of a tenth, so zooming does not restyle every name on every camera change.
   const revealed = reveal({ drawer, card: hasCard && current ? current.kind : null, heightKm, homeKm: homeKm ?? 0 });
@@ -208,7 +227,7 @@ export default function GlobeView({ registry, elements }: Props) {
   const scenePoint = current?.kind === "point" ? point : current?.kind === "event" ? eventPoint : null;
   const scene = useScene(viewer, scenePoint, sceneAsked, clockDate.getTime(), shownSceneMode);
   const pair = usePair(viewer, current?.kind === "event" ? fireTarget : null, sceneAsked, clockDate.getTime(), pairMode);
-  useTestHook(viewer, { satellites: satLayer, events: eventLayer, names: names.layer, sign: !!sign }, refreshClock,
+  useTestHook(viewer, { satellites: satLayer, events: eventLayer, objects: catalogue.layers, names: names.layer, sign: !!sign }, refreshClock,
     current?.kind === "event" && fireTarget ? pair : scene);
 
   // An open event is the place its passes and sign are for: where it was last reported. Keyed on the values, not the
@@ -236,7 +255,8 @@ export default function GlobeView({ registry, elements }: Props) {
   const closeCard = useCallback(() => { close(); focusGlobe(); }, [close, focusGlobe]);
   // The card and the drawers leave the way they came (ui/exit.ts): a close waits for the exit, and is dropped if
   // anything opens meanwhile, the same card or drawer included.
-  const cardId = current ? `${current.kind}:${current.kind === "satellite" ? current.norad : current.kind === "event" ? current.id : `${current.place.lat},${current.place.lon}`}` : null;
+  const cardId = current ? `${current.kind}:${current.kind === "satellite" ? current.norad : current.kind === "object" ? `${current.feed}-${current.norad}`
+    : current.kind === "event" ? current.id : `${current.place.lat},${current.place.lon}`}` : null;
   const { leaving: cardLeaving, leave: leaveCard, stay: keepCard } = useExit(cardId, closeCard);
   // A drawer closed from inside (Escape) hands the focus back to its tab rather than dropping it on the page.
   const closeDrawer = useCallback(() => {
@@ -272,14 +292,24 @@ export default function GlobeView({ registry, elements }: Props) {
     if (focus) { const r = latestReport(e); fly(r.lon, r.lat, FLY_HEIGHT_M); }
   }, [openSelection, cardToFront, fly]);
 
+  const openObject = useCallback((feed: FeedName, norad: number) => {
+    cardToFront();
+    openSelection({ kind: "object", feed, norad });
+  }, [openSelection, cardToFront]);
+
   const pickEvent = useCallback((e: EarthEvent) => openEvent(e, true), [openEvent]);
   const toggleKind = useCallback((kind: EventKind, on: boolean) => setEventKinds((prev) => ({ ...prev, [kind]: on })), []);
 
   const openHit = useCallback((h: ScreenPoint) => {
     if (h.kind === "satellite") { openSatellite(Number(h.id.slice(4)), false); return; }
+    if (h.kind === "object") {
+      const m = /^obj-(catalogue|starlink)-(\d{1,7})$/.exec(h.id);
+      if (m) openObject(m[1] as FeedName, Number(m[2]));
+      return;
+    }
     const e = live.events.find((x) => `evt-${x.id}` === h.id);
     if (e) openEvent(e, false);
-  }, [openSatellite, openEvent, live.events]);
+  }, [openSatellite, openObject, openEvent, live.events]);
 
   const dismissChooser = useCallback(() => { setChooser(null); focusGlobe(); }, [focusGlobe]);
 
@@ -293,7 +323,7 @@ export default function GlobeView({ registry, elements }: Props) {
       openPoint({ lat, lon, name: describePoint(places.index, lat, lon).title });
     },
   }), [openHit, openPoint, places.index]);
-  usePicking(viewer, satLayer, eventLayer, { norad: selectedNorad, event: eventId }, pickHandlers);
+  usePicking(viewer, satLayer, eventLayer, catalogue.layers, { norad: selectedNorad, event: eventId }, pickHandlers);
 
   // A shared link lands on what it names: a point is flown to; a satellite once it is drawn; an event once its
   // feed has arrived. A place worth a look lands through the sight effect further down. If the visitor has opened
@@ -304,19 +334,30 @@ export default function GlobeView({ registry, elements }: Props) {
     if (!viewer || landed.current) return;
     if (!link || (link.kind === "point" && link.place.sight) || !sameSelection(current ?? undefined, link)) { landed.current = true; return; }
     if (link.kind === "satellite" && !satLayer) return;
+    // A catalogue object once its file has arrived (a link to one it does not hold is closed below).
+    if (link.kind === "object" && !objectRecord) return;
     // Until every feed has answered (a failed one can be asked again), the linked event may still turn up.
     if (link.kind === "event" && !linkedEvent && !feedsReady) return;
     landed.current = true;
     if (link.kind === "point") fly(link.place.lon, link.place.lat, FLY_HEIGHT_M);
     else if (link.kind === "satellite") showSatellite(link.norad);
+    else if (link.kind === "object" && objectRecord) {
+      const p = whereIs(objectRecord, JulianDate.toDate(viewer.clock.currentTime));
+      if (p) fly(p.lon, p.lat, Math.max(SATELLITE_VIEW_M, p.heightKm * 1000 * OBJECT_VIEW_SCALE));
+    }
     else if (linkedEvent) { const r = latestReport(linkedEvent); fly(r.lon, r.lat, FLY_HEIGHT_M); }
-  }, [viewer, link, current, satLayer, linkedEvent, feedsReady, fly, showSatellite]);
+  }, [viewer, link, current, satLayer, objectRecord, linkedEvent, feedsReady, fly, showSatellite]);
 
   // A link to an event the feeds no longer list (or never did) opens nothing. While a feed has failed the link is
   // kept: "Try again" may bring its event back.
   useEffect(() => {
     if (eventId && feedsReady && !selectedEvent) close();
   }, [eventId, feedsReady, selectedEvent, close]);
+
+  // A link to an object its file does not hold opens nothing either (while the file has failed, it is kept).
+  useEffect(() => {
+    if (objectLoad?.state === "ready" && objectNorad !== null && !objectRecord) close();
+  }, [objectLoad, objectNorad, objectRecord, close]);
 
   // A link to a satellite this page does not know opens nothing, so it should not hold a selection either.
   useEffect(() => {
@@ -574,7 +615,9 @@ export default function GlobeView({ registry, elements }: Props) {
                 onKind={toggleKind} onSelect={pickEvent} />
             )}
             {drawer === "satellites" && (
-              <SatelliteList tracked={fleet.tracked} missing={fleet.missing} at={clockDate} selected={selectedNorad} onSelect={(n) => openSatellite(n, true)} />
+              <SatelliteList tracked={fleet.tracked} missing={fleet.missing} at={clockDate} selected={selectedNorad} onSelect={(n) => openSatellite(n, true)}>
+                <CatalogueSwitches view={catalogue} at={clockDate} now={new Date()} />
+              </SatelliteList>
             )}
             {drawer === "places" && <PlaceFinder current={place} openSight={openSightId} onPick={handlePick} onSight={openSight} />}
           </section>
@@ -589,6 +632,10 @@ export default function GlobeView({ registry, elements }: Props) {
         <SatelliteSlot {...common} record={satRecord} t={satTracked} placeName={place.mine ? "your location" : place.name}
           riding={ride.riding === satRecord.norad} enabled={imagery.enabled}
           onRide={(on) => (on ? ride.start(satRecord.norad) : ride.stop())} onLayers={setLayers} />
+      )}
+      {current?.kind === "object" && objectRecord && objectLoaded && (
+        <ObjectCard key={`${objectLoaded.feed}-${objectRecord.norad}`} object={objectRecord} loaded={objectLoaded} at={clockDate} now={new Date()}
+          onBack={common.onBack} onClose={common.onClose} />
       )}
       {current?.kind === "event" && selectedEvent && (
         <EventSlot {...common} event={selectedEvent} seeText={seeSentence(selectedEvent, orbitPlan(selectedEvent, layerIds, Date.now()))}
