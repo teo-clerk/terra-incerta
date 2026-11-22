@@ -23,6 +23,8 @@ declare global {
       /** The clock's UTC day (it runs ahead of the wall clock at speed, so near midnight the two differ). */
       clockDay: () => string;
       cameraHeightKm: () => number;
+      /** Puts the camera above a place, looking straight down from ``heightKm``. */
+      lookFrom: (lon: number, lat: number, heightKm: number) => void;
       satellitePoints: () => ScreenPoint[];
       eventPoints: () => ScreenPoint[];
       /** Each drawn catalogue file's counts (catalogue/layer.ts), and its drawn objects on the near side, projected. */
@@ -105,6 +107,10 @@ export function useTestHook(viewer: CesiumWidget | null, layers: Layers, refresh
       frameStats: frames.stats,
       jumpDays: (d) => { viewer.clock.currentTime = JulianDate.addDays(viewer.clock.currentTime, d, new JulianDate()); refreshClock(); },
       cameraHeightKm: () => cameraHeightKm(viewer),
+      lookFrom: (lon, lat, heightKm) => {
+        viewer.camera.setView({ destination: Cartesian3.fromDegrees(lon, lat, heightKm * 1000) });
+        viewer.scene.requestRender();
+      },
       clockDay: () => JulianDate.toDate(viewer.clock.currentTime).toISOString().slice(0, 10),
       satellitePoints: () => layersRef.current.satellites?.screenPoints() ?? [],
       eventPoints: () => layersRef.current.events?.screenPoints() ?? [],

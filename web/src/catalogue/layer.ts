@@ -13,6 +13,7 @@ import type { ScreenPoint } from "../globe/picking";
 import type { CatalogueObject, FeedName } from "./decode";
 import { ORBIT_SAMPLE_LENGTH, reckonEarthFixed, sampleOrbitInto, type Xyz } from "./motion";
 import { Resampler } from "./resample";
+import { addRings, type RingStats } from "./rings";
 import { inkAt, type CatalogueKey } from "./tally";
 
 /** Milliseconds of each drawn frame that SGP4 may take, shared by every catalogue file. */
@@ -35,7 +36,7 @@ export interface CatalogueHit extends ScreenPoint {
   d: number;
 }
 
-export interface CatalogueStats {
+export interface CatalogueStats extends RingStats {
   objects: number;
   /** Shown classes, young enough at the clock's time. */
   wanted: number;
@@ -104,6 +105,7 @@ export function addCatalogue(viewer: CesiumWidget, objects: readonly CatalogueOb
   let holding = false;
   const owner = `catalogue-${feed}`;
   const ledger = ledgerOf(scene);
+  const rings = addRings(viewer, objects);
   const at: Xyz = { x: 0, y: 0, z: 0 };
   const scratch = new Cartesian3();
 
@@ -185,13 +187,14 @@ export function addCatalogue(viewer: CesiumWidget, objects: readonly CatalogueOb
   const win = new Cartesian2();
   return {
     feed,
-    setShown: (next) => { keys = new Set(next); wake(); },
+    setShown: (next) => { keys = new Set(next); rings.setShown(keys); wake(); },
     select: (norad) => {
       const i = norad === null ? -1 : index.get(norad) ?? -1;
       if (i === selected) return;
       if (selected >= 0) { points[selected].pixelSize = POINT_PX[feed]; points[selected].outlineColor = OUTLINE; points[selected].outlineWidth = 1; }
       selected = i;
       if (i >= 0) { points[i].pixelSize = SELECTED_PX; points[i].outlineColor = SELECTED_OUTLINE; points[i].outlineWidth = 2; }
+      rings.select(i >= 0 ? objects[i] : null);
       wake();
     },
     near: (x, y, radius) => {
@@ -221,9 +224,10 @@ export function addCatalogue(viewer: CesiumWidget, objects: readonly CatalogueOb
         return w ? [{ id: objectId(feed, o.norad), kind: "object" as const, label: o.name, x: w.x, y: w.y }] : [];
       });
     },
-    stats: () => { const s = { ...counts, peakMs, recoloured }; peakMs = 0; recoloured = 0; return s; },
+    stats: () => { const s = { ...counts, ...rings.stats(), peakMs, recoloured }; peakMs = 0; recoloured = 0; return s; },
     stop: () => {
       stopFrames();
+      rings.stop();
       hold(false);
       if (!viewer.isDestroyed()) scene.primitives.remove(collection);
     },

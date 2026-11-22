@@ -113,6 +113,10 @@ export function CatalogueSwitches({ view, at, now, onOpen }: Props) {
       <ul className="class-list" role="list" aria-label="Catalogue classes">
         {CLASS_ORDER.map((k) => <Row key={k} k={k} tally={counts[k]} on={shown.has(k)} onToggle={toggle} />)}
       </ul>
+      <p className="drawer-note">
+        From beyond 60,000 km, the navigation satellites&rsquo; orbits and the geostationary belt are drawn; any object you
+        open shows its own.
+      </p>
       <Finder view={view} onOpen={onOpen} />
       <p className="drawer-note">
         {STARLINK_NAME}&rsquo;s 11,000 satellites are left out: drawn here they made the globe miss one frame in ten.

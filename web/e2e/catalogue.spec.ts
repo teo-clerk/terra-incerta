@@ -184,3 +184,40 @@ test("the keyboard finds a catalogue object by name and opens its card, focus on
   await expect(opened).toContainText(/\d+ to \d+ km/);
   expect(seriousProblems()).toEqual([]);
 });
+
+test("with the clock paused, a selected object's orbit ring is drawn, and goes when the card closes", async ({ page }) => {
+  test.setTimeout(120_000);
+  await serveCatalogue(page);
+  await openGlobe(page, "/#/?object=25544");
+  await expect(card(page, "ISS (ZARYA)")).toBeVisible({ timeout: 60_000 });
+  await page.getByRole("button", { name: "Pause the clock" }).click();
+  await expect.poll(() => stats(page).then((s) => s.catalogue?.ring ?? false), { timeout: 30_000 }).toBe(true);
+  await card(page, "ISS (ZARYA)").getByRole("button", { name: /close/i }).click();
+  await expect(card(page, "ISS (ZARYA)")).toHaveCount(0);
+  // Closing wakes the globe once: the ring is gone without the clock or the camera moving.
+  await expect.poll(() => stats(page).then((s) => s.catalogue?.ring ?? true), { timeout: 30_000 }).toBe(false);
+  expect(seriousProblems()).toEqual([]);
+});
+
+test("navigation's and the geostationary belt's rings are drawn from far, not near, and only for shown classes", async ({ page }) => {
+  test.setTimeout(120_000);
+  await serveCatalogue(page);
+  await openGlobe(page);
+  await page.getByRole("button", { name: "Pause the clock" }).click();
+  await openSatellites(page);
+  await page.locator("#catalogue-navigation").check();
+  await expect.poll(() => drawn(page, "catalogue"), { timeout: 60_000 }).toBeGreaterThan(20);
+  await page.getByRole("button", { name: "Satellites", exact: true }).click();
+  expect((await stats(page)).catalogue!.classRings, "near the Earth, no class rings").toBe(0);
+  await page.evaluate(() => window.__eoatlas!.lookFrom(10, 20, 150_000));
+  // The rings are built in Cesium's workers with the clock paused: the layer holds the globe drawing until they arrive.
+  await expect.poll(() => stats(page).then((s) => s.catalogue?.classRings ?? 0), { timeout: 30_000 }).toBeGreaterThan(80);
+  const navigation = (await stats(page)).catalogue!.classRings;
+  await openSatellites(page);
+  await page.locator("#catalogue-geostationary").check();
+  await page.getByRole("button", { name: "Satellites", exact: true }).click();
+  await expect.poll(() => stats(page).then((s) => s.catalogue?.classRings ?? 0), { timeout: 30_000 }).toBeGreaterThan(navigation + 300);
+  await page.evaluate(() => window.__eoatlas!.lookFrom(10, 20, 20_000));
+  await expect.poll(() => stats(page).then((s) => s.catalogue?.classRings ?? -1), { timeout: 30_000 }).toBe(0);
+  expect(seriousProblems()).toEqual([]);
+});

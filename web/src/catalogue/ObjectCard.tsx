@@ -55,6 +55,10 @@ export function ObjectCard({ object, loaded, at, now, onBack, onClose }: Props) 
           drawn until then.
         </p>
         <p>Height and period here are from the elements alone, as if the Earth were a sphere; the drawn point uses the full model.</p>
+        <p>
+          Its ring is one orbit from SGP4, from half an orbit before the clock&rsquo;s time to half after, turned with the
+          Earth and with its plane&rsquo;s slow drift, and made again each hour of the clock&rsquo;s time.
+        </p>
       </Deeper>
       <Deeper title="How sure">
         <p>{elementsWhen(object.epochMs, at)}.</p>
