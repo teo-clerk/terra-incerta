@@ -169,7 +169,7 @@
       "Don't tint a badge behind its word, or lighten the glass tints below their tested values.",
       "Don't introduce a monospace or display face; the console mode, when built, may change readouts, but today it only repeats the calm values.",
       "Don't use glyph or emoji icons, or mix stroke weights.",
-      "Don't treat the interim solid header bar and bottom strip as the system; they are scheduled to become glass over a full-bleed canvas."
+      "Don't put secondary or status text on a control's grey fill: on glass over white cloud only the primary label stays at 4.5:1 there."
     ]
   }
 }

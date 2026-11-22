@@ -13,6 +13,12 @@ const height = (page: Page) => page.evaluate(() => window.__eoatlas!.cameraHeigh
 /** Stops the clock so satellites hold still between reading their position and clicking it. */
 const pauseClock = (page: Page) => page.getByRole("button", { name: "Pause the clock" }).click();
 
+/** Opens the clock's popover: speed, Now, day steps and the scrubber live there. */
+async function openClock(page: Page) {
+  const clock = page.getByRole("button", { name: "Clock", exact: true });
+  if ((await clock.getAttribute("aria-expanded")) !== "true") await clock.click();
+}
+
 /** A satellite marker that no other marker is near and no panel covers, in page coordinates, or null. */
 async function loneSatellite(page: Page, label?: string) {
   const origin = await canvasOrigin(page);
@@ -343,6 +349,7 @@ test("overlays are one at a time, and a daily layer follows the clock back a day
   const clockDay = await page.evaluate(() => window.__eoatlas!.clockDay());
   const steps = Math.round((Date.parse(clockDay) - Date.parse(wanted)) / 86_400_000);
   const request = page.waitForRequest((r) => r.url().includes(`MUR_Sea_Surface_Temperature/default/${wanted}/`));
+  await openClock(page);
   for (let i = 0; i < steps; i++) await page.getByRole("button", { name: "Back one day" }).click();
   await request;
   const key = page.getByRole("region", { name: `Key for ${SST_LABEL}` });
@@ -525,4 +532,51 @@ test("records frame time over ten seconds of orbit animation (doc 09 §5; record
 test.afterAll(() => {
   const serious = seriousProblems();
   expect(serious.map((p) => `${p.text} ${p.url}`), serious.map((p) => p.text).join("\n")).toEqual([]);
+});
+
+test("the clock's popover steps a day at a time, and Escape closes it before it closes anything else", async ({ page }) => {
+  await openGlobe(page);
+  await pauseClock(page);
+  await openDrawer(page, "Layers");
+  const clock = page.getByRole("button", { name: "Clock", exact: true });
+  await clock.click();
+  await expect(clock).toHaveAttribute("aria-expanded", "true");
+  const start = await page.evaluate(() => window.__eoatlas!.clockDay());
+  const back = page.getByRole("button", { name: "Back one day" });
+  await back.click();
+  await back.click();
+  await expect.poll(() => page.evaluate(() => window.__eoatlas!.clockDay())).toBe(isoDay(Date.parse(start) - 2 * 86_400_000));
+  // A press on the popover's own text keeps focus inside the clock, so the Escape below is still the popover's.
+  await page.locator(".clock-big").click();
+  await page.keyboard.press("Escape");
+  await expect(back).toBeHidden();
+  await expect(clock).toBeFocused();
+  await expect(clock).toHaveAttribute("aria-expanded", "false");
+  // The first Escape was the popover's alone: the drawer is still open until the next one.
+  await expect(drawer(page)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(drawer(page)).toBeHidden();
+});
+
+test("the clock's popover closes when the globe is clicked, and play and pause stay in the pill", async ({ page }) => {
+  await openGlobe(page);
+  await page.getByRole("button", { name: "Clock", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Back to now" })).toBeVisible();
+  const box = (await canvasOrigin(page));
+  await page.mouse.click(box.x + 40, box.y + box.height / 2);
+  await expect(page.getByRole("button", { name: "Back to now" })).toBeHidden();
+  await pauseClock(page);
+  await expect(page.getByRole("button", { name: "Run the clock" })).toBeVisible();
+});
+
+test("a visitor who asks for more contrast gets solid panels, header and clock included", async ({ page }) => {
+  await page.emulateMedia({ contrast: "more" });
+  await openGlobe(page);
+  for (const selector of [".topbar", ".clock-pill", ".hud-tabs", ".search input"]) {
+    const style = await page.locator(selector).first().evaluate((el) => {
+      const s = getComputedStyle(el);
+      return { background: s.backgroundColor, blur: s.backdropFilter };
+    });
+    expect(style, selector).toEqual({ background: "rgb(28, 28, 30)", blur: "none" });
+  }
 });

@@ -1,13 +1,24 @@
-// The corner plate: which picture you are actually looking at (it changes as you zoom), and what the painted
-// stripes mean.
+// The bottom left corner: the keys for whatever is drawn (the layer read on top, a Sentinel-2 picture, the painted
+// strips), and one caption line naming the picture you are actually looking at, which changes as you zoom and opens
+// the Layers list.
 
 import type { ReactNode } from "react";
 import { dayWords, type Shown } from "../layers/days";
 import { formatDate } from "../lib/format";
 import type { Layer } from "../lib/types";
+import { PaintKey } from "../satellites/PaintKey";
 import { OriginBadge } from "../ui/OriginBadge";
 
-type Props = { layer: Layer | null; shown: Shown | null; loading: string | null; onOpenLayers: () => void; children?: ReactNode };
+type Props = {
+  layer: Layer | null;
+  shown: Shown | null;
+  loading: string | null;
+  /** Whether the satellites' strips are painted on the globe, so their key belongs here. */
+  paint: boolean;
+  onOpenLayers: () => void;
+  /** The keys of the layer read on top and of a Sentinel-2 picture, each present only while it is drawn. */
+  children?: ReactNode;
+};
 
 /** "12 Nov 2026", "Loading 5 Nov 2026…" or "From 2016": the day a picture shows, said as plainly as it can be. */
 export function whenText(layer: Layer, shown: Shown | null, loading: string | null): string {
@@ -16,29 +27,20 @@ export function whenText(layer: Layer, shown: Shown | null, loading: string | nu
   return `From ${(layer.data_date ?? "").slice(0, 4)}`;
 }
 
-/** The corner plates: the layer read on top (children), the picture underneath, and what the painted stripes mean. */
-export function NowShowing({ layer, shown, loading, onOpenLayers, children }: Props) {
+export function NowShowing({ layer, shown, loading, paint, onOpenLayers, children }: Props) {
   const when = layer ? whenText(layer, shown, loading) : "";
   return (
-    <div className="plates">
-      {children}
-      <button type="button" className="plate now-showing" onClick={onOpenLayers} aria-label={layer ? `Now showing ${layer.title}, ${when}. Open the layers.` : "Open the layers"}>
-        <span className="plate-line">
-          <span className="plate-label">Now showing</span> <span className="plate-what">{layer ? layer.title : "no imagery"}</span>
-        </span>
-        {layer && (
-          <span className="plate-body">
-            <span className="plate-when">{when}</span>
-            <OriginBadge origin={layer.origin} />
-          </span>
-        )}
-      </button>
-      <div className="plate legend" role="note" aria-label="Painted stripes: what each satellite imaged in the last 12 hours">
-        <span className="plate-label">Painted in the last 12 hours</span>
-        <span className="legend-row"><span className="ink ink-optical" aria-hidden="true" />Camera, daylight only</span>
-        <span className="legend-row"><span className="ink ink-wide" aria-hidden="true" />Wide camera</span>
-        <span className="legend-row"><span className="ink ink-radar" aria-hidden="true" />Radar, day and night</span>
+    <>
+      <div className="plates">
+        {children}
+        {paint && <PaintKey className="plate" />}
       </div>
-    </div>
+      <button type="button" className="caption now-showing" onClick={onOpenLayers}
+        aria-label={layer ? `Now showing ${layer.title}, ${when}. Open the layers.` : "Now showing no imagery. Open the layers."}>
+        <span className="caption-what">{layer ? layer.title : "No imagery"}</span>
+        {layer && when && <span className="caption-when">{when}</span>}
+        {layer && <OriginBadge origin={layer.origin} />}
+      </button>
+    </>
   );
 }

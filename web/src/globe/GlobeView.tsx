@@ -1,6 +1,7 @@
-// The observatory's main view: a full-screen globe where every marker opens a card. Drawers on the left list what
-// can be explored (layers, live events, satellites, places); the card on the right explains what was opened; the
-// time strip at the bottom runs the clock the satellites, the daily pictures and the events follow.
+// The observatory's main view: a full-screen globe, running on under the glass header, where every marker opens a
+// card. Drawers on the left list what can be explored (layers, live events, satellites, places); the card on the right
+// explains what was opened; the clock's pill at the bottom right runs the time the satellites, the daily pictures and
+// the events follow.
 
 import { JulianDate } from "@cesium/core";
 import { PerspectiveFrustum } from "@cesium/engine";
@@ -33,7 +34,7 @@ import { usePair, type FireTarget } from "../sentinel2/usePair";
 import { useScene } from "../sentinel2/useScene";
 import { usePrefersReducedMotion } from "../ui/motion";
 import { Icon } from "../ui/Icon";
-import { TimeDock } from "../ui/TimeDock";
+import { Clock } from "../ui/Clock";
 import { EventSlot, PointSlot, SatelliteSlot } from "./CardSlot";
 import { cameraHeightKm, HOME, tiltView, zoomStep } from "./cesium";
 import { heightToFit } from "./framing";
@@ -73,6 +74,9 @@ const TABS: { id: Drawer; label: string; icon: "layers" | "pulse" | "satellite" 
   { id: "places", label: "Places", icon: "pin" },
 ];
 const NAMES_LAYER = "natural_earth_names";
+/** The satellites paint their strips at all times until the clean landing globe (stage 4 of the calm shell) holds them
+ * back; their key follows what is painted. */
+const PAINT_SHOWN = true;
 const HOME_PLACE: Place = { lat: HOME.lat, lon: HOME.lon, name: HOME.name };
 const ALL_KINDS = Object.fromEntries(EVENT_KINDS.map((k) => [k, true])) as Record<EventKind, boolean>;
 
@@ -271,7 +275,7 @@ export default function GlobeView({ registry, elements }: Props) {
     viewer.clock.currentTime = JulianDate.fromDate(d);
     refreshClock();
   }, [viewer, refreshClock]);
-  /** A time kept inside the time strip's window. */
+  /** A time kept inside the clock's window. */
   const inWindow = useCallback((ms: number) => {
     const lo = clockWindow?.start.getTime() ?? Number.NEGATIVE_INFINITY, hi = clockWindow?.stop.getTime() ?? Number.POSITIVE_INFINITY;
     return new Date(Math.min(hi, Math.max(lo, ms)));
@@ -499,16 +503,20 @@ export default function GlobeView({ registry, elements }: Props) {
           onSceneAsk={askScene} onSceneFly={() => sceneFound && seeScene(sceneFound)}
           onSceneMoment={() => sceneFound && holdAt(sceneFound.scene.taken.getTime(), [])} onSceneMode={setSceneMode} onSatellite={(n) => openSatellite(n, true)} />
       )}
-      <div className="hud-corner">
-        <NowShowing layer={showing} shown={showing ? imagery.shown[showing.id] ?? null : null}
-          loading={showing ? imagery.loading[showing.id] ?? null : null} onOpenLayers={() => showDrawer("layers")}>
-          <PairKey viewer={viewer} view={pair} active={!drawer} />
-          <SceneKey viewer={viewer} view={scene} active={!drawer} />
-          {key && (
-            <LayerKey viewer={viewer} layer={key.layer} views={key.views} keyLoading={key.keyLoading} palette={key.palette} day={key.day}
-              dayText={key.dayText} failing={key.failing} active={!drawer} onOpenLayers={() => showDrawer("layers")} />
-          )}
-        </NowShowing>
+      <div className="hud-foot">
+        <div className="hud-corner">
+          <NowShowing layer={showing} shown={showing ? imagery.shown[showing.id] ?? null : null}
+            loading={showing ? imagery.loading[showing.id] ?? null : null} paint={PAINT_SHOWN} onOpenLayers={() => showDrawer("layers")}>
+            <PairKey viewer={viewer} view={pair} active={!drawer} />
+            <SceneKey viewer={viewer} view={scene} active={!drawer} />
+            {key && (
+              <LayerKey viewer={viewer} layer={key.layer} views={key.views} keyLoading={key.keyLoading} palette={key.palette} day={key.day}
+                dayText={key.dayText} failing={key.failing} active={!drawer} onOpenLayers={() => showDrawer("layers")} />
+            )}
+          </NowShowing>
+        </div>
+        {/* Cesium writes the imagery's credits here; they stay on screen while a drawer hides the corner above. */}
+        <div ref={credits} className="credits" />
       </div>
       <div className="zoom-plates" role="group" aria-label="Zoom">
         <button type="button" className="tile-button icon-only" onClick={() => zoom(1)} aria-label="Zoom in"><Icon name="plus" size={18} /></button>
@@ -516,11 +524,8 @@ export default function GlobeView({ registry, elements }: Props) {
         <button type="button" className="tile-button tilt-button" aria-pressed={tilted} onClick={() => viewer && tiltView(viewer, !tilted, reduceMotion ? 0 : TILT_S)}
           title="Look across the ground to see mountains in 3D">3D</button>
       </div>
-      <div ref={credits} className="credits" />
-      <footer className="hud-bottom">
-        <TimeDock at={clockDate} window={clockWindow} withdrawAt={fleet.withdrawAt} withdrawBefore={fleet.withdrawBefore} speed={speed} playing={playing}
-          onPlay={handlePlay} onSpeed={handleSpeed} onNow={() => setClock(new Date())} onScrub={setClock} onStepDay={stepDay} />
-      </footer>
+      <Clock at={clockDate} window={clockWindow} withdrawAt={fleet.withdrawAt} withdrawBefore={fleet.withdrawBefore} speed={speed} playing={playing}
+        onPlay={handlePlay} onSpeed={handleSpeed} onNow={() => setClock(new Date())} onScrub={setClock} onStepDay={stepDay} />
     </div>
   );
 }

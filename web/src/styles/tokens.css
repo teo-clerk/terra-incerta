@@ -61,6 +61,8 @@
   --s4: 16px;
   --s5: 24px;
   --s6: 40px;
+  /* The glass header's height: every page runs on under it, so whatever is pinned to the top starts below it. */
+  --header-h: 52px;
   /* Corners: panels, controls inside them, rows inside panels (the panel's radius less its padding), and pills. */
   --radius-panel: 22px;
   --radius: 14px;

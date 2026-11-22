@@ -173,7 +173,7 @@ Text must stay readable over anything the globe can put behind it, snow, cloud a
 
 ### Not yet built
 
-This is the system as of stage 2 of the calm shell. These are planned (docs/plans/2026-11-fusion.md, Phase 1) and are not rules yet; do not treat today's interim chrome as the system: the full-bleed canvas under a fixed glass header (today the header is a solid black bar and the time strip a solid bottom strip), the clock as a pill with a popover, the clean landing globe that hides labels until asked, the invitation that replaces the first-run sign, calmer cards and enter/exit motion.
+This is the system as of stage 3 of the calm shell. These are planned (docs/plans/2026-11-fusion.md, Phase 1) and are not rules yet: the clean landing globe that hides labels and the painted strips until asked (today the strips and their key always show), the invitation that replaces the first-run sign, calmer cards and enter/exit motion.
 
 ## Colors
 
@@ -228,9 +228,9 @@ The globe's canvas draws the same colours as solid hex twins (web/src/globe/ink.
 
 ## Layout
 
-The globe is the layout: a canvas edge to edge, with chrome pinned to its corners on a 16 px gutter (10 px on narrow screens). Top left holds the search pill and the four-tab bar with its drawer (380 px wide at most). Bottom left holds the now-showing plates and legend, bottom right the zoom. A card opens at the right (410 px at most) and a bottom strip holds the clock (58 px; 52 px narrow). The stylesheet loads in cascade order tokens, base, controls, shell, globe, card, pages, narrow.
+The globe is the layout: a canvas edge to edge, running on under a fixed glass header (52 px; 48 px on a phone), with chrome pinned to its corners on a 16 px gutter (10 px on narrow screens) below the header. Top left holds the search pill and the four-tab bar with its drawer (380 px wide at most). Bottom left holds the keys for whatever is drawn, one caption line naming the picture (it opens the Layers list) and, under them, the credits, which stay when a drawer hides the rest. Bottom right holds the clock's pill (44 px) with the zoom capsule above it. A card opens at the right (410 px at most) and ends above the clock, which never moves; with a card open the zoom moves to the card's left. The stylesheet loads in cascade order tokens, base, controls, shell, globe, card, pages, narrow.
 
-Spacing steps are 8, 12, 16, 24 and 40 px; panel padding is 16 px (20 px inside the card). Content pages (Field Guide, Lab, Arena) scroll normally on a black page with the same type and panels. Breakpoints are 1100 px, 760 px and 520 px: at 760 px the card and drawers become bottom sheets (56 % height, with a drag handle) above the strip, and the tab and clock sizes tighten.
+Spacing steps are 8, 12, 16, 24 and 40 px; panel padding is 16 px (20 px inside the card). Content pages (Lab, Arena, About) scroll under the header on a black page with the same type and panels. Breakpoints are 1100 px, 760 px and 520 px: at 1100 px the header's strapline goes, so the header stays one line; at 760 px the card and drawers become bottom sheets from the bottom edge (56 % height, with a drag handle; full height stops just under the header), and the clock's pill moves under the tabs at the right, its popover opening downwards.
 
 ### Named Rules
 **The Chrome Recedes Rule.** Chrome sits in the corners at its content width; the middle of the globe stays clear. Add a control only if it earns a corner place.
@@ -275,6 +275,10 @@ Quiet and tactile: soft grey fills that brighten, one blue for the thing to pres
 - **Search:** a 44 px glass pill with a leading icon. Results are a thick-glass list at 18 px radius whose selected row fills blue.
 - **Tabs:** four segments on one glass pill (4 px padding, 36 px segments); the open tab is a Quiet Fill (hi) segment, so state is a shape, not only a colour. Page navigation uses the same grammar: the current page is a filled pill.
 
+### Clock
+- **Pill:** glass, 44 px, holding a clear play or pause button and the time ("14:02 UTC · Live"; away from now, "09:15 UTC 19 Nov 3 d ago"). Live is a green dot and the word. Hovered or open, the time's segment takes the stronger fill and all its words turn primary.
+- **Popover:** thick glass, 22 px, 340 px at most, growing from the pill (up from the bottom right; down on a phone). It holds the time large (28px/650), the date and how far from now; the speeds as a segmented control; Now and a day back or forward; the scrubber, bright where the orbit data reaches and dim where it does not, with its end dates, and a warning sentence when the clock is out of that reach. Escape closes it first and returns focus to the time; a press elsewhere or tabbing out closes it too.
+
 ### Card and drawers
 - **Style:** Thick glass, 22 px radius, rim and lift. Header: a circular close button, a 22 px title, a quiet kind line, then a hairline. Body: the plain two-sentence answer (16px), the status word, readouts, actions, then "How it works" and "How sure" as disclosures with a turning chevron.
 - **Drawers:** the same thick glass under the tab bar; they grow from where they were opened (scale 0.96 to 1, 300 ms).
@@ -306,4 +310,4 @@ A badge is a 7 px square mark plus a word in 12px/600, with no tinted capsule be
 - **Don't** tint a badge behind its word, or lighten the glass tints below their tested values.
 - **Don't** introduce a monospace or display face; the console mode, when built, may change readouts, but today it only repeats the calm values.
 - **Don't** use glyph or emoji icons, or mix stroke weights.
-- **Don't** treat the interim solid header bar and bottom strip as the system; they are scheduled to become glass over a full-bleed canvas.
+- **Don't** put secondary or status text on a control's grey fill: on glass over white cloud only the primary label stays at 4.5:1 there.

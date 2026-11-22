@@ -2,7 +2,7 @@
 
 /* ---- the card */
 .card {
-  position: absolute; top: var(--gutter); right: var(--gutter); bottom: calc(var(--strip-h) + var(--gutter)); z-index: 5; width: var(--card-w);
+  position: absolute; top: var(--top); right: var(--gutter); bottom: calc(var(--gutter) + var(--clock-h) + var(--s2)); z-index: 5; width: var(--card-w);
   display: flex; flex-direction: column; overflow: hidden; border-radius: var(--radius-panel);
   background: var(--glass-thick); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: var(--rim), var(--shadow);
   transform-origin: right center; animation: card-in var(--enter) var(--ease-out) both;

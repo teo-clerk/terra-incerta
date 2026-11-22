@@ -1,14 +1,24 @@
-/* The globe page: the panels over the globe, the divider, the corner plates, the zoom and the time strip. */
+/* The globe page: the globe edge to edge under the glass header, the panels pinned to its corners, the divider, the
+   keys and caption, the zoom and the clock. */
 
 .main-globe { display: grid; }
 .globe-wrap {
-  --strip-h: 58px; --gutter: var(--s4); --panel-w: min(380px, calc(100% - 2 * var(--gutter)));
+  --gutter: var(--s4); --panel-w: min(380px, calc(100% - 2 * var(--gutter)));
   --card-w: min(410px, calc(100% - 2 * var(--gutter)));
+  /* Where chrome pinned to the top starts (below the header), and the sizes the phone stacks under it. */
+  --top: calc(var(--header-h) + var(--gutter)); --search-h: 44px; --tabs-h: 44px; --clock-h: 44px;
+  /* Left free at the bottom left under an open drawer, for the credits. */
+  --foot-room: 64px;
   position: relative; min-height: 0; height: 100%; overflow: hidden; background: var(--backdrop);
 }
-.globe { position: absolute; inset: 0 0 var(--strip-h) 0; }
-.globe:focus-visible { outline: 2px solid var(--focus); outline-offset: -4px; box-shadow: inset 0 0 0 2px var(--focus-halo); }
-.overlay { position: absolute; top: var(--s4); left: 50%; transform: translateX(-50%); z-index: 6; max-width: min(560px, calc(100% - 32px)); }
+.globe { position: absolute; inset: 0; }
+/* The ring is drawn inside the canvas and starts below the header, which would otherwise hide its top edge. */
+.globe:focus-visible { outline: none; box-shadow: none; }
+.globe:focus-visible::after {
+  content: ""; position: absolute; inset: var(--header-h) 0 0 0; z-index: 1; pointer-events: none;
+  box-shadow: inset 0 0 0 2px var(--focus), inset 0 0 0 4px var(--focus-halo);
+}
+.overlay { position: absolute; top: var(--top); left: 50%; transform: translateX(-50%); z-index: 6; max-width: min(560px, calc(100% - 32px)); }
 
 /* Materials. Glass for the small chrome over the globe, thick for the card and the drawers; both fall back to solid
    (tokens.css). Only leaves carry a material: a blurred parent would stop its children's blur and re-anchor any
@@ -18,12 +28,12 @@
 
 /* ---- top left: search, the four tabs and their drawer */
 .hud-top {
-  position: absolute; top: var(--gutter); left: var(--gutter); z-index: 4; width: var(--panel-w);
-  display: flex; flex-direction: column; gap: var(--s2); max-height: calc(100% - var(--strip-h) - 2 * var(--gutter) - 150px);
+  position: absolute; top: var(--top); left: var(--gutter); z-index: 4; width: var(--panel-w);
+  display: flex; flex-direction: column; gap: var(--s2); max-height: calc(100% - var(--top) - var(--gutter) - var(--foot-room));
 }
 .search { position: relative; }
 .search input {
-  font-family: var(--font-text); font-size: 15px; padding: 10px 16px 10px 40px; height: 44px; border-radius: var(--radius-pill);
+  font-family: var(--font-text); font-size: 15px; padding: 10px 16px 10px 40px; height: var(--search-h); border-radius: var(--radius-pill);
   background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: var(--rim), var(--shadow);
 }
 /* Above the input: the input's backdrop filter makes it a layer that would otherwise paint over the icon. */
@@ -46,7 +56,7 @@
   background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: var(--rim), var(--shadow);
 }
 .hud-tab {
-  flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; padding: 0 8px;
+  flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: calc(var(--tabs-h) - 8px); padding: 0 8px;
   font-family: var(--font-text); font-weight: 590; font-size: 14px; color: var(--label-2);
   background: transparent; border: 0; border-radius: var(--radius-pill);
   transition: color 160ms var(--ease-out), background-color 160ms var(--ease-out), transform var(--press) var(--ease-out);
@@ -149,7 +159,7 @@
 
 /* ---- the first-run sign */
 .first-run {
-  position: absolute; top: var(--gutter); left: 50%; translate: -50% 0; z-index: 3;
+  position: absolute; top: var(--top); left: 50%; translate: -50% 0; z-index: 3;
   display: flex; align-items: center; gap: var(--s3); max-width: min(660px, calc(100% - 2 * var(--panel-w) - 4 * var(--gutter)));
   padding: 8px 8px 8px 18px; color: var(--label); border-radius: var(--radius-panel);
   background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: var(--rim), var(--shadow);
@@ -176,7 +186,7 @@
 
 /* ---- the divider between a fire's two pictures on the globe: only the line and its grip take the pointer */
 .split {
-  position: absolute; inset: 0 0 var(--strip-h) 0; z-index: 1; pointer-events: none; --grip-y: 50%; --split-thumb: 44px;
+  position: absolute; inset: 0; z-index: 1; pointer-events: none; --grip-y: 50%; --split-thumb: 44px;
   --split-grip: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='44' viewBox='0 0 28 44'%3E%3Crect x='1' y='1' width='26' height='42' rx='13' fill='%23ffffff' stroke='%23000000' stroke-opacity='0.45' stroke-width='1.5'/%3E%3Cpath d='M11 16l-5 6 5 6M17 16l5 6-5 6' fill='none' stroke='%231c1c1e' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   --split-line: linear-gradient(to right, transparent calc(50% - 2.5px), rgba(0, 0, 0, 0.55) calc(50% - 2.5px) calc(50% - 1px),
     var(--label) calc(50% - 1px) calc(50% + 1px), rgba(0, 0, 0, 0.55) calc(50% + 1px) calc(50% + 2.5px), transparent calc(50% + 2.5px));
@@ -222,16 +232,21 @@
   .split-label { forced-color-adjust: none; }
 }
 
-/* ---- bottom left: what you are looking at, what the paint means */
-.hud-corner { position: absolute; left: var(--gutter); bottom: calc(var(--strip-h) + var(--gutter)); z-index: 3; max-width: var(--panel-w); }
+/* ---- bottom left: the keys for what is drawn, the caption naming the picture, and the credits under them. The column
+   lets clicks through its empty space; only its pieces take the pointer. */
+.hud-foot {
+  position: absolute; left: var(--gutter); bottom: var(--gutter); z-index: 3; width: var(--panel-w);
+  display: flex; flex-direction: column; align-items: flex-start; gap: 6px; pointer-events: none;
+}
+.hud-foot > * { pointer-events: auto; max-width: 100%; }
+.hud-corner { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; max-width: 100%; }
 .plates {
   display: flex; flex-direction: column; align-items: stretch; width: fit-content; max-width: 100%; overflow: hidden; border-radius: 18px;
   background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: var(--rim), var(--shadow);
 }
+.plates:empty { display: none; }
 .plate { display: grid; gap: 2px; text-align: left; color: var(--label); background: transparent; border: 0; border-radius: 0; padding: 10px 14px; font: inherit; max-width: 100%; }
 .plate + .plate { border-top: 1px solid var(--separator); }
-button.plate { cursor: pointer; transition: background-color 160ms var(--ease-out); }
-button.plate:hover { background: var(--glass-thick); }
 .plate-line { font-size: 13px; line-height: 18px; }
 .plate-label { font-weight: 600; color: var(--label); }
 .plate-body { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 13px; line-height: 18px; }
@@ -240,16 +255,32 @@ button.plate:hover { background: var(--glass-thick); }
 .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
 .legend .plate-label { font-size: 13px; flex-basis: 100%; }
 .legend-row { display: flex; align-items: center; gap: 6px; font-size: 12px; line-height: 16px; color: var(--label-2); }
+/* The same key at the top of the Satellites list, as a row in the drawer. */
+.drawer-key { padding: 10px 12px; margin-bottom: var(--s2); background: var(--surface-2); border-radius: var(--radius-row); }
 .ink { display: inline-block; flex: none; width: 18px; height: 9px; border-radius: 2px; }
 .ink-optical { background: var(--ink-optical); }
 .ink-radar { background: var(--ink-radar); }
 .ink-wide { background: repeating-linear-gradient(135deg, var(--ink-optical) 0 2px, transparent 2px 5px); outline: 1px solid rgba(255, 255, 255, 0.5); }
+/* The caption: one line, the picture's name, its day and where it comes from; it opens the Layers list. */
+.caption {
+  display: inline-flex; align-items: center; gap: 8px; max-width: 100%; min-height: 32px; padding: 6px 14px; white-space: nowrap;
+  font: inherit; font-size: 13px; line-height: 18px; text-align: left; color: var(--label); border: 0; border-radius: var(--radius-pill); cursor: pointer;
+  background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: var(--rim), var(--shadow);
+  transition: background-color 160ms var(--ease-out), transform var(--press) var(--ease-out);
+}
+.caption:hover { background: var(--glass-thick); }
+.caption:active { transform: scale(0.97); }
+/* One line: a long title gives way (the whole name is in the button's label and the Layers list), never the day. */
+.caption-what { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+.caption-when { flex: none; color: var(--label-2); font-variant-numeric: tabular-nums; }
+.caption .badge { flex: none; }
+.caption-when::before { content: "·"; margin-right: 8px; color: var(--label-2); }
 .has-drawer .hud-corner { display: none; }
 
-/* ---- right: zoom, credits */
+/* ---- right: zoom over the clock */
 /* Zoom, out and 3D: one glass capsule (the leaf with the material) holding three clear buttons. */
 .zoom-plates {
-  position: absolute; right: var(--gutter); bottom: calc(var(--strip-h) + var(--gutter) + 22px); z-index: 3; display: grid; gap: 2px; padding: 4px;
+  position: absolute; right: var(--gutter); bottom: calc(var(--gutter) + var(--clock-h) + var(--s2)); z-index: 3; display: grid; gap: 2px; padding: 4px;
   border-radius: var(--radius-pill); background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: var(--rim), var(--shadow);
 }
 .zoom-plates .tile-button { width: 38px; height: 38px; min-height: 0; padding: 0; display: grid; place-items: center; background: transparent; border-radius: 50%; }
@@ -260,53 +291,79 @@ button.plate:hover { background: var(--glass-thick); }
 .height .deeper { border-top: 0; padding-top: 0; }
 .height .deeper > summary { font-weight: 590; font-size: 13px; color: var(--label-2); }
 .has-card .zoom-plates { right: calc(var(--card-w) + 2 * var(--gutter)); }
-.credits { position: absolute; right: var(--gutter); bottom: calc(var(--strip-h) + 4px); z-index: 2; max-width: 50%; text-align: right; }
-.has-card .credits { right: calc(var(--card-w) + 2 * var(--gutter)); }
-.credits .cesium-widget-credits { position: static; display: block; padding: 1px 8px; white-space: nowrap; text-shadow: none; background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); border-radius: var(--radius-pill); }
-.credits, .credits * { font-family: var(--font-text) !important; font-size: 11px !important; color: var(--label-2) !important; }
+/* Credits: small, on a glass pill so they read over any picture, wrapped within the column rather than run under the
+   clock. */
+.credits .cesium-widget-credits {
+  position: static; display: block; padding: 2px 10px; text-shadow: none; border-radius: 10px;
+  background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+}
+.credits, .credits * { font-family: var(--font-text) !important; font-size: 11px !important; line-height: 16px !important; color: var(--label-2) !important; }
 .credits a { color: var(--label) !important; }
 .credits .cesium-credit-lightbox-overlay { color: var(--label) !important; }
 
-/* ---- the time strip (a solid strip until the clock becomes a pill in stage 3 of the calm shell) */
-.hud-bottom {
-  position: absolute; left: 0; right: 0; bottom: 0; height: var(--strip-h); z-index: 4; display: flex; align-items: center;
-  padding: 0 var(--gutter); background: var(--backdrop); border-top: 1px solid var(--separator);
+/* ---- the clock: a glass pill at the bottom right (play or pause, and the time); the time opens a popover above it
+   with the speed, back to now, a day at a time and the scrubber. The popover is the pill's sibling, not its child, so
+   each blurs the globe itself. */
+.clock-dock {
+  position: absolute; right: var(--gutter); bottom: var(--gutter); z-index: 3;
+  display: flex; flex-direction: column-reverse; align-items: flex-end; gap: var(--s2);
 }
-.hud-bottom .dock { flex: 1; }
+/* Open, the popover rises over the card and the phone's sheet. */
+.clock-dock.open { z-index: 7; }
+.clock-pill {
+  display: flex; align-items: center; gap: 2px; height: var(--clock-h); padding: 4px; border-radius: var(--radius-pill);
+  background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: var(--rim), var(--shadow);
+}
+.clock-pill .tile-button { min-height: 36px; height: 36px; background: transparent; border-radius: var(--radius-pill); }
+.clock-play { width: 36px; padding: 0; }
+.clock-toggle { gap: 8px; padding: 0 10px 0 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.clock-toggle svg { color: var(--label-2); transform: rotate(180deg); transition: transform 200ms var(--ease-out); }
+.clock-dock.open .clock-toggle svg { transform: none; }
+/* On a fill, every word of the pill is the primary label (a secondary one would fall under 4.5:1 over white cloud). */
+.clock-pill .tile-button:hover:not(:disabled), .clock-toggle[aria-expanded="true"] { background: var(--fill-hi); }
+.clock-time { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+.clock-date { font-size: 13px; font-weight: 500; color: var(--label); }
+.clock-rel { font-size: 13px; font-weight: 500; color: var(--label-2); }
+.clock-rel.live { color: var(--good); }
+.clock-rel.live::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--good); margin-right: 6px; vertical-align: 1px; }
+.clock-toggle:hover .clock-rel, .clock-toggle[aria-expanded="true"] .clock-rel { color: var(--label); }
 
-.dock { display: flex; align-items: center; flex-wrap: nowrap; gap: var(--s2) var(--s3); }
+.clock-pop {
+  width: min(340px, calc(100vw - 2 * var(--gutter))); display: grid; gap: var(--s3); padding: var(--s4);
+  background: var(--glass-thick); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+  border-radius: var(--radius-panel); box-shadow: var(--rim), var(--shadow);
+  transform-origin: bottom right; animation: panel-in var(--enter) var(--ease-out) both;
+}
+.clock-pop:focus { outline: none; box-shadow: var(--rim), var(--shadow); }
+.clock-now { display: flex; align-items: center; gap: var(--s3); margin: 0; }
+.clock-big { font-size: 28px; line-height: 32px; font-weight: 650; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.clock-side { display: grid; line-height: 17px; }
+.clock-pop .clock-date { font-size: 13px; color: var(--label-2); font-variant-numeric: tabular-nums; }
+.clock-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); }
+.clock-label { font-size: 13px; font-weight: 500; color: var(--label-2); }
 /* Speeds: a segmented control; the chosen speed is the filled segment. */
 .speeds { display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--radius-pill); background: var(--fill); }
-.speeds .tile-button { min-height: 30px; padding: 5px 10px; background: transparent; border-radius: var(--radius-pill); font-variant-numeric: tabular-nums; }
+.speeds .tile-button { min-height: 30px; padding: 5px 11px; background: transparent; border-radius: var(--radius-pill); font-variant-numeric: tabular-nums; }
 .speeds .tile-button:hover:not(:disabled) { background: var(--fill); }
 .speeds .tile-button[aria-pressed="true"] { background: var(--accent); }
-.day-steps { display: inline-flex; gap: 4px; flex: none; }
-.scrubber { position: relative; flex: 1 1 220px; min-width: 120px; display: grid; }
-/* The track: bright where orbit data can place the satellites, faintly striped where it cannot. */
+.day-steps { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+.scrubber { display: grid; gap: 2px; }
+/* The track: bright where orbit data can place the satellites, dim where it cannot (and a sentence says so). */
 .scrubber input[type="range"] { appearance: none; width: 100%; height: 24px; background: transparent; margin: 0; }
 .scrubber input[type="range"]::-webkit-slider-runnable-track {
   height: 4px; border-radius: var(--radius-pill);
-  background: linear-gradient(90deg, transparent 0 var(--cut-start, 0%), rgba(255, 255, 255, 0.42) var(--cut-start, 0%) var(--cut), transparent var(--cut)),
-    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.2) 0 2px, transparent 2px 5px);
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.14) 0 var(--cut-start, 0%), rgba(255, 255, 255, 0.5) var(--cut-start, 0%) var(--cut), rgba(255, 255, 255, 0.14) var(--cut));
 }
 .scrubber input[type="range"]::-moz-range-track {
   height: 4px; border-radius: var(--radius-pill);
-  background: linear-gradient(90deg, transparent 0 var(--cut-start, 0%), rgba(255, 255, 255, 0.42) var(--cut-start, 0%) var(--cut), transparent var(--cut)),
-    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.2) 0 2px, transparent 2px 5px);
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.14) 0 var(--cut-start, 0%), rgba(255, 255, 255, 0.5) var(--cut-start, 0%) var(--cut), rgba(255, 255, 255, 0.14) var(--cut));
 }
 .scrubber input[type="range"]::-webkit-slider-thumb {
   appearance: none; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: #ffffff; border: 0; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
 }
 .scrubber input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #ffffff; border: 0; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5); }
-.scrub-limit { position: absolute; right: 0; bottom: -10px; font-size: 11px; line-height: 12px; color: var(--label-2); pointer-events: none; }
-.scrub-limit.start { right: auto; left: 0; }
-.clock { display: flex; align-items: center; gap: 10px; margin-left: auto; }
-.clock-time { font-size: 22px; line-height: 26px; font-weight: 600; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
-.clock-side { display: grid; line-height: 16px; }
-.clock-date { font-size: 12px; color: var(--label-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.clock-rel { font-size: 12px; font-weight: 600; color: var(--label-2); white-space: nowrap; }
-.clock-rel.live { color: var(--good); }
-.clock-rel.live::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--good); margin-right: 6px; vertical-align: 1px; }
+.scrub-ends { display: flex; justify-content: space-between; font-size: 12px; line-height: 16px; color: var(--label-2); font-variant-numeric: tabular-nums; }
+.clock-note { margin: 0; font-size: 13px; line-height: 18px; color: var(--warn); }
 
 /* ---- the key for the layer read on top */
 .key-plate { gap: 5px; width: min(320px, 100%); }

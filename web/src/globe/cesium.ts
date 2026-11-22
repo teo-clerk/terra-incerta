@@ -17,6 +17,7 @@ import {
 import "@cesium/engine/Source/Widget/CesiumWidget.css";
 import { tileUrlFor } from "../layers/days";
 import { lightingFadeFor, NIGHT_LIGHTS_MIN_VIEW_KM, resolutionScaleFor, viewFade } from "./closeIn";
+import { skipTurnsAboutNoAxis } from "./cameraGuard";
 import { createTerrain, type Terrain } from "./terrain";
 import { framingLon } from "../satellites/sun";
 import type { Layer } from "../lib/types";
@@ -98,10 +99,12 @@ export function createViewer(container: HTMLElement, creditContainer?: HTMLEleme
     // recommended resolution halves the globe's sharpness, labels and lines included.
     useBrowserRecommendedResolution: false,
     terrainProvider: terrain.provider,
-    // Credits sit in the page's own corner, clear of the time strip and the card.
+    // Credits sit in the page's own corner, under the caption at the bottom left, clear of the clock and the card.
     ...(creditContainer ? { creditContainer } : {}),
   });
   TERRAIN.set(viewer, terrain);
+  // A wheel turned with the cursor on the canvas's exact centre must not stop the globe (cameraGuard.ts).
+  skipTurnsAboutNoAxis(viewer.camera);
   followPixelRatio(viewer);
   const { scene } = viewer;
   const globe = scene.globe;

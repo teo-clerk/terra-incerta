@@ -43,6 +43,17 @@ describe("the materials keep text readable over the brightest picture", () => {
     }
   });
 
+  // A control's grey fill lightens the glass under it. The chosen page in the header, the open tab, a hovered zoom
+  // button and a chip carry the primary label only; the quiet status word on a card is the one secondary label on a fill.
+  it("a control's own label is readable on its fill, on glass and thick, over white", () => {
+    for (const fill of ["--fill", "--fill-hi"]) {
+      for (const material of ["--glass", "--glass-thick"]) {
+        expect(ratio("--label", lay(fill, lay(material, WHITE))), `--label on ${fill} on ${material}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+    expect(ratio("--label-2", lay("--fill", lay("--glass-thick", WHITE))), "the quiet status word").toBeGreaterThanOrEqual(4.5);
+  });
+
   it("the failure colour is for marks, and its text colour is readable on every surface, glass included", () => {
     for (const [surface, behind] of Object.entries(SURFACES)) expect(ratio("--bad-text", behind), surface).toBeGreaterThanOrEqual(4.5);
     expect(ratio("--bad", SURFACES["solid surface"])).toBeGreaterThanOrEqual(3);

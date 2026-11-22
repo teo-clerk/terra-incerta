@@ -4,6 +4,7 @@
 import type { SatelliteRecord } from "../lib/types";
 import { INK } from "../globe/ink";
 import { glyphColour } from "../satellites/entities";
+import { PaintKey } from "../satellites/PaintKey";
 import type { Tracked } from "../satellites/orbit";
 import { missionFor } from "./missions";
 import { SATELLITE_WORD_TEXT, satelliteStatus } from "./status";
@@ -43,6 +44,7 @@ export function SatelliteList({ tracked, missing, at, selected, onSelect }: Prop
   const rows = [...tracked.map((t) => ({ t, record: t.record })), ...missing.map((record) => ({ t: null, record }))];
   return (
     <>
+      <PaintKey className="drawer-key" />
       {GROUPS.map(({ group, title, note }) => (
         <section key={group} aria-labelledby={`sat-list-${group}`}>
           <h3 id={`sat-list-${group}`} className="drawer-h">{title}</h3>

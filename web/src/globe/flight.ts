@@ -12,23 +12,23 @@ export const ONE_SHEET_QUERY = "(max-width: 760px)";
 const MAX_CAMERA_LAT = 89;
 
 /**
- * The band of the canvas (px from its top) that nothing covers once a card is open. On a wide screen the card and
- * the drawer sit to the sides of the globe's middle, so it is the whole canvas. On a phone the search and tabs cover
- * the top, and the card's sheet rises from the canvas's bottom edge: as tall as the open card is (its snap), or,
- * with no card open yet, the share of the window's height that styles/narrow.css gives a new card as --sheet-h.
+ * The band of the canvas (px from its top) that nothing covers once a card is open. The canvas runs on under the
+ * glass header, so the band starts below it. On a wide screen the card and the drawer sit to the sides of the
+ * globe's middle, so that is the whole band. On a phone the search and tabs cover more of the top, and the card's
+ * sheet rises from the canvas's bottom edge: as tall as the open card is (its snap), or, with no card open yet, the
+ * share of the window's height that styles/narrow.css gives a new card as --sheet-h.
  */
 function uncoveredBand(viewer: CesiumWidget): { height: number; top: number; bottom: number } {
   const canvas = viewer.canvas.getBoundingClientRect();
-  const whole = { height: canvas.height, top: 0, bottom: canvas.height };
+  const below = (el: Element | null | undefined) => (el ? Math.max(0, el.getBoundingClientRect().bottom - canvas.top) : 0);
+  const whole = { height: canvas.height, top: below(document.querySelector(".topbar")), bottom: canvas.height };
   const wrap = viewer.container.closest(".globe-wrap");
   if (!wrap || !window.matchMedia(ONE_SHEET_QUERY).matches) return whole;
   const card = wrap.querySelector(".card");
   // The computed height, not the drawn box: a card sliding in is moved by a transform, not resized.
   const sheet = card ? parseFloat(getComputedStyle(card).height) : (parseFloat(getComputedStyle(wrap).getPropertyValue("--sheet-h")) / 100) * window.innerHeight;
   if (!(sheet > 0)) return whole;
-  const tabs = wrap.querySelector(".hud-tabs")?.getBoundingClientRect();
-  const top = tabs ? Math.max(0, tabs.bottom - canvas.top) : 0;
-  return { height: canvas.height, top, bottom: canvas.height - sheet };
+  return { height: canvas.height, top: Math.max(whole.top, below(wrap.querySelector(".hud-tabs"))), bottom: canvas.height - sheet };
 }
 
 /** How far (radians) the camera must look below a point for it to show in the middle of the uncovered band. */

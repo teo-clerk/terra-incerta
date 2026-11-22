@@ -23,7 +23,7 @@ type Props = {
 };
 
 const GROUPS: { category: Category; title: string; note: string }[] = [
-  { category: "overlay", title: "Read on top", note: "Something measured, drawn over the picture, one at a time. Each follows the clock's day: drag the time strip back to see last week." },
+  { category: "overlay", title: "Read on top", note: "Something measured, drawn over the picture, one at a time. Each follows the clock's day: open the clock and drag its time back to see last week." },
   { category: "base", title: "The picture underneath", note: "Photographs of the whole Earth, stitched from many passes. The day's pictures follow the clock, one at a time." },
   { category: "map", title: "Names and borders", note: "So you always know where you are." },
   { category: "night", title: "At night", note: "Shown only where it is night now." },

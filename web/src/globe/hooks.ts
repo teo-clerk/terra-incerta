@@ -11,7 +11,7 @@ import { cameraHeightKm, createViewer, viewFade } from "./cesium";
 const CLOCK_SAMPLE_MS = 250;
 /** Cursor positions are read at most this often for the value readout. */
 const HOVER_SAMPLE_MS = 120;
-/** How long the clock's day must hold still before daily layers follow it (a drag of the time strip passes many). */
+/** How long the clock's day must hold still before daily layers follow it (a drag of the clock's scrubber passes many). */
 const DAY_SETTLE_MS = 300;
 const CAMERA_CHANGE_FRACTION = 0.04;
 

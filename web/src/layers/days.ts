@@ -1,4 +1,4 @@
-// Which day a daily layer shows. The clock drives it: drag the time strip back a week and every daily layer shows
+// Which day a daily layer shows. The clock drives it: drag the clock's scrubber back a week and every daily layer shows
 // that week's clouds, fires and seas, up to the newest day each one has published. A layer is never shown as newer
 // than it is: when the clock is ahead of a layer, the layer holds at its latest day and says so.
 

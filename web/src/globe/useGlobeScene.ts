@@ -17,7 +17,7 @@ import { HIT_RADIUS_PX, hitTest, type ScreenPoint } from "./picking";
 
 const DAY_MS = 86_400_000;
 const CLOCK_DAYS_AFTER_EPOCH = 30;
-/** How far back the time strip reaches: daily layers can be followed this far, satellites only within their limit. */
+/** How far back the clock's scrubber reaches: daily layers can be followed this far, satellites only within their limit. */
 const CLOCK_DAYS_BACK = 30;
 
 /** Labels and the place sign are drawn into canvases: wait for the faces, or the fallback font is baked in. */
@@ -141,8 +141,9 @@ function satelliteBoxes(layer: SatelliteLayer | null): Box[] {
   return (layer?.screenPoints() ?? []).map((p) => ({ x: p.x - 10, y: p.y - 11, w: 28 + textWidth(p.label, FONT.label), h: 22 }));
 }
 
-/** Panels floating over the globe hide whatever is under them: names are not placed there. */
-const COVERING = ".hud-top, .card, .hud-corner, .zoom-plates, .first-run, .chooser";
+/** Panels floating over the globe hide whatever is under them: names are not placed there. The header is one of them:
+ * the canvas runs on under it. */
+const COVERING = ".topbar, .hud-top, .card, .hud-corner, .credits, .zoom-plates, .clock-pill, .clock-pop, .first-run, .chooser";
 function coveredBoxes(canvas: HTMLCanvasElement): Box[] {
   const origin = canvas.getBoundingClientRect();
   return [...document.querySelectorAll(COVERING)].map((el) => {

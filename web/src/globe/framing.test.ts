@@ -52,6 +52,9 @@ describe("the uncovered band of the canvas", () => {
     // A phone: tabs cover the top 100 px, the sheet everything below 280 px.
     expect(bandLift(750, 100, 280)).toBe(185);
   });
+  it("lowers the point when only the glass header covers the top", () => {
+    expect(bandLift(900, 52, 900)).toBe(-26);
+  });
   it("lifts nothing when nothing is left uncovered", () => {
     expect(bandLift(750, 300, 280)).toBe(0);
   });
@@ -86,6 +89,14 @@ describe("an oblique view of a point", () => {
     expect(Math.acos(dot(v.direction, toPoint))).toBeCloseTo(lift, 9);
     // Above the middle, not below it: the point lies on the camera's up side.
     expect(dot(v.up, toPoint)).toBeGreaterThan(0);
+    expect(dot(v.direction, v.up)).toBeCloseTo(0, 9);
+  });
+  it("turns up by a negative lift, so the point shows below the middle (the band under the glass header)", () => {
+    const lift = -3 * RAD;
+    const v = obliqueView(45 * RAD, -40 * RAD, 1, lift);
+    const toPoint: Vec3 = [-v.offset[0], -v.offset[1], -v.offset[2]];
+    expect(Math.acos(dot(v.direction, toPoint))).toBeCloseTo(-lift, 9);
+    expect(dot(v.up, toPoint)).toBeLessThan(0);
     expect(dot(v.direction, v.up)).toBeCloseTo(0, 9);
   });
 });
