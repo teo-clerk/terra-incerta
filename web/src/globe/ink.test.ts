@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { over, parseColour } from "../styles/contrast";
 import { CATALOGUE_KEYS } from "../catalogue/tally";
-import { CATALOGUE_INK, channels, EVENT_INK, FONT, INK } from "./ink";
+import { CATALOGUE_INK, channels, EVENT_INK, FAMILY_INK, FONT, INK } from "./ink";
 
 const tokens = readFileSync(join("src", "styles", "tokens.css"), "utf8");
 const token = (name: string) => new RegExp(`${name}:\\s*([^;]+);`).exec(tokens)?.[1].trim();
@@ -35,7 +35,7 @@ describe("the globe's inks", () => {
   it("give every catalogue class its own ink, none of them the fleet's or an event's", () => {
     const inks = CATALOGUE_KEYS.map((k) => CATALOGUE_INK[k].toLowerCase());
     expect(new Set(inks).size).toBe(CATALOGUE_KEYS.length);
-    const taken = [...Object.values(INK), ...Object.values(EVENT_INK)].map((c) => c.toLowerCase());
+    const taken = [...Object.values(INK), ...Object.values(EVENT_INK), ...Object.values(FAMILY_INK)].map((c) => c.toLowerCase());
     for (const ink of inks) {
       expect(ink).toMatch(/^#[0-9a-f]{6}$/);
       expect(taken).not.toContain(ink);

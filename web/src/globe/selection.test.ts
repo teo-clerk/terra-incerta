@@ -92,3 +92,23 @@ describe("what a link may carry", () => {
     expect(sel?.kind === "point" && sel.place.name).toBe("1.00° N 2.00° E");
   });
 });
+
+describe("a phase 4 family's record has a link of its own", () => {
+  it("round-trips a launch by its id", () => {
+    const sel = { kind: "family", family: "launch", id: "951a341f-236b-42fe-a667-4ab2fcf36eac" } as const;
+    expect(deepLink(sel)).toBe("#/?launch=951a341f-236b-42fe-a667-4ab2fcf36eac");
+    expect(parseDeepLink(deepLink(sel))).toEqual(sel);
+  });
+
+  it("refuses an id that is not one, rather than guessing", () => {
+    expect(parseDeepLink("#/?launch=")).toBeNull();
+    expect(parseDeepLink("#/?launch=<script>")).toBeNull();
+    expect(parseDeepLink(`#/?launch=${"a".repeat(65)}`)).toBeNull();
+  });
+
+  it("tells two families' records apart even with the same id", () => {
+    const a = { kind: "family", family: "launch", id: "x1" } as const;
+    expect(sameSelection(a, { ...a })).toBe(true);
+    expect(sameSelection(a, { ...a, id: "x2" })).toBe(false);
+  });
+});

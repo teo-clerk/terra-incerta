@@ -6,7 +6,7 @@
 // Every height is a share of the landing height, which changes with the window (framing.ts, homeHeight).
 
 export type Drawer = "layers" | "events" | "satellites" | "places";
-export type CardKind = "point" | "satellite" | "object" | "event";
+export type CardKind = "point" | "satellite" | "object" | "event" | "family";
 
 export interface RevealInput {
   drawer: Drawer | null;
@@ -41,7 +41,7 @@ export function reveal({ drawer, card, heightKm, homeKm }: RevealInput): Reveale
   const fade = (NAMES_FROM - share) / (NAMES_FROM - NAMES_FULL);
   return {
     satelliteDetail: drawer === "satellites" || card === "satellite",
-    events: drawer === "events" || card === "event" || share < EVENTS_BELOW,
+    events: drawer === "events" || card === "event" || card === "family" || share < EVENTS_BELOW,
     names: drawer === "layers" ? 1 : Math.min(1, Math.max(0, fade)),
   };
 }

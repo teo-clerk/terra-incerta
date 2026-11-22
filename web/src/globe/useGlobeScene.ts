@@ -4,7 +4,6 @@
 import { Cartesian3, Cartographic, ClockRange, JulianDate, Math as CesiumMath } from "@cesium/core";
 import { SceneTransforms, ScreenSpaceEventHandler, ScreenSpaceEventType, type CesiumWidget } from "@cesium/engine";
 import { useEffect, useRef, useState } from "react";
-import type { CatalogueLayer } from "../catalogue/layer";
 import type { EventLayer } from "../events/entities";
 import { FONT } from "./ink";
 import { textWidth } from "./measure";
@@ -14,7 +13,7 @@ import { dataUrl, fetchJson } from "../lib/data";
 import type { PlaceIndex } from "../place/search";
 import { isBasemap, type Box } from "./basemap";
 import { addMapLayer, type MapLayer } from "./mapLayer";
-import { HIT_RADIUS_PX, hitTest, type ScreenPoint } from "./picking";
+import { HIT_RADIUS_PX, hitTest, type Nearable, type ScreenPoint } from "./picking";
 
 const DAY_MS = 86_400_000;
 const CLOCK_DAYS_AFTER_EPOCH = 30;
@@ -89,7 +88,7 @@ const MAX_CHOICES = 10;
  * several), else the ground. Hover: the marker under the pointer keeps its label and the cursor says it can be
  * clicked. Catalogue objects answer for themselves (``near``), so a pointer move never projects thousands. */
 export function usePicking(viewer: CesiumWidget | null, satellites: SatelliteLayer | null, events: EventLayer | null,
-  objects: readonly CatalogueLayer[], selected: { norad: number | null; event: string | null }, handlers: PickHandlers): void {
+  objects: readonly Nearable[], selected: { norad: number | null; event: string | null }, handlers: PickHandlers): void {
   const handlersRef = useRef(handlers);
   useEffect(() => { handlersRef.current = handlers; }, [handlers]);
   const selectedRef = useRef(selected);

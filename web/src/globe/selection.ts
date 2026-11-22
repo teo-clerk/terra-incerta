@@ -11,8 +11,14 @@ import { hemi } from "../place/search";
 
 export const sightPlace = (s: Sight): Place => ({ lat: s.lat, lon: s.lon, name: s.name, sight: s.id });
 
+/** The phase 4 families with records of their own: each is the name of its link's parameter (#/?launch=…). */
+export type FamilyName = "launch";
+export const FAMILY_NAMES: readonly FamilyName[] = ["launch"];
+const FAMILY_ID = /^[A-Za-z0-9_.:-]{1,64}$/;
+
 export type Selection =
   | { kind: "satellite"; norad: number }
+  | { kind: "family"; family: FamilyName; id: string }
   | { kind: "object"; feed: FeedName; norad: number }
   | { kind: "event"; id: string }
   | { kind: "point"; place: Place };
@@ -45,6 +51,10 @@ export function parseDeepLink(hash: string): Selection | null {
     const n = params.get(OBJECT_PARAM[feed]);
     if (n !== null) return NORAD.test(n) ? { kind: "object", feed, norad: Number(n) } : null;
   }
+  for (const family of FAMILY_NAMES) {
+    const id = params.get(family);
+    if (id !== null) return FAMILY_ID.test(id) ? { kind: "family", family, id } : null;
+  }
   const event = params.get("event");
   if (event !== null) return EVENT_ID.test(event) ? { kind: "event", id: event } : null;
   const sightId = params.get("sight");
@@ -67,6 +77,7 @@ export function deepLink(sel: Selection | null): string {
   if (sel.kind === "satellite") return `#/?sat=${sel.norad}`;
   if (sel.kind === "object") return `#/?${OBJECT_PARAM[sel.feed]}=${sel.norad}`;
   if (sel.kind === "event") return `#/?event=${encodeURIComponent(sel.id)}`;
+  if (sel.kind === "family") return `#/?${sel.family}=${encodeURIComponent(sel.id)}`;
   if (sel.place.sight) return `#/?sight=${encodeURIComponent(sel.place.sight)}`;
   const params = new URLSearchParams({ lat: sel.place.lat.toFixed(COORD_DIGITS), lon: sel.place.lon.toFixed(COORD_DIGITS), name: sel.place.name });
   return `#/?${params.toString()}`;
@@ -77,6 +88,7 @@ export function sameSelection(a: Selection | undefined, b: Selection): boolean {
   if (a.kind === "satellite" && b.kind === "satellite") return a.norad === b.norad;
   if (a.kind === "object" && b.kind === "object") return a.feed === b.feed && a.norad === b.norad;
   if (a.kind === "event" && b.kind === "event") return a.id === b.id;
+  if (a.kind === "family" && b.kind === "family") return a.family === b.family && a.id === b.id;
   if (a.kind === "point" && b.kind === "point") {
     return Math.abs(a.place.lat - b.place.lat) < SAME_POINT_DEG && Math.abs(a.place.lon - b.place.lon) < SAME_POINT_DEG
       && (a.place.sight ?? null) === (b.place.sight ?? null);

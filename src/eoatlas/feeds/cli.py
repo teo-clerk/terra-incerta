@@ -3,6 +3,9 @@
     celestrak   ask every CelesTrak URL due (the fleet's and the catalogue's), into the shared cache
     catalogue   write the published feeds (catalogue.json) from the shared cache
     pack        gzip the shared cache for the feeds branch; unpack restores it on a fresh runner
+    launches    ask Launch Library 2 (two calls) and write launches.json; --saved reads saved answers instead
+
+Each outside feed (launches, and the fires and cyclones to come) runs alone: a failure keeps its last file.
 """
 
 from __future__ import annotations
@@ -12,7 +15,8 @@ import logging
 from datetime import UTC, datetime
 from pathlib import Path
 
-from eoatlas.feeds import catalogue, celestrak
+from eoatlas.feeds import catalogue, celestrak, launches
+from eoatlas.feeds import outside as od
 from eoatlas.naturalearth import write_json_atomic
 from eoatlas.orbits.elements import GP_URLS, write_fleet_cache
 
@@ -31,11 +35,13 @@ def all_urls() -> tuple[str, ...]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=("celestrak", "catalogue", "pack", "unpack"))
+    parser.add_argument("command", choices=("celestrak", "catalogue", "pack", "unpack", "launches"))
     parser.add_argument("--cache", type=Path, default=CACHE)
     parser.add_argument("--out", type=Path, default=OUT, help="catalogue: the folder for the feed files")
     parser.add_argument("--packed", type=Path, default=Path("feeds-state/gp_groups.json.gz"))
     parser.add_argument("--seed", type=Path, help="celestrak: take saved <group>.json answers instead of asking")
+    parser.add_argument("--saved", type=Path, help="outside feeds: read saved answers from this folder instead of asking")
+    parser.add_argument("--at", type=datetime.fromisoformat, help="with --saved: the time the answers were fetched")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     if args.command == "celestrak":
@@ -54,12 +60,24 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "unpack":
         celestrak.unpack(args.packed, args.cache)
         return 0
+    if args.command == "launches":
+        return 0 if od.run_feed("launches", lambda: _launches(args.saved, args.at), args.out) else 1
     for feed, data in catalogue.build(celestrak.load(args.cache, all_urls()), generated=datetime.now(UTC)).items():
         if feed not in catalogue.PUBLISHED:
             continue
         write_json_atomic(args.out / f"{feed}.json", data)
         log.info("%s: %d objects, true at %s, partial %s", feed, data["records"]["count"], data["true_at"], data["partial"])
     return 0
+
+
+def _launches(saved: Path | None, at: datetime | None) -> dict:
+    if saved is not None:
+        previous = saved / "ll2-previous.json"
+        return launches.build((saved / "ll2-upcoming.json").read_bytes(),
+                              previous.read_bytes() if previous.exists() else None, now=at or datetime.now(UTC))
+    with od.make_client() as client:
+        upcoming, previous_answer = launches.fetch(client)
+    return launches.build(upcoming, previous_answer, now=datetime.now(UTC))
 
 
 if __name__ == "__main__":  # pragma: no cover

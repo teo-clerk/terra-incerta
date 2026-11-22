@@ -28,6 +28,11 @@ export const EVENT_INK = {
   quake: "#f07ad8",
 } as const;
 
+/** The phase 4 families' own marks, each paired with its own glyph shape: a launch is an upward chevron. */
+export const FAMILY_INK = {
+  launch: "#b8f36b",
+} as const;
+
 /** The satellite catalogue's classes (catalogue/tally.ts), each its own data ink: none of them the curated fleet's
  * white or violet, nor an event's colour, so a catalogue point never reads as either. Paired with its name in the
  * Satellites tab and on the card, never colour alone. Starlink, eleven thousand points, is the quietest. */

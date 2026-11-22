@@ -2,7 +2,13 @@
 // whole Earth and would win every GPU pick, and an 18 px marker is too small to hit exactly. Every marker the globe
 // shows is projected to the window (with the Earth's occlusion) and the click is matched within a radius.
 
-export type PickKind = "satellite" | "event" | "object";
+export type PickKind = "satellite" | "event" | "object" | "launch";
+
+/** A layer that answers for its own marks under the pointer (the catalogue, the phase 4 families), so a pointer move
+ * never projects thousands of points. */
+export interface Nearable {
+  near: (x: number, y: number, radius: number) => (ScreenPoint & { d: number })[];
+}
 
 export interface ScreenPoint {
   id: string;
