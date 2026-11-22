@@ -556,6 +556,13 @@ test("on a laptop a place lands in the middle of the globe the card and the draw
   await searchFor(page, "Rome");
   await expect(card(page, /^Rome/)).toBeVisible();
   await expect.poll(() => offMiddle(12.481, 41.898, /^Rome/), { timeout: 15_000 }).toBeLessThan(24);
+  // With a drawer open beside the card: the strip runs from the drawer's edge.
+  await openDrawer(page, "Layers");
+  await expect(drawer(page)).toBeVisible();
+  await searchFor(page, "Paris");
+  await expect(card(page, /^Paris/)).toBeVisible();
+  await expect(drawer(page)).toBeVisible();
+  await expect.poll(() => offMiddle(2.331, 48.869, /^Paris/), { timeout: 15_000 }).toBeLessThan(24);
   // At an angle, from a place worth a look.
   await openDrawer(page, "Places");
   await drawer(page).getByRole("button", { name: /^Venice lagoon/ }).click();

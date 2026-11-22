@@ -42,6 +42,8 @@ async function composeSky(viewer: CesiumWidget, atMs: number, signal: AbortSigna
   if (!response.ok) throw new Error(`The star catalogue answered ${response.status}.`);
   const pack: unknown = await response.json();
   if (!isStarPack(pack)) throw new Error("The star catalogue is not in the expected form.");
+  // A phone-sized window as a hint of a small device (memory, GPU), not the layout: a portrait tablet gets the phone's
+  // one-sheet layout (globe/flight.ts ONE_SHEET_QUERY) but keeps the larger sky.
   const size = skyFaceSize(deviceHints(), window.matchMedia("(max-width: 760px)").matches);
   const { canvas, camera } = viewer;
   const fov = "fov" in camera.frustum && typeof camera.frustum.fov === "number" ? camera.frustum.fov : Math.PI / 3;

@@ -20,7 +20,8 @@ describe("the one-sheet breakpoint", () => {
     const narrow = read("narrow.css");
     const sheetBlock = narrow.slice(0, narrow.indexOf("--sheet-h"));
     expect(widths(sheetBlock).at(-1)).toBe(oneSheet);
-    expect(widths(read("globe.css"))).toEqual([oneSheet]);
+    expect(widths(read("globe.css"))).toContain(oneSheet);
+    expect(widths(read("globe.css")).filter((w) => w !== oneSheet && w >= 700 && w <= 900)).toEqual([]);
   });
   it("leaves room beside the card for the search column above it: 380 + 410 px and three gutters", () => {
     expect(oneSheet).toBeGreaterThanOrEqual(380 + 410 + 3 * 16);

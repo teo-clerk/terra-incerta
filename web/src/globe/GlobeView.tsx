@@ -55,7 +55,7 @@ import { LayerList } from "./LayerList";
 import { NowShowing } from "./NowShowing";
 import type { ScreenPoint } from "./picking";
 import { parseDeepLink, sameSelection, sightPlace, useSelection, type FamilyName } from "./selection";
-import { flyOblique, flyOver, ONE_SHEET_QUERY } from "./flight";
+import { flyOblique, flyOver, ONE_SHEET_QUERY, type Landing } from "./flight";
 import { useFleet } from "./useFleet";
 import { useFontsReady, useMapLayer, usePicking, usePlaceSign, useSatelliteLayer } from "./useGlobeScene";
 import { governorOf } from "./renderGovernor";
@@ -248,8 +248,8 @@ export default function GlobeView({ registry, elements }: Props) {
     setLastPlace({ lat: eventLat, lon: eventLon, name: eventTitle });
   }, [eventLat, eventLon, eventTitle]);
 
-  const fly = useCallback((lon: number, lat: number, height: number) => {
-    if (viewer) flyOver(viewer, lon, lat, height, reduceMotion ? 0 : FLY_S);
+  const fly = useCallback((lon: number, lat: number, height: number, landing?: Landing) => {
+    if (viewer) flyOver(viewer, lon, lat, height, reduceMotion ? 0 : FLY_S, landing);
   }, [viewer, reduceMotion]);
 
   /** Bring a satellite into view if it is off screen or behind the Earth. */
@@ -468,7 +468,8 @@ export default function GlobeView({ registry, elements }: Props) {
   const seeFromOrbit = (e: EarthEvent) => {
     const plan = orbitPlan(e, layerIds, Date.now());
     const r = latestReport(e);
-    fly(r.lon, r.lat, plan.heightM);
+    // holdAt closes the drawer just after, before the page is drawn again: the flight frames the place without it.
+    fly(r.lon, r.lat, plan.heightM, { drawerClosing: true });
     holdAt(plan.at, plan.layers);
   };
   /** Look straight down on a picture, with the clock at the moment it was taken (when the clock can go back that far),
@@ -479,9 +480,10 @@ export default function GlobeView({ registry, elements }: Props) {
     const frustum = viewer?.camera.frustum;
     const fov = frustum instanceof PerspectiveFrustum && frustum.fov !== undefined ? frustum.fov : Math.PI / 3;
     const aspect = viewer ? viewer.canvas.clientWidth / Math.max(1, viewer.canvas.clientHeight) : 1;
-    fly((r.west + r.east) / 2, (r.south + r.north) / 2, heightToFit(widthM, fov, aspect));
     const taken = found.scene.taken.getTime();
-    if (!clockWindow || taken >= clockWindow.start.getTime()) holdAt(taken, []);
+    const holds = !clockWindow || taken >= clockWindow.start.getTime();
+    fly((r.west + r.east) / 2, (r.south + r.north) / 2, heightToFit(widthM, fov, aspect), { drawerClosing: holds });
+    if (holds) holdAt(taken, []);
   };
   // The first ask flies to the picture once it is found; later places only find theirs, and the card offers Fly in.
   // Opening another place, or a search that ends without a picture, cancels the pending flight.

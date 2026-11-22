@@ -54,15 +54,18 @@ function uncoveredBand(viewer: CesiumWidget, landing: Landing): Band {
 
 /**
  * The strip (px from the canvas's left) between an open drawer and the card, on a wide screen. Edges come from the
- * drawn box's anchored side plus the laid-out width: a panel growing in is scaled by a transform from its corner, so
- * the box alone would be narrow for a moment. A drawer not drawn (display: none) has no width and covers nothing.
+ * drawn box and the laid-out width: a panel growing in is scaled by a transform (the card from its right edge, the
+ * drawer from its top centre), so the box alone would be narrow for a moment. A drawer not drawn (display: none) has
+ * no width and covers nothing. A thin strip (a drawer and a card open on a screen just wider than the one-sheet
+ * layout) is still the only globe in sight, so the place goes there rather than under a panel.
  * Every flight opens a card, and a press flies in the same event that opens it, before the card is drawn: with no
  * card yet, the band leaves room for the one the stylesheet will draw.
  */
 function sides(wrap: Element, canvas: DOMRect, landing: Landing): { left: number; right: number } {
   const drawer = landing.drawerClosing ? null : wrap.querySelector<HTMLElement>("#drawer");
   const card = wrap.querySelector<HTMLElement>(".card");
-  const left = drawer && drawer.offsetWidth > 0 ? drawer.getBoundingClientRect().left + drawer.offsetWidth - canvas.left : 0;
+  const box = drawer && drawer.offsetWidth > 0 ? drawer.getBoundingClientRect() : null;
+  const left = box && drawer ? (box.left + box.right) / 2 + drawer.offsetWidth / 2 - canvas.left : 0;
   const gutter = parseFloat(getComputedStyle(wrap).getPropertyValue("--gutter")) || 0;
   const right = card && card.offsetWidth > 0
     ? card.getBoundingClientRect().right - card.offsetWidth - canvas.left
@@ -94,10 +97,10 @@ function aimFor(viewer: CesiumWidget, landing: Landing = {}): { lift: number; si
 }
 
 /** Fly to look straight down on a point from ``height`` metres, north up. */
-export function flyOver(viewer: CesiumWidget, lon: number, lat: number, height: number, duration: number): void {
+export function flyOver(viewer: CesiumWidget, lon: number, lat: number, height: number, duration: number, landing: Landing = {}): void {
   // Looking straight down with north up, the camera moves south so the point shows higher up the view, and east so it
   // shows left of the middle (west for right).
-  const aim = aimFor(viewer);
+  const aim = aimFor(viewer, landing);
   const theta = groundAngle(height, aim.lift) ?? 0;
   const cameraLat = theta > 0 ? Math.max(-MAX_CAMERA_LAT, lat - CesiumMath.toDegrees(theta)) : lat;
   const phi = groundAngle(height, aim.side) ?? 0;
