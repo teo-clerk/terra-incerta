@@ -248,11 +248,20 @@ def simplified_polygons(polygons: list[list[Coords]], max_vertices: int) -> list
         tolerance = tolerance * 2 if tolerance else 1e-4
 
 
+def check_ids(records: object) -> None:
+    """Raises ValueError on a repeated id: the page refuses such a file whole (each id becomes a Cesium entity), so it
+    is never written and the last file stays. Records are a list of objects with "id", or columns with an "id" list."""
+    ids = records.get("id") if isinstance(records, dict) else [r.get("id") for r in records if isinstance(r, dict)] if isinstance(records, list) else None
+    if isinstance(ids, list) and len(set(map(str, ids))) != len(ids):
+        raise ValueError("the records repeat an id")
+
+
 def run_feed(feed: str, build: Callable[[], dict[str, Any]], out: Path) -> bool:
     """Builds one feed and writes ``<out>/<feed>.json``; any failure is logged and leaves the last file untouched."""
     try:
         data = build()
         validate(data, feed)
+        check_ids(data["records"])
     except Exception as exc:  # one feed's failure, whatever it is, must not stop the others or the deploy
         log.warning("%s: not refreshed (%s: %s); keeping the last file", feed, type(exc).__name__, exc)
         return False

@@ -174,6 +174,16 @@ class TestPageRules:
             od.fetch_capped(client, "https://example.org/f", max_bytes=100, deadline_s=-1)
 
 
+class TestCheckIds:
+    def test_a_repeated_id_in_a_list_or_in_columns_refuses_the_file(self):
+        with pytest.raises(ValueError):
+            od.check_ids([{"id": "a"}, {"id": "a"}])
+        with pytest.raises(ValueError):
+            od.check_ids({"id": ["f1", "f1"], "lat": [0, 0]})
+        od.check_ids([{"id": "a"}, {"id": "b"}])
+        od.check_ids({"id": ["f1", "f2"]})
+
+
 class TestRunFeed:
     def test_writes_the_feed_it_built(self, tmp_path):
         assert od.run_feed("launches", a_feed, tmp_path) is True

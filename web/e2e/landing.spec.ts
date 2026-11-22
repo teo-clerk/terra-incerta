@@ -26,5 +26,7 @@ test("the landing page fetches no feed and no family's code, and its JavaScript 
   expect(paths.filter((p) => FAMILY_CHUNK.test(p)), "no family's code at landing").toEqual([]);
   const appJs = own.filter((r) => r.path.endsWith(".js") && !r.path.includes("/cesium/"));
   const total = appJs.reduce((sum, r) => sum + r.bytes, 0);
+  // The measured size rides in the report, so each phase can say how much room is left.
+  test.info().annotations.push({ type: "app JavaScript bytes", description: String(total) });
   expect(total, `app JavaScript ${Math.round(total / 1024)} kB`).toBeLessThanOrEqual(APP_JS_BUDGET_BYTES);
 });
