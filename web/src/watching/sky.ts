@@ -50,6 +50,20 @@ const MIN_TONIGHT_REVS_PER_DAY = 4;
 
 /** The objects Sky tonight looks at: CelesTrak's "visual" group (the brightest) and the two stations, in orbits low
  * enough to see. */
+const HOUR_MS = 3_600_000;
+/** Sky tonight is worked out for blocks of six hours of clock time, so a day ahead of the clock is always in it: from
+ * half an hour before the block (a pass under way at its start keeps its true rise and direction) to half an hour past
+ * thirty hours (a pass rising just inside the day keeps its true set). */
+const TONIGHT_BLOCK_MS = 6 * HOUR_MS;
+const TONIGHT_LEAD_MS = HOUR_MS / 2;
+const TONIGHT_SPAN_H = 31;
+
+/** The block of clock time ``clockMs`` is in, and the span Sky tonight searches for it. */
+export function tonightWindow(clockMs: number): { block: number; fromMs: number; hours: number } {
+  const block = Math.floor(clockMs / TONIGHT_BLOCK_MS) * TONIGHT_BLOCK_MS;
+  return { block, fromMs: block - TONIGHT_LEAD_MS, hours: TONIGHT_SPAN_H };
+}
+
 export const tonightCandidates = (objects: readonly CatalogueObject[]) =>
   objects.filter((o) => o.satrec && o.meanMotion >= MIN_TONIGHT_REVS_PER_DAY && (o.groups.includes("visual") || STATION_NORADS.includes(o.norad)));
 

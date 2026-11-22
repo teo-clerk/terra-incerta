@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { decodeObjects, type CatalogueRecords } from "../catalogue/decode";
-import { constellationOf, gnssSky, overhead, skyTonight, tonightCandidates } from "./sky";
+import { constellationOf, gnssSky, overhead, skyTonight, tonightCandidates, tonightWindow } from "./sky";
 
 const file = JSON.parse(readFileSync(new URL("../../public/data/feeds/catalogue.json", import.meta.url), "utf8")) as { records: CatalogueRecords; true_at: string };
 const AT = Date.parse(file.true_at);
@@ -41,5 +41,22 @@ describe("Sky tonight", () => {
     const abort = new AbortController();
     abort.abort(new Error("left"));
     await expect(skyTonight(tonightCandidates(objects), 41.9, 12.5, AT, abort.signal)).rejects.toThrow("left");
+  });
+});
+
+describe("Sky tonight's window", () => {
+  const H = 3_600_000;
+  it("starts half an hour before the clock's six-hour block, so a pass under way at its start keeps its true rise", () => {
+    const w = tonightWindow(Date.UTC(2026, 10, 22, 19, 40));
+    expect(w.block).toBe(Date.UTC(2026, 10, 22, 18));
+    expect(w.fromMs).toBe(Date.UTC(2026, 10, 22, 17, 30));
+  });
+  it("reaches half an hour past a day after the block's end, so the next 24 hours of the clock are always inside it", () => {
+    const at = Date.UTC(2026, 10, 22, 23, 59);
+    const w = tonightWindow(at);
+    expect(w.fromMs + w.hours * H).toBeGreaterThanOrEqual(at + 24 * H + H / 2);
+  });
+  it("keeps one block for every clock time inside it", () => {
+    expect(tonightWindow(Date.UTC(2026, 10, 22, 0)).block).toBe(tonightWindow(Date.UTC(2026, 10, 22, 5, 59)).block);
   });
 });

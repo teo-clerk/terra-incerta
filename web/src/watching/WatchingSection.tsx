@@ -9,18 +9,12 @@ import type { CatalogueView } from "../catalogue/useCatalogue";
 import { formatTime } from "../lib/format";
 import { compassWords } from "./compass";
 import { Mark, SkyPlot } from "./SkyPlot";
-import { CONSTELLATIONS, gnssSky, OVERHEAD_MIN_ELEV_DEG, overhead, skyTonight, tonightCandidates, type TonightPass } from "./sky";
+import { CONSTELLATIONS, gnssSky, OVERHEAD_MIN_ELEV_DEG, overhead, skyTonight, tonightCandidates, tonightWindow, type TonightPass } from "./sky";
 
 type Props = { latDeg: number; lonDeg: number; at: Date; view: CatalogueView; onOpen: (feed: FeedName, norad: number) => void };
 
 const MINUTE_MS = 60_000;
 const HOUR_MS = 3_600_000;
-/** Sky tonight is worked out for blocks of six hours of clock time, so a day ahead of the clock is always in it: from
- * half an hour before the block (a pass under way at its start keeps its true rise and direction) to half an hour past
- * thirty hours (a pass rising just inside the day keeps its true set). */
-const TONIGHT_BLOCK_MS = 6 * HOUR_MS;
-const TONIGHT_LEAD_MS = HOUR_MS / 2;
-const TONIGHT_SPAN_H = 31;
 const SHOWN_PASSES = 10;
 
 /** The passes worked out for a place and a block of clock time; kept, for the same place, until the next block's are
@@ -86,14 +80,14 @@ function SkyTonight({ passes, failed, onRetry, onOpen }: { passes: readonly Toni
 
 /** Sky tonight's passes for the place, worked out for the clock's six-hour block; the last block's stay until then. */
 function useTonight(objects: readonly CatalogueObject[] | null, latDeg: number, lonDeg: number, at: Date): { tonight: Tonight | null; retry: () => void } {
-  const block = Math.floor(at.getTime() / TONIGHT_BLOCK_MS) * TONIGHT_BLOCK_MS;
+  const { block, fromMs, hours } = tonightWindow(at.getTime());
   const place = `${latDeg},${lonDeg}`;
   const [tonight, setTonight] = useState<Tonight | null>(null);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (!objects) return;
     const abort = new AbortController();
-    skyTonight(tonightCandidates(objects), latDeg, lonDeg, block - TONIGHT_LEAD_MS, abort.signal, TONIGHT_SPAN_H)
+    skyTonight(tonightCandidates(objects), latDeg, lonDeg, fromMs, abort.signal, hours)
       .then((passes) => setTonight({ place, block, passes }))
       .catch((error: unknown) => {
         if (abort.signal.aborted) return;
@@ -101,7 +95,7 @@ function useTonight(objects: readonly CatalogueObject[] | null, latDeg: number, 
         setTonight({ place, block, failed: true });
       });
     return () => abort.abort(new Error("left"));
-  }, [objects, latDeg, lonDeg, block, place, attempt]);
+  }, [objects, latDeg, lonDeg, block, fromMs, hours, place, attempt]);
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
   return { tonight: tonight?.place === place ? tonight : null, retry };
 }
