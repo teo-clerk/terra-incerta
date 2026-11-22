@@ -15,9 +15,12 @@ type Props = { latDeg: number; lonDeg: number; at: Date; view: CatalogueView; on
 
 const MINUTE_MS = 60_000;
 const HOUR_MS = 3_600_000;
-/** Sky tonight is worked out for blocks of six hours of clock time, thirty hours ahead, so a day ahead is always in it. */
+/** Sky tonight is worked out for blocks of six hours of clock time, so a day ahead of the clock is always in it: from
+ * half an hour before the block (a pass under way at its start keeps its true rise and direction) to half an hour past
+ * thirty hours (a pass rising just inside the day keeps its true set). */
 const TONIGHT_BLOCK_MS = 6 * HOUR_MS;
-const TONIGHT_SPAN_H = 30;
+const TONIGHT_LEAD_MS = HOUR_MS / 2;
+const TONIGHT_SPAN_H = 31;
 const SHOWN_PASSES = 10;
 
 /** The passes worked out for a place and a block of clock time; kept, for the same place, until the next block's are
@@ -58,7 +61,7 @@ function SkyTonight({ passes, failed, onRetry, onOpen }: { passes: readonly Toni
   return (
     <>
       <h3 className="watch-h">Sky tonight</h3>
-      {failed && <button type="button" className="link-button" onClick={onRetry}>Work them out again</button>}
+      {failed && <div className="card-actions"><button type="button" className="tile-button" onClick={onRetry}>Work them out again</button></div>}
       {passes.length > 0 && (
         <ul className="sat-list tonight-list" role="list" aria-label="Passes to see with the eye">
           {passes.slice(0, SHOWN_PASSES).map((p) => (
@@ -90,7 +93,7 @@ function useTonight(objects: readonly CatalogueObject[] | null, latDeg: number, 
   useEffect(() => {
     if (!objects) return;
     const abort = new AbortController();
-    skyTonight(tonightCandidates(objects), latDeg, lonDeg, block, abort.signal, TONIGHT_SPAN_H)
+    skyTonight(tonightCandidates(objects), latDeg, lonDeg, block - TONIGHT_LEAD_MS, abort.signal, TONIGHT_SPAN_H)
       .then((passes) => setTonight({ place, block, passes }))
       .catch((error: unknown) => {
         if (abort.signal.aborted) return;
@@ -124,7 +127,7 @@ export function WatchingSection({ latDeg, lonDeg, at, view, onOpen }: Props) {
       <summary>What is watching this place?</summary>
       <div className="deeper-body">
         <p role="status" className="drawer-note">{status}</p>
-        {open && load.state === "failed" && <button type="button" className="link-button" onClick={() => view.retry("catalogue")}>Try again</button>}
+        {open && load.state === "failed" && <div className="card-actions"><button type="button" className="tile-button" onClick={() => view.retry("catalogue")}>Try again</button></div>}
         {objects && (
           <>
             <Galileo objects={objects} latDeg={latDeg} lonDeg={lonDeg} at={at} />
