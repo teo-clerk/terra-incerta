@@ -69,7 +69,7 @@ def _one(raw: dict[str, Any], *, upcoming: bool, now: datetime) -> dict[str, Any
     pad = raw.get("pad") if isinstance(raw.get("pad"), dict) else {}
     place = _place(pad)
     net = od.iso_instant(raw.get("net"), now=now)
-    ident = od.text(raw.get("id"), 64)
+    ident = od.safe_id(raw.get("id"))
     if place is None or net is None or ident is None:
         return None
     mission = raw.get("mission") if isinstance(raw.get("mission"), dict) else {}
@@ -132,7 +132,11 @@ def build(upcoming: bytes, previous: bytes | None, *, now: datetime) -> dict[str
     nexts = normalise(json.loads(upcoming), upcoming=True, now=now)
     if not nexts:
         raise ValueError("Launch Library 2 listed no next launch")
-    lasts = normalise(json.loads(previous), upcoming=False, now=now) if previous is not None else []
+    try:
+        lasts = normalise(json.loads(previous), upcoming=False, now=now) if previous is not None else []
+    except ValueError as exc:  # a 200 that is not JSON (an error page): the next launches still go out
+        log.warning("launches: the last launches' answer is not JSON (%s); the feed is partial", exc)
+        previous, lasts = None, []
     by_id = {r["id"]: r for r in lasts} | {r["id"]: r for r in nexts}
     records = sorted(by_id.values(), key=lambda r: r["net"])[:MAX_LAUNCHES]
     return envelope(

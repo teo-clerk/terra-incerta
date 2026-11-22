@@ -25,7 +25,10 @@ TIMEOUT_S = 60.0
 YEAR = timedelta(days=366)
 PLACES = 3
 """Three decimals of a degree: about 100 m, finer than any perimeter or cone is known."""
-_CONTROL = re.compile(r"[\x00-\x1f\x7f]")
+_CONTROL = re.compile("[\x00-\x1f\x7f-\x9f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]")
+"""Control characters, and the invisible and direction-changing ones that could make a name read as another."""
+_ID = re.compile(r"^[A-Za-z0-9_.:-]{1,64}$")
+"""The ids a page's link may carry (web/src/globe/selection.ts, FAMILY_ID)."""
 _SPACES = re.compile(r"\s+")
 log = logging.getLogger("eoatlas.feeds")
 
@@ -41,7 +44,9 @@ __all__ = [
     "make_client",
     "rounded",
     "run_feed",
+    "safe_id",
     "simplified",
+    "simplified_polygons",
     "text",
     "within_a_year",
 ]
@@ -114,6 +119,11 @@ def lat_lon(lat: object, lon: object) -> tuple[float, float] | None:
     return la, lo
 
 
+def safe_id(value: object) -> str | None:
+    """An id that a link can carry unchanged; anything else is not an id."""
+    return value if isinstance(value, str) and _ID.match(value) else None
+
+
 def within_a_year(t: datetime, now: datetime) -> bool:
     return abs(t - now) <= YEAR
 
@@ -136,18 +146,21 @@ def epoch_ms_instant(value: object, *, now: datetime) -> datetime | None:
     """Milliseconds since 1970 (ArcGIS's dates), within a year of the run."""
     if isinstance(value, bool) or not isinstance(value, int | float) or not math.isfinite(value):
         return None
-    t = datetime.fromtimestamp(value / 1000, UTC)
+    try:
+        t = datetime.fromtimestamp(value / 1000, UTC)
+    except (OverflowError, OSError, ValueError):
+        return None
     return t if within_a_year(t, now) else None
 
 
 Coords = list[list[float]]
 
 
-def rounded(coords: Coords) -> Coords:
-    """Vertices rounded to PLACES decimals, a vertex equal to the one before it dropped."""
+def rounded(coords: Coords, places: int = PLACES) -> Coords:
+    """Vertices rounded to ``places`` decimals, a vertex equal to the one before it dropped."""
     out: Coords = []
     for x, y in coords:
-        p = [round(float(x), PLACES), round(float(y), PLACES)]
+        p = [round(float(x), places), round(float(y), places)]
         if not out or out[-1] != p:
             out.append(p)
     return out
@@ -195,6 +208,26 @@ def simplified(coords: Coords, max_vertices: int) -> Coords | None:
     if ring and len(out) < 4:
         return None
     return out
+
+
+def simplified_polygons(polygons: list[list[Coords]], max_vertices: int) -> list[list[Coords]] | None:
+    """Polygons (each a list of rings, the first its outline) with at most ``max_vertices`` vertices in all: every ring
+    simplified with one tolerance, raised until they fit; a ring that falls below four vertices is dropped (a polygon
+    whose outline does), and None if nothing is left or a vertex is off the Earth."""
+    if not all(len(p) >= 2 and lat_lon(p[1], p[0]) for rings in polygons for ring in rings for p in ring):
+        return None
+    tolerance = 0.0
+    while True:
+        out: list[list[Coords]] = []
+        for rings in polygons:
+            kept = [r for ring in rings if len(r := (_douglas_peucker(ring, tolerance) if tolerance else ring)) >= 4]
+            if kept and kept[0][0] == rings[0][0]:
+                out.append(kept)
+        if sum(len(r) for rings in out for r in rings) <= max_vertices:
+            return out or None
+        if tolerance > 1.0:
+            return None
+        tolerance = tolerance * 2 if tolerance else 1e-4
 
 
 def run_feed(feed: str, build: Callable[[], dict[str, Any]], out: Path) -> bool:

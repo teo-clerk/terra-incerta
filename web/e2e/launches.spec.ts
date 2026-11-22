@@ -69,3 +69,15 @@ test("a launches file with a link that is not https is refused whole, and says s
   await expect(drawer.getByRole("status").filter({ hasText: "The launches did not load (The launches file is not in the expected form.)" })).toBeAttached({ timeout: 30_000 });
   await expect(drawer.getByRole("button", { name: "Try again" })).toBeVisible();
 });
+
+test("a link to a launch whose file fails says so in a card, and can try again", async ({ page }) => {
+  let fail = true;
+  await page.route("**/data/feeds/launches.json", (route) => (fail ? route.fulfill({ status: 503, body: "" }) : route.fulfill({ json: LAUNCHES })));
+  await openGlobe(page, `/#/?launch=${NROL.id}`);
+  const unavailable = card(page, "Not shown");
+  await expect(unavailable).toBeVisible({ timeout: 30_000 });
+  await expect(unavailable).toContainText("The launches file answered 503.");
+  fail = false;
+  await unavailable.getByRole("button", { name: "Try again" }).click();
+  await expect(card(page, NROL.name)).toBeVisible({ timeout: 30_000 });
+});

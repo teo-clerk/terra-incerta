@@ -20,6 +20,9 @@ describe("reading the launches file", () => {
 
   it("refuses a link that is not https, a place off the Earth and an unknown status", () => {
     expect(isLaunchRecords([record({ webcast: "javascript:alert(1)" })])).toBe(false);
+    expect(isLaunchRecords([record({ webcast: "https://user:pw@example.org/" })])).toBe(false);
+    expect(isLaunchRecords([record({ info: "https://" })])).toBe(false);
+    expect(isLaunchRecords([record({ info: "http://example.org/" })])).toBe(false);
     expect(isLaunchRecords([record({ lat: 95 })])).toBe(false);
     expect(isLaunchRecords([record({ status: "Exploded" as LaunchRecord["status"] })])).toBe(false);
     expect(isLaunchRecords([record({ net: "soon" })])).toBe(false);

@@ -52,6 +52,9 @@ class TestText:
         assert od.text("a" * 600) == "a" * od.MAX_TEXT
         assert od.text("abcdef", 3) == "abc"
 
+    def test_drops_invisible_and_direction_changing_characters(self):
+        assert od.text("Fal\u202econ\u200b 9\u0085") == "Fal con 9"
+
     def test_anything_but_words_is_nothing(self):
         assert od.text("   ") is None
         assert od.text(42) is None
@@ -97,6 +100,18 @@ class TestInstants:
         assert od.epoch_ms_instant(ms, now=NOW) == datetime(2026, 11, 20, tzinfo=UTC)
         assert od.epoch_ms_instant("1795324704000", now=NOW) is None
         assert od.epoch_ms_instant(True, now=NOW) is None
+        assert od.epoch_ms_instant(1e300, now=NOW) is None
+        assert od.epoch_ms_instant(-1e300, now=NOW) is None
+
+
+class TestIds:
+    def test_keeps_an_id_a_link_can_carry(self):
+        assert od.safe_id("951a341f-236b-42fe-a667-4ab2fcf36eac") == "951a341f-236b-42fe-a667-4ab2fcf36eac"
+        assert od.safe_id("2026-NMGNF-000123") == "2026-NMGNF-000123"
+
+    @pytest.mark.parametrize("bad", ["", "a b", "<script>", "a" * 65, "é", None, 7])
+    def test_anything_else_is_not_an_id(self, bad):
+        assert od.safe_id(bad) is None
 
 
 class TestShapes:
@@ -121,6 +136,21 @@ class TestShapes:
         small = od.simplified(line, 100)
         assert small is not None and len(small) <= 100
         assert small[0] == line[0] and small[-1] == line[-1]
+
+    def test_polygons_are_simplified_together_to_their_cap(self):
+        n = 3_000
+        ring = [[math.cos(2 * math.pi * i / n), math.sin(2 * math.pi * i / n)] for i in range(n)] + [[1.0, 0.0]]
+        hole = [[0.1 * x, 0.1 * y] for x, y in ring]
+        out = od.simplified_polygons([[ring, hole], [ring]], 500)
+        assert out is not None and sum(len(r) for rings in out for r in rings) <= 500
+        assert all(r[0] == r[-1] for rings in out for r in rings)
+
+    def test_polygons_already_small_enough_are_kept(self):
+        square = [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 0.0]]
+        assert od.simplified_polygons([[square]], 100) == [[square]]
+
+    def test_polygons_off_the_earth_are_refused(self):
+        assert od.simplified_polygons([[[[0.0, 0.0], [181.0, 0.0], [1.0, 1.0], [0.0, 0.0]]]], 100) is None
 
     def test_a_shape_with_bad_coordinates_is_refused(self):
         assert od.simplified([[0.0, 0.0], [200.0, 0.0], [0.0, 1.0], [0.0, 0.0]], 400) is None

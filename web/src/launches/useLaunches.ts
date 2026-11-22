@@ -5,6 +5,7 @@
 
 import { createElement, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { CesiumWidget } from "@cesium/engine";
+import { FamilyDrawerStub, FamilyUnavailable } from "../families/Fallback";
 import type { Nearable } from "../globe/picking";
 import type { Launch } from "./launch";
 
@@ -75,7 +76,7 @@ export function useLaunches(viewer: CesiumWidget | null, { drawerOpen, visible, 
     return () => { l.stop(); setLayer(null); };
   }, [viewer, family, data, on]);
   useEffect(() => { layer?.setVisible(visible); }, [layer, visible]);
-  useEffect(() => { layer?.highlight(selected, null); }, [layer, selected]);
+  useEffect(() => { layer?.highlight(selected); }, [layer, selected]);
 
   const byId = useMemo(() => new Map((data?.launches ?? []).map((l) => [l.id, l])), [data]);
   const openHit = useCallback((id: string) => {
@@ -90,13 +91,15 @@ export function useLaunches(viewer: CesiumWidget | null, { drawerOpen, visible, 
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
   const drawer = family
     ? createElement(family.LaunchList, { on, load: listLoad, at, now, selected, onSwitch: setOn, onRetry: retry, onSelect: onOpen })
-    : load.state === "failed"
-      ? createElement("p", { className: "drawer-note", role: "status" }, `The launches did not load (${load.message}).`)
+    : asked
+      ? createElement(FamilyDrawerStub, { id: "events-launches", title: "Launches", load: load.state === "failed" ? load : { state: "loading" as const }, onRetry: retry })
       : null;
   const shown = selected !== null && data ? byId.get(selected) ?? null : null;
   const card = family && data && shown
     ? createElement(family.LaunchCard, { key: shown.id, launch: shown, file: data.file, at, now, onBack, onClose })
-    : null;
+    : selected !== null && load.state === "failed"
+      ? createElement(FamilyUnavailable, { kicker: "Launch", message: load.message, onRetry: retry, onBack, onClose })
+      : null;
   const layers = useMemo(() => (layer ? [layer] : NO_LAYERS), [layer]);
   return { drawer, card, layers, openHit, launchOf };
 }

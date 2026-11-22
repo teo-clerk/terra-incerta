@@ -117,6 +117,13 @@ class TestBuild:
         feed = ll.build(json.dumps({"results": [launch()]}).encode(), None, now=NOW)
         assert feed["partial"] == ["previous launches"]
 
+    def test_an_answer_for_the_last_launches_that_is_not_json_makes_the_feed_partial(self):
+        feed = ll.build(json.dumps({"results": [launch()]}).encode(), b"<html>Bad gateway</html>", now=NOW)
+        assert feed["partial"] == ["previous launches"] and len(feed["records"]) == 1
+
+    def test_an_id_a_link_cannot_carry_is_left_out(self):
+        assert ll.normalise({"results": [launch(id="has spaces")]}, upcoming=True, now=NOW) == []
+
     def test_without_any_next_launch_nothing_is_published(self):
         with pytest.raises(ValueError):
             ll.build(json.dumps({"results": []}).encode(), None, now=NOW)

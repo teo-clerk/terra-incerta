@@ -1,6 +1,6 @@
 // Launches on the globe (fusion phase 4, stage 1): one mark per pad, an upward chevron in the launch ink (shape, not
 // colour alone), drawn while one of its launches falls in the clock's span (a day before to two weeks after) and the
-// event marks are revealed. The pad's soonest launch names it while hovered or selected.
+// event marks are revealed. The selected launch names its pad.
 
 import { Cartesian2, Cartesian3, Color, Ellipsoid, EllipsoidalOccluder, JulianDate, NearFarScalar } from "@cesium/core";
 import { CallbackProperty, HorizontalOrigin, LabelStyle, SceneTransforms, VerticalOrigin, type CesiumWidget, type Entity } from "@cesium/engine";
@@ -23,7 +23,7 @@ export interface LaunchHit extends ScreenPoint {
 export interface LaunchLayer {
   /** The marks within ``radius`` px of a window point, nearest first: their pad's launch nearest the clock's time. */
   near: (x: number, y: number, radius: number) => LaunchHit[];
-  highlight: (selected: string | null, hovered: string | null) => void;
+  highlight: (selected: string | null) => void;
   setVisible: (on: boolean) => void;
   /** Pads drawn at the clock's time: for the tests. */
   shownPads: () => number;
@@ -72,7 +72,6 @@ export function addLaunches(viewer: CesiumWidget, launches: readonly Launch[]): 
   const pads = padsOf(launches);
   let visible = false;
   let selected: string | null = null;
-  let hovered: string | null = null;
   const onPad = (pad: Pad, id: string | null) => id !== null && pad.launches.some((l) => l.id === id);
   const shownAt = (pad: Pad, ms: number) => visible && padLaunchAt(pad, ms) !== null;
   const entities: Entity[] = pads.map((pad) => {
@@ -87,7 +86,7 @@ export function addLaunches(viewer: CesiumWidget, launches: readonly Launch[]): 
         verticalOrigin: VerticalOrigin.CENTER,
       },
       label: {
-        show: new CallbackProperty((time) => shownAt(pad, msOf(time)) && (onPad(pad, selected) || onPad(pad, hovered)), false),
+        show: new CallbackProperty((time) => shownAt(pad, msOf(time)) && onPad(pad, selected), false),
         text: new CallbackProperty((time) => cut(padLaunchAt(pad, msOf(time))?.name ?? ""), false),
         font: FONT.label,
         fillColor: Color.fromCssColorString(FAMILY_INK.launch),
@@ -117,9 +116,8 @@ export function addLaunches(viewer: CesiumWidget, launches: readonly Launch[]): 
       }
       return hits.sort((a, b) => a.d - b.d).slice(0, MAX_NEAR);
     },
-    highlight: (sel, hov) => {
+    highlight: (sel) => {
       selected = sel;
-      hovered = hov;
       viewer.scene.requestRender();
     },
     setVisible: (on) => {
