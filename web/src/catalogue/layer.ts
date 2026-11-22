@@ -105,7 +105,7 @@ export function addCatalogue(viewer: CesiumWidget, objects: readonly CatalogueOb
   let holding = false;
   const owner = `catalogue-${feed}`;
   const ledger = ledgerOf(scene);
-  const rings = addRings(viewer, objects);
+  const rings = addRings(viewer, objects, `catalogue-rings-${feed}`);
   const at: Xyz = { x: 0, y: 0, z: 0 };
   const scratch = new Cartesian3();
 

@@ -61,14 +61,27 @@ describe("an object's orbit ring", () => {
     ["a GPS satellite", objects.find((o) => o.cls === "navigation" && o.name.startsWith("GPS"))!.norad],
     ["a geostationary satellite", objects.find((o) => o.cls === "geostationary")!.norad],
     ["the most eccentric orbit in the file", mostEccentric.norad],
-  ])("keeps %s on its ring, within a chord's depth, for an hour of clock time as the Earth and its plane turn", (_, norad) => {
+  ])("keeps %s on its ring, within a chord's depth, for an hour of clock time either way as the Earth and its plane turn", (_, norad) => {
     const o = byNorad(norad);
     const ring = orbitRing(o.satrec!, AT)!;
-    for (const dt of [0, 5 * MINUTE, 20 * MINUTE, 60 * MINUTE]) {
+    for (const dt of [-60 * MINUTE, -20 * MINUTE, 0, 5 * MINUTE, 20 * MINUTE, 60 * MINUTE]) {
       const p = drawnAt(o, AT + dt);
       // A one-degree chord's middle lies r (1 − cos 0.5°) inside the orbit: 0.3 km low, 1.6 km geostationary.
       const depth = Math.hypot(p.x, p.y, p.z) * (1 - Math.cos((0.5 * Math.PI) / 180));
       expect(toRing(p, fixedRing(ring, AT + dt)), `${o.name} at +${dt / MINUTE} min`).toBeLessThan(1.1 * depth + 50);
+    }
+  });
+
+  it("has the object where it should be along the ring, not just somewhere on it, minutes later", () => {
+    const iss = byNorad(25544);
+    const ring = orbitRing(iss.satrec!, AT)!;
+    const n = ring.positions.length / 3;
+    const periodMs = ((2 * Math.PI) / iss.satrec!.no) * MINUTE;
+    for (const dt of [-20 * MINUTE, 20 * MINUTE]) {
+      const fixed = fixedRing(ring, AT + dt);
+      const p = drawnAt(iss, AT + dt);
+      const nearest = fixed.reduce((best, q, k) => (Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z) < Math.hypot(fixed[best].x - p.x, fixed[best].y - p.y, fixed[best].z - p.z) ? k : best), 0);
+      expect(Math.abs(nearest - (n / 2 + (dt / periodMs) * n))).toBeLessThanOrEqual(2);
     }
   });
 

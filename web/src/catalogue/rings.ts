@@ -18,6 +18,10 @@ import { inkAt, type CatalogueKey } from "./tally";
 const RING_FRESH_MS = 3_600_000;
 /** A class's rings are made again after a day of clock time (a GPS plane's node drifts 0.04° a day). */
 const CLASS_RINGS_FRESH_MS = 86_400_000;
+/** However fast the clock runs, a selected ring is made at most this often in wall time, class rings at most… */
+const RING_MIN_WALL_MS = 500;
+/** …this often (some 700 orbits, then the workers). */
+const CLASS_RINGS_MIN_WALL_MS = 10_000;
 /** Class rings are drawn from farther than this from the Earth's centre: nearer, the shells surround the camera. */
 export const CLASS_RINGS_FROM_M = 60_000_000;
 /** The classes with rings from far. */
@@ -81,17 +85,22 @@ function classPrimitive(cls: CatalogueKey, rings: OrbitRing[]): Primitive {
   });
 }
 
-export function addRings(viewer: CesiumWidget, objects: readonly CatalogueObject[]): RingLayer {
+/** ``owner`` names the hold the rings keep on the render governor while their geometry is being built. */
+export function addRings(viewer: CesiumWidget, objects: readonly CatalogueObject[], owner: string): RingLayer {
   const { scene, clock, camera } = viewer;
   const turn = new Matrix3();
-  const owner = "catalogue-rings";
   let selected: CatalogueObject | null = null;
   let ring: OrbitRing | null = null;
   let selectedLine: Primitive | null = null;
+  /** The last attempt at a selected ring (clock and wall time), kept when SGP4 failed so it is not tried every frame. */
+  let tried: { atMs: number; wallMs: number } | null = null;
   let keys: ReadonlySet<CatalogueKey> = new Set();
-  /** Each ringed class's rings, and how many. */
+  /** Each ringed class's rings, and how many: those drawn, and newer ones the workers are building, which replace them
+   * only once all are ready (so the rings never blink out while they are made again). */
   let classLines: { cls: CatalogueKey; lines: Primitive; count: number }[] = [];
+  let nextLines: typeof classLines | null = null;
   let classMadeAt = Number.NaN;
+  let classMadeWallMs = Number.NEGATIVE_INFINITY;
   let making = false;
   let holding = false;
   let stopped = false;
@@ -112,10 +121,17 @@ export function addRings(viewer: CesiumWidget, objects: readonly CatalogueObject
 
   function placeSelected(t: number, gmst: number): boolean {
     if (!selected?.satrec || !inkAt(selected, t).draw) { if (selectedLine) selectedLine.show = false; return false; }
-    if (!ring || Math.abs(t - ring.atMs) > RING_FRESH_MS) {
-      selectedLine = drop(selectedLine);
-      ring = orbitRing(selected.satrec, t);
-      if (ring) selectedLine = scene.primitives.add(selectedPrimitive(ring)) as Primitive;
+    const wall = performance.now();
+    const stale = !tried || Math.abs(t - tried.atMs) > RING_FRESH_MS;
+    if (stale && (!tried || wall - tried.wallMs > RING_MIN_WALL_MS)) {
+      tried = { atMs: t, wallMs: wall };
+      const made = orbitRing(selected.satrec, t);
+      // A failed attempt keeps the last ring, if any, until the next try.
+      if (made) {
+        selectedLine = drop(selectedLine);
+        ring = made;
+        selectedLine = scene.primitives.add(selectedPrimitive(ring)) as Primitive;
+      }
     }
     if (!ring || !selectedLine) return false;
     selectedLine.show = true;
@@ -136,11 +152,13 @@ export function addRings(viewer: CesiumWidget, objects: readonly CatalogueObject
       while (next < wanted.length && performance.now() - start < SLICE_MS) {
         const o = wanted[next++];
         const r = orbitRing(o.satrec!, t, CLASS_RING_POINTS);
-        if (r) made.set(o.cls!, [...(made.get(o.cls!) ?? []), r]);
+        if (!r) continue;
+        const list = made.get(o.cls!);
+        if (list) list.push(r); else made.set(o.cls!, [r]);
       }
       if (next < wanted.length) { setTimeout(slice, 0); return; }
-      classLines.forEach((c) => drop(c.lines));
-      classLines = [...made].map(([cls, rings]) => {
+      nextLines?.forEach((c) => drop(c.lines));
+      nextLines = [...made].map(([cls, rings]) => {
         const lines = scene.primitives.add(classPrimitive(cls, rings)) as Primitive;
         lines.show = false;
         return { cls, lines, count: rings.length };
@@ -152,21 +170,29 @@ export function addRings(viewer: CesiumWidget, objects: readonly CatalogueObject
     slice();
   }
 
-  function placeClassRings(t: number, gmst: number): number {
-    if (wantsClassRings() && !making && !(Math.abs(t - classMadeAt) <= CLASS_RINGS_FRESH_MS)) makeClassRings(t);
+  /** Whether rings are still being made or built: the workers build a class's geometry, hidden or not, over the
+   * next frames, which must be drawn for it to arrive. */
+  function placeClassRings(t: number, gmst: number): { drawn: number; busy: boolean } {
+    const wall = performance.now();
+    const stale = !(Math.abs(t - classMadeAt) <= CLASS_RINGS_FRESH_MS);
+    if (wantsClassRings() && !making && !nextLines && stale && wall - classMadeWallMs > CLASS_RINGS_MIN_WALL_MS) {
+      classMadeWallMs = wall;
+      makeClassRings(t);
+    }
+    if (nextLines?.every((c) => c.lines.ready)) {
+      classLines.forEach((c) => drop(c.lines));
+      classLines = nextLines;
+      nextLines = null;
+    }
     const far = Cartesian3.magnitude(camera.positionWC) > CLASS_RINGS_FROM_M;
     let drawn = 0;
-    let pending = false;
     for (const { cls, lines, count } of classLines) {
-      // The workers build a class's geometry, hidden or not, over the next frames, which must be drawn for it to arrive.
-      if (!lines.ready) pending = true;
-      lines.show = far && keys.has(cls) && lines.ready;
+      lines.show = far && keys.has(cls);
       if (!lines.show) continue;
       lines.modelMatrix = turnAbout(-gmst, turn, lines.modelMatrix);
       drawn += count;
     }
-    hold(pending || making);
-    return drawn;
+    return { drawn, busy: making || nextLines !== null };
   }
 
   const stopFrames = scene.preRender.addEventListener(() => {
@@ -174,8 +200,9 @@ export function addRings(viewer: CesiumWidget, objects: readonly CatalogueObject
     const date = JulianDate.toDate(clock.currentTime);
     const t = date.getTime();
     const gmst = gstime(date);
-    counts = { ring: placeSelected(t, gmst), classRings: placeClassRings(t, gmst) };
-    if (!wantsClassRings()) hold(false);
+    const classes = placeClassRings(t, gmst);
+    counts = { ring: placeSelected(t, gmst), classRings: classes.drawn };
+    hold(classes.busy && wantsClassRings());
   });
 
   return {
@@ -183,6 +210,7 @@ export function addRings(viewer: CesiumWidget, objects: readonly CatalogueObject
       if (o === selected) return;
       selected = o;
       ring = null;
+      tried = null;
       selectedLine = drop(selectedLine);
       counts = { ...counts, ring: false };
       wake();
@@ -198,8 +226,9 @@ export function addRings(viewer: CesiumWidget, objects: readonly CatalogueObject
       stopFrames();
       hold(false);
       selectedLine = drop(selectedLine);
-      classLines.forEach((c) => drop(c.lines));
+      [...classLines, ...(nextLines ?? [])].forEach((c) => drop(c.lines));
       classLines = [];
+      nextLines = null;
     },
   };
 }
