@@ -46,7 +46,9 @@ export interface ImageryState {
 export type Look = { enabled: Readonly<Record<string, boolean>>; opacity: Record<string, number>; heightKm: number };
 type Pending = { il: ImageryLayer; day: string; cancel: () => void };
 /** ``missing`` holds the frames that failed and when (wall clock); ``blank`` is a frame layer with no frame recent enough. */
-type Entry = { layer: Layer; il: ImageryLayer; shown: Shown; pending: Pending | null; missing: ReadonlyMap<number, number>; blank: boolean };
+/** ``shown`` is what the layer's row says; ``held`` the day or frame its imagery layer holds. They differ only while a
+ * frame layer is off: its row still follows the clock, and its imagery is swapped when it is turned on. */
+type Entry = { layer: Layer; il: ImageryLayer; shown: Shown; held: string; pending: Pending | null; missing: ReadonlyMap<number, number>; blank: boolean };
 type Setter<T> = Dispatch<SetStateAction<Record<string, T>>>;
 
 /** What a swap needs from the hook: the globe, the look and clock as they are now, and the state it reports to. */
@@ -121,6 +123,7 @@ function swapIn(ctx: SwapContext, entry: Entry, target: Shown, onFails: (il: Ima
     drop(entry.il);
     entry.il = next;
     entry.shown = target;
+    entry.held = target.day;
     entry.pending = null;
     entry.blank = false;
     ctx.setShown((prev) => ({ ...prev, [id]: target }));
@@ -154,16 +157,23 @@ function stillMissing(entry: Entry, nowMs: number): ReadonlySet<number> {
  * as long as it takes to load, then the right one). */
 function stepFrame(ctx: SwapContext, entry: Entry): void {
   if (entry.pending || ctx.viewer.isDestroyed()) return;
-  // A layer that is off, or waits for its host to be asked, is not stepped: making and dropping its frames would wake
-  // the globe for nothing. It steps when it is turned on (the stepping effect runs on the switches too).
-  if (!switchedOn(entry.layer, ctx.look.current)) return;
   const clockMs = ctx.clockMs.current;
   const nowMs = Date.now();
   const missing = stillMissing(entry, nowMs);
   const target = shownAt(entry.layer, isoDay(new Date(clockMs)), clockMs, nowMs, missing);
   const id = entry.layer.id;
+  // A layer that is off, or waits for its host to be asked, only has its row follow the clock: making and dropping
+  // its frames would wake the globe for nothing. Turned on (the stepping effect runs on the switches too), the frame
+  // its imagery holds differs from its row's, and it swaps.
+  if (!switchedOn(entry.layer, ctx.look.current)) {
+    if (!sameShown(target, entry.shown)) {
+      entry.shown = target;
+      ctx.setShown((prev) => ({ ...prev, [id]: target }));
+    }
+    return;
+  }
   const blank = (target.frame?.ms ?? null) === null;
-  if (blank || target.day === entry.shown.day) {
+  if (blank || target.day === entry.held) {
     entry.blank = blank;
     applyLook(entry.il, entry.layer, ctx.look.current, blank);
     if (blank && missing.size > 0) ctx.setFailing((prev) => ({ ...prev, [id]: true }));
@@ -226,7 +236,7 @@ export function useImagery(viewer: CesiumWidget | null, layers: Layer[] | null, 
       if (!il) continue;
       il.show = layer.default_on && !blank;
       viewer.imageryLayers.add(il);
-      const entry: Entry = { layer, il, shown: day, pending: null, missing: new Map(), blank };
+      const entry: Entry = { layer, il, shown: day, held: day.day, pending: null, missing: new Map(), blank };
       watches.set(il, watchErrors(il, frames
         ? () => frameFails(ctx, entry, il, day)
         : () => setFailing((prev) => ({ ...prev, [layer.id]: true }))));

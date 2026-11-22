@@ -45,3 +45,28 @@ describe("a credit's year", () => {
     expect(ask.withYear("NASA GIBS", "2026-11-22")).toBe("NASA GIBS");
   });
 });
+
+describe("a press on a row's switch", () => {
+  const PLAIN = { tiles: { url: "https://gibs.earthdata.nasa.gov/x" } };
+
+  it("asks a new host when it turns the row on, and turns rows on and off as pressed", () => {
+    expect(ask.press(EUMETVIEW, false, true)).toEqual({ on: true });
+    expect(ask.mayAsk(EUMETVIEW)).toBe(true);
+    expect(ask.press(EUMETVIEW, true, false)).toEqual({ on: false });
+    expect(ask.press(PLAIN, false, true)).toEqual({ on: true });
+    expect(ask.press(PLAIN, true, false)).toEqual({ on: false });
+  });
+
+  it("on a row something else turned on before its host was asked, asks it and keeps the row on", () => {
+    // The checkbox showed checked (a hold or a story turned it on), so the press unchecks it.
+    expect(ask.press(EUMETVIEW, true, false)).toEqual({ on: true });
+    expect(ask.mayAsk(EUMETVIEW)).toBe(true);
+    // Once asked, the next press turns it off as usual.
+    expect(ask.press(EUMETVIEW, true, false)).toEqual({ on: false });
+  });
+
+  it("turning a row off never asks its host", () => {
+    expect(ask.press(EUMETVIEW, false, false)).toEqual({ on: false });
+    expect(ask.mayAsk(EUMETVIEW)).toBe(false);
+  });
+});

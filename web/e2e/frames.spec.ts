@@ -128,3 +128,30 @@ test("a day ahead, past the newest frame and its age limit, the clock's popover 
   await page.getByRole("button", { name: "Back one day" }).click();
   await expect(note).toHaveCount(0);
 });
+
+test("a frame layer that is off makes nothing as the clock moves, yet its row names the frame it would show, and turned on it shows that one", async ({ page }) => {
+  test.setTimeout(90_000);
+  const asked = await serveDiscs(page);
+  await clearOfFrameBoundary(page);
+  await openGlobe(page);
+  await page.getByRole("button", { name: "Pause the clock" }).click();
+  await page.getByRole("button", { name: "Clock", exact: true }).click();
+  await page.getByRole("button", { name: "Back one day" }).click();
+  const clockMs = await page.evaluate(() => window.__eoatlas!.clockMs());
+  const wanted = token(Math.floor(clockMs / STEP_MS) * STEP_MS);
+  await page.getByRole("button", { name: "Layers", exact: true }).click();
+  const box = page.locator("#drawer").getByLabel(CLOUDS, { exact: true });
+  const row = page.locator("#drawer .layer-card").filter({ has: page.getByLabel(CLOUDS, { exact: true }) });
+  await expect(row.locator(".layer-line").first()).toContainText(`Frame of ${hhmm(wanted)} UTC`);
+  expect(asked["GOES-East"]).toEqual([]);
+
+  // Turned on, it shows the frame its row named, over the Americas where GOES-East looks.
+  await page.evaluate(() => window.__eoatlas!.lookFrom(-75, 10, 22_000));
+  const request = page.waitForRequest((r) => r.url().includes(`GOES-East_ABI_Band13_Clean_Infrared/default/${wanted}/`));
+  await box.evaluate((e) => e.scrollIntoView({ block: "center" }));
+  await box.check();
+  await request;
+  // Polled: the request is seen before the route that answers it has noted it.
+  await expect.poll(() => [...new Set(asked["GOES-East"])]).toEqual([wanted]);
+  expect(seriousProblems()).toEqual([]);
+});

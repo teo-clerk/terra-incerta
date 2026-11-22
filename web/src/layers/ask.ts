@@ -19,10 +19,20 @@ export function mayAsk(layer: Hosted): boolean {
   return host !== null && allowed.has(host);
 }
 
-/** The visitor turned this layer on: its host may be asked for the rest of the visit. */
+/** What a press on a row's switch does (``on``: the row was on; ``checked``: what the checkbox now says). Turning a
+ * row on asks its host. A row turned on by something else (a hold, a story) before its host was asked shows checked,
+ * so its first press unchecks it: that press asks the host and keeps the row on, rather than turning off a layer the
+ * visitor never saw. */
+export function press(layer: Hosted, on: boolean, checked: boolean): { on: boolean } {
+  const asking = checked || (on && Boolean(layer.ask_first) && !mayAsk(layer));
+  if (asking) allowAsking(layer);
+  return { on: checked || asking };
+}
+
 /** How many hosts this visit has allowed: a dependency for what is worked out from ``mayAsk`` (it only grows). */
 export const askedCount = (): number => allowed.size;
 
+/** The visitor turned this layer on: its host may be asked for the rest of the visit. */
 export function allowAsking(layer: Hosted): void {
   const host = hostOf(layer);
   if (layer.ask_first && host) allowed = new Set([...allowed, host]);

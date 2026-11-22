@@ -54,6 +54,8 @@ def test_parts_kept_from_an_older_fetch_are_named():
         {"generated": "2026-11-22T08:00:00+01:00"},
         {"source": ""},
         {"licence": "x" * 501},
+        # 300 characters beyond the first plane are 600 UTF-16 units: the page's length, so refused as it would be.
+        {"attribution": "\U0001F30D" * 300},
         {"attribution": None},
         {"partial": "geo"},
         {"partial": [3]},
@@ -74,3 +76,8 @@ def test_an_envelope_without_records_is_refused():
 def test_times_must_be_aware():
     with pytest.raises(ValueError):
         envelope("catalogue", version=1, true_at=datetime(2026, 11, 22), source="s", licence="l", attribution="a", records={})
+
+
+def test_a_credit_of_500_units_with_accents_passes():
+    """Accented letters are one UTF-16 unit each, as one character each: only beyond the first plane do they differ."""
+    validate(make(attribution="é" * 500), "catalogue")

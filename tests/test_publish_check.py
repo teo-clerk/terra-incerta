@@ -47,13 +47,14 @@ def test_the_check_refuses_a_wind_file_of_another_grid(tmp_path):
         exec(compile(_check_script(root), "publish-check", "exec"), {})
 
 
-@pytest.mark.parametrize("field", ["source", "licence", "attribution"])
-def test_the_check_refuses_a_credit_the_page_would_refuse(tmp_path, field):
+@pytest.mark.parametrize(("field", "text"), [("source", "x" * 501), ("licence", "x" * 501), ("attribution", "x" * 501),
+                                             ("attribution", "\U0001F30D" * 300), ("source", "")])
+def test_the_check_refuses_a_credit_the_page_would_refuse(tmp_path, field, text):
     """The page (web/src/feeds/envelope.ts) refuses a file whose credit or terms are empty or over 500 characters:
     published, such a file would only be refused there, so it is refused here first."""
     root = _artifact(tmp_path)
     wind = root / "data" / "feeds" / "wind.json"
     doc = json.loads(wind.read_text())
-    wind.write_text(json.dumps({**doc, field: "x" * 501}))
+    wind.write_text(json.dumps({**doc, field: text}))
     with pytest.raises(AssertionError, match="credit"):
         exec(compile(_check_script(root), "publish-check", "exec"), {})

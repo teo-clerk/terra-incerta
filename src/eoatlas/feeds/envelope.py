@@ -47,7 +47,9 @@ def envelope(
 
 
 def _text(value: object) -> bool:
-    return isinstance(value, str) and 0 < len(value) <= MAX_TEXT
+    """Counted as the page counts it (a JavaScript string's length, in UTF-16 units), so a credit with characters
+    beyond the first plane is not passed here and refused there."""
+    return isinstance(value, str) and len(value) > 0 and len(value.encode("utf-16-le")) // 2 <= MAX_TEXT
 
 
 def validate(e: object, feed: str) -> None:
