@@ -5,7 +5,7 @@
 import { createElement, Fragment, useCallback, useMemo, type ReactNode } from "react";
 import type { CesiumWidget } from "@cesium/engine";
 import type { EarthEvent } from "../events/types";
-import { useCyclones } from "../cyclones/useCyclones";
+import { useCyclones, type CyclonesView } from "../cyclones/useCyclones";
 import { useFires } from "../fires/useFires";
 import { usePerimeters } from "../fires/usePerimeters";
 import type { Nearable, ScreenPoint } from "../globe/picking";
@@ -29,6 +29,8 @@ export interface FamiliesView {
   spans: readonly FamilySpan[];
   /** The fire detections for a story's builder (stories/wildfireStory.ts). */
   storyFires: FiresView["storyFires"];
+  /** The storms for a story's builder (stories/stormStory.ts). */
+  storyCyclones: CyclonesView["storyCyclones"];
 }
 
 type Options = {
@@ -71,6 +73,7 @@ export function useFamilies(viewer: CesiumWidget | null, o: Options): FamiliesVi
   });
   const cyclones = useCyclones(viewer, {
     ...common, selected: selectedOf(current, "cyclone"), stormOpen: openEvent?.kind === "storm", events,
+    storyWants: story.wants.includes("cyclones"), storyShows: story.shows.includes("cyclones"),
     onOpen: useCallback((c) => open("cyclone", c.id, c.track.at(-1) ?? c), [open]),
   });
   const layers = useMemo(() => [...launches.layers, ...perimeters.layers, ...fires.layers, ...cyclones.layers],
@@ -101,5 +104,5 @@ export function useFamilies(viewer: CesiumWidget | null, o: Options): FamiliesVi
   const card = current?.kind === "family" ? cards[current.family] : null;
   const spans = useMemo(() => [launches.span, perimeters.span, fires.span, cyclones.span].filter((s): s is FamilySpan => s !== null),
     [launches.span, perimeters.span, fires.span, cyclones.span]);
-  return { drawer: sections, card, layers, openHit, placeOf, evidenceFor, spans, storyFires: fires.storyFires };
+  return { drawer: sections, card, layers, openHit, placeOf, evidenceFor, spans, storyFires: fires.storyFires, storyCyclones: cyclones.storyCyclones };
 }

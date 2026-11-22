@@ -51,10 +51,10 @@ function storyBand(viewer: CesiumWidget): Rect {
   return { ...whole, right: Math.max(1, slot.getBoundingClientRect().left - canvas.left - PANEL_GAP_PX) };
 }
 
-/** Where the camera looks straight down on the 10 m pictures' box around a point, so the whole box shows beside the
- * story's panel on this screen, not under it (as "Fly in" frames a picture beside the card, globe/flight.ts). */
-export function pictureView(viewer: CesiumWidget, lat: number, lon: number): { lat: number; lon: number; alt: number } {
-  const r = regionAround(lat, lon);
+/** Where the camera looks straight down on a box (degrees; its east may pass 180°), so the whole box shows beside the
+ * story's panel on this screen, not under it (as "Fly in" frames a picture beside the card, globe/flight.ts). Flat
+ * ground is assumed: over a storm's thousand kilometres the Earth's curve only makes the box look smaller. */
+export function viewOver(viewer: CesiumWidget, r: { west: number; south: number; east: number; north: number }): { lat: number; lon: number; alt: number } {
   const mid = (r.north + r.south) / 2;
   const box = { widthM: (r.east - r.west) * metresPerDegreeLon(mid), heightM: (r.north - r.south) * METRES_PER_DEGREE_LAT };
   const frustum = viewer.camera.frustum;
@@ -67,3 +67,6 @@ export function pictureView(viewer: CesiumWidget, lat: number, lon: number): { l
     alt: f.alt,
   };
 }
+
+/** The 10 m pictures' box around a point, looked at beside the panel. */
+export const pictureView = (viewer: CesiumWidget, lat: number, lon: number) => viewOver(viewer, regionAround(lat, lon));

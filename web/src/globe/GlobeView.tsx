@@ -246,8 +246,6 @@ export default function GlobeView({ registry, elements }: Props) {
   const scene = useScene(viewer, scenePoint, sceneAsked, clockDate.getTime(), shownSceneMode);
   // A fire's card looks for its pair; so does a story's 10 m chapter (no card is open while a story plays).
   const pair = usePair(viewer, current?.kind === "event" ? fireTarget : telling.pairTarget, sceneAsked, clockDate.getTime(), telling.pairMode ?? pairMode);
-  useTestHook(viewer, { satellites: satLayer, events: eventLayer, objects: catalogue.layers, names: names.layer, sign: !!sign, drawn: imagery.enabled }, refreshClock,
-    (current?.kind === "event" && fireTarget) || telling.pairTarget ? pair : scene, telling.handle);
 
   // An open event is the place its passes and sign are for: where it was last reported. Keyed on the values, not the
   // event object, which a refreshed feed replaces (that would cancel a fly-in waiting for the pictures).
@@ -355,6 +353,8 @@ export default function GlobeView({ registry, elements }: Props) {
   const families = useFamilies(viewer, { drawer, visible: revealed.events, current, events: live.events, openEvent: selectedEvent,
     at: clockDate, now: new Date(), open: openFamily, openGround, nameOf, onBack: canBack ? back : null, onClose: leaveCard, story: telling.families });
   const nearLayers = useMemo(() => [...catalogue.layers, ...families.layers], [catalogue.layers, families.layers]);
+  useTestHook(viewer, { satellites: satLayer, events: eventLayer, objects: catalogue.layers, names: names.layer, sign: !!sign, drawn: imagery.enabled,
+    families: families.layers }, refreshClock, (current?.kind === "event" && fireTarget) || telling.pairTarget ? pair : scene, telling.handle);
 
   const pickEvent = useCallback((e: EarthEvent) => openEvent(e, true), [openEvent]);
   const toggleKind = useCallback((kind: EventKind, on: boolean) => setEventKinds((prev) => ({ ...prev, [kind]: on })), []);
@@ -513,9 +513,11 @@ export default function GlobeView({ registry, elements }: Props) {
     openEvent(event, false);
     seeFromOrbit(event);
   };
-  // "Play the story": today's wildfire told in chapters. Whatever moves the camera now stops, so the story is not fought.
+  // "Play the story": today's wildfire or storm told in chapters. Whatever moves the camera now stops, so it is not fought.
   const playStory = (s: Story) => {
     if (s.kind !== "event" || !viewer) return;
+    const event = live.events.find((e) => e.id === s.event.id) ?? s.event;
+    if (event.kind !== "fire" && event.kind !== "storm") return;
     setStory(null);
     endFirstVisit();
     ride.stop();
@@ -523,7 +525,7 @@ export default function GlobeView({ registry, elements }: Props) {
     viewer.camera.cancelFlight();
     // A card's yes still waiting for its pictures must not fly the camera off in the middle of the story.
     flyWhenFound.current = false;
-    telling.begin({ kind: "wildfire", event: live.events.find((e) => e.id === s.event.id) ?? s.event });
+    telling.begin({ kind: event.kind === "storm" ? "storm" : "wildfire", event });
   };
   // The story's own yes is the card's, without the card's first flight: the chapter has its own camera.
   const storyAsk = () => { flyWhenFound.current = false; setSceneAsked(true); };
@@ -641,7 +643,7 @@ export default function GlobeView({ registry, elements }: Props) {
           <ErrorBoundary part="The story" remedy={endRemedy}>
             <Suspense fallback={<p className="story-wait">Loading the story…</p>}>
               <StoryPlayer viewer={viewer} telling={telling} subject={telling.subject} layers={layers} clockWindow={clockWindow}
-                windowPending={!clockWindow && (elements.status === "loading" || fleet.tracked.length > 0)} fires={families.storyFires}
+                windowPending={!clockWindow && (elements.status === "loading" || fleet.tracked.length > 0)} fires={families.storyFires} cyclones={families.storyCyclones}
                 picture={{ asked: sceneAsked, onAsk: storyAsk, onStop: () => askScene(false), view: pair }} reduceMotion={reduceMotion} keyScope={storyKeys} onEnd={endStory} />
             </Suspense>
           </ErrorBoundary>
@@ -720,7 +722,7 @@ export default function GlobeView({ registry, elements }: Props) {
       )}
       <div className="hud-foot">
         {offered && <Invitation story={offered} firstVisit={firstVisit} now={Date.now()} onTake={() => takeStory(offered)} onDismiss={() => dismissStory(offered)}
-          onPlay={offered.kind === "event" && offered.event.kind === "fire" ? () => playStory(offered) : undefined} />}
+          onPlay={offered.kind === "event" && (offered.event.kind === "fire" || offered.event.kind === "storm") ? () => playStory(offered) : undefined} />}
         <div className="hud-corner">
           <NowShowing layer={showing} shown={showing ? imagery.shown[showing.id] ?? null : null}
             loading={showing ? imagery.loading[showing.id] ?? null : null} clockMs={clockMs} paint={revealed.satelliteDetail} onOpenLayers={() => showDrawer("layers")}

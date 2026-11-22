@@ -24,6 +24,8 @@ export interface CyclonesView {
   cycloneOf: (id: string) => Cyclone | null | undefined;
   evidenceFor: (eventId: string) => ReactNode | null;
   span: FamilySpan | null;
+  /** The storms for a story's builder (stories/stormStory.ts), once asked for (``storyWants``). */
+  storyCyclones: readonly Cyclone[] | "loading" | "failed";
 }
 
 type Options = {
@@ -37,6 +39,9 @@ type Options = {
   onOpen: (c: Cyclone) => void;
   onBack: (() => void) | null;
   onClose: () => void;
+  /** A story tells of the files (they are fetched), and its chapter shows them (drawn, whatever the visitor's switch). */
+  storyWants: boolean;
+  storyShows: boolean;
 };
 
 const NO_LAYERS: readonly Nearable[] = [];
@@ -52,10 +57,10 @@ function matchAll(cyclones: readonly Cyclone[], events: readonly EarthEvent[]): 
 }
 
 export function useCyclones(viewer: CesiumWidget | null, o: Options): CyclonesView {
-  const { drawerOpen, visible, selected, stormOpen, events, now, at, onOpen, onBack, onClose } = o;
+  const { drawerOpen, visible, selected, stormOpen, events, now, at, onOpen, onBack, onClose, storyWants, storyShows } = o;
   const [on, setOn] = useState(true);
   const [layer, setLayer] = useState<ReturnType<Family["addCyclones"]> | null>(null);
-  const { module: family, load, asked, retry } = useLazyFamily((drawerOpen && on) || selected !== null || stormOpen,
+  const { module: family, load, asked, retry } = useLazyFamily((drawerOpen && on) || selected !== null || stormOpen || storyWants || storyShows,
     () => import("./cyclonesFamily"), (f, signal) => f.loadCyclones(signal));
   const data = load.state === "ready" ? load.data : null;
   const matches = useMemo(() => (data ? matchAll(data.cyclones, events) : new Map<string, string>()), [data, events]);
@@ -71,15 +76,25 @@ export function useCyclones(viewer: CesiumWidget | null, o: Options): CyclonesVi
     for (const [s, f] of Object.entries(data?.files ?? {})) if (f) out[s as CycloneSource] = f.partial;
     return out;
   }, [data]);
+  const drawn = on || storyShows;
   useEffect(() => {
-    if (!viewer || !family || !data || !on) return;
+    if (!viewer || !family || !data || !drawn) return;
     const ms = Object.fromEntries(Object.entries(trueAt).map(([s, t]) => [s, t.getTime()]));
     const l = family.addCyclones(viewer, data.cyclones, ms);
     setLayer(l);
     return () => { l.stop(); setLayer(null); };
-  }, [viewer, family, data, on, trueAt]);
-  useEffect(() => { layer?.setMatched(matched); }, [layer, matched]);
-  useEffect(() => { layer?.setVisible(visible); }, [layer, visible]);
+  }, [viewer, family, data, drawn, trueAt]);
+  // From each matched storm's first report, when its own mark appears (events/entities.ts, appearsBy).
+  const standsFrom = useMemo(() => {
+    const out = new Map<string, number>();
+    for (const [cyclone, event] of matches) {
+      const e = events.find((x) => x.id === event);
+      if (e) out.set(cyclone, e.reports[0].at);
+    }
+    return out;
+  }, [matches, events]);
+  useEffect(() => { layer?.setMatched(standsFrom); }, [layer, standsFrom]);
+  useEffect(() => { layer?.setVisible(visible || storyShows); }, [layer, visible, storyShows]);
   useEffect(() => { layer?.highlight(selected); }, [layer, selected]);
 
   const byId = useMemo(() => new Map((data?.cyclones ?? []).map((c) => [c.id, c])), [data]);
@@ -115,5 +130,6 @@ export function useCyclones(viewer: CesiumWidget | null, o: Options): CyclonesVi
   const layers = useMemo(() => (layer ? [layer] : NO_LAYERS), [layer]);
   const span = useMemo(() => (on && data
     ? cycloneSpan(data.cyclones.map((c) => ({ ...c, fileTrueAtMs: data.files[c.source]?.trueAt.getTime() ?? 0 }))) : null), [on, data]);
-  return { drawer, card, layers, openHit, cycloneOf, evidenceFor, span };
+  const storyCyclones = data ? data.cyclones : load.state === "failed" ? "failed" as const : "loading" as const;
+  return { drawer, card, layers, openHit, cycloneOf, evidenceFor, span, storyCyclones };
 }

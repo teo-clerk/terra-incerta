@@ -9,6 +9,7 @@ import { useEffect, useRef, useState, type MutableRefObject, type RefObject } fr
 import { kindWord } from "../events/describe";
 import { latestReport } from "../events/track";
 import { fireSpan } from "../families/familySpans";
+import type { CyclonesView } from "../cyclones/useCyclones";
 import type { FiresView } from "../fires/useFires";
 import type { Telling } from "../globe/useStory";
 import type { Layer } from "../lib/types";
@@ -16,7 +17,7 @@ import { regionAround } from "../sentinel2/stac";
 import type { PairView } from "../sentinel2/usePair";
 import { boxText } from "../sentinel2/words";
 import { Icon } from "../ui/Icon";
-import { pictureView } from "./cameraPose";
+import { pictureView, viewOver } from "./cameraPose";
 import { storyProblems, type Story } from "./format";
 import { pictureGate } from "./gate";
 import type { StoryReport, StorySubject } from "./handle";
@@ -24,11 +25,12 @@ import type { PlaybackAction } from "./playback";
 import { StoryPanel } from "./StoryPanel";
 import { usePictureChapter } from "./usePictureChapter";
 import { usePlayback } from "./usePlayback";
+import { stormStory } from "./stormStory";
 import { wildfireStory } from "./wildfireStory";
 
 type Props = {
   viewer: CesiumWidget;
-  telling: Pick<Telling, "apply" | "setStatus" | "handle" | "holdClock">;
+  telling: Pick<Telling, "apply" | "setStatus" | "handle" | "holdClock" | "stepClock">;
   subject: StorySubject;
   layers: readonly Layer[];
   /** The clock's window; null while the satellites that set it are still coming (``windowPending``), or if there are
@@ -36,6 +38,7 @@ type Props = {
   clockWindow: { start: Date; stop: Date } | null;
   windowPending: boolean;
   fires: FiresView["storyFires"];
+  cyclones: CyclonesView["storyCyclones"];
   reduceMotion: boolean;
   keyScope: (target: EventTarget | null) => boolean;
   onEnd: () => void;
@@ -49,25 +52,35 @@ type Built = { story: Story; problems: string[] };
 const GATHERING = "Gathering what the story is told from…";
 const REPORT_BASE = { id: null, chapters: [], problems: [], note: null, index: 0, playing: false, ended: false, elapsedSec: 0, totalSec: 0, pose: null, gate: null };
 
-/** The story, once what it is built from has arrived; null until then. */
-function build(subject: StorySubject, fires: FiresView["storyFires"], window: { startMs: number; stopMs: number } | null,
-  layers: readonly Layer[], view: { lat: number; lon: number; alt: number }): Built | null {
+type Gathered = { fires: FiresView["storyFires"]; cyclones: CyclonesView["storyCyclones"] };
+
+/** The story, once what it is built from has arrived; null until then. Its cameras are framed beside the panel on
+ * this screen, measured now. */
+function build(viewer: CesiumWidget, subject: StorySubject, gathered: Gathered, window: { startMs: number; stopMs: number } | null,
+  layers: readonly Layer[]): Built | null {
+  if (subject.kind === "storm") {
+    if (gathered.cyclones === "loading") return null;
+    const cyclones = gathered.cyclones === "failed" ? null : gathered.cyclones;
+    const story = stormStory(subject.event, { cyclones, window, nowMs: Date.now(), frame: (box) => viewOver(viewer, box), layers });
+    return { story, problems: storyProblems(story, { layers, window }) };
+  }
+  const { fires } = gathered;
   if (fires === "loading") return null;
   const loaded = fires === "failed" ? null : fires;
-  const story = wildfireStory(subject.event, { fires: loaded, window, pictureView: view });
+  const at = latestReport(subject.event);
+  const story = wildfireStory(subject.event, { fires: loaded, window, pictureView: pictureView(viewer, at.lat, at.lon) });
   const span = loaded ? fireSpan(loaded.fires, loaded.trueAt.getTime()) : null;
   const problems = storyProblems(story, { layers, window, spans: span ? { fires: { fromMs: span.fromMs, toMs: span.toMs } } : {} });
   return { story, problems };
 }
 
-export default function StoryPlayer({ viewer, telling, subject, layers, clockWindow, windowPending, fires, reduceMotion, keyScope, onEnd, picture }: Props) {
+export default function StoryPlayer({ viewer, telling, subject, layers, clockWindow, windowPending, fires, cyclones, reduceMotion, keyScope, onEnd, picture }: Props) {
   const { handle } = telling;
   // Built once: a feed refreshed while it plays does not rebuild the chapters under the visitor.
   const [built, setBuilt] = useState<Built | null>(null);
   if (!built && !windowPending) {
     const window = clockWindow ? { startMs: clockWindow.start.getTime(), stopMs: clockWindow.stop.getTime() } : null;
-    const at = latestReport(subject.event);
-    const b = build(subject, fires, window, layers, pictureView(viewer, at.lat, at.lon));
+    const b = build(viewer, subject, { fires, cyclones }, window, layers);
     if (b) setBuilt(b);
   }
   const report = useRef<StoryReport>({ ...REPORT_BASE, phase: "preparing" });
@@ -117,11 +130,11 @@ type PlayingProps = Pick<Props, "viewer" | "telling" | "subject" | "layers" | "r
 };
 
 function Playing({ viewer, telling, subject, story, kicker, layers, reduceMotion, keyScope, onEnd, panel, report, act, picture }: PlayingProps) {
-  const { apply, setStatus, holdClock } = telling;
+  const { apply, setStatus, holdClock, stepClock } = telling;
   const { asked, onAsk, onStop, view } = picture;
   const severity = view.modes.includes("severity");
   const gateOf = (c: Story["chapters"][number]) => pictureGate(c, { asked, pair: view.state.kind, burn: view.burn.kind, severity });
-  const playback = usePlayback({ viewer, story, reduceMotion, apply, setStatus, keyScope, panel, gateOf });
+  const playback = usePlayback({ viewer, story, reduceMotion, apply, setStatus, keyScope, panel, gateOf, stepClock });
   const { state, dispatch, totalSec, gate } = playback;
   const at = latestReport(subject.event);
   const box = boxText(regionAround(at.lat, at.lon));

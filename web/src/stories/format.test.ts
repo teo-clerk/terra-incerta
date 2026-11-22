@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { storyProblems, type Chapter, type Story, type StoryContext } from "./format";
+import { stepAt, storyProblems, type Chapter, type Story, type StoryContext } from "./format";
 
 const registry = JSON.parse(readFileSync(new URL("../../public/data/layers.json", import.meta.url), "utf8")) as { layers: StoryContext["layers"] };
 const DAY = 86_400_000;
@@ -44,6 +44,21 @@ describe("a story the player may play", () => {
     expect(storyProblems(story([chapter({ clock: "keep", families: ["fires"], source: ["fires"] })]), CTX)).toEqual([]);
   });
 
+  it("steps a held clock through times in order, each inside the window and the family's span, never also running", () => {
+    const steps = [NOW - 3 * DAY, NOW - 2 * DAY, NOW - DAY];
+    expect(storyProblems(story([chapter({ clock: { atMs: steps[0], steps } })]), CTX)).toEqual([]);
+    expect(storyProblems(story([chapter({ clock: { atMs: steps[1], steps } })]), CTX)).toEqual(["chapter 1: its steps do not start at its time"]);
+    expect(storyProblems(story([chapter({ clock: { atMs: steps[0], steps: [steps[0], steps[2], steps[1]] } })]), CTX))
+      .toEqual(["chapter 1: its steps are not in order"]);
+    expect(storyProblems(story([chapter({ clock: { atMs: steps[0], steps: [steps[0], NOW + 9 * DAY] } })]), CTX))
+      .toEqual(["chapter 1: a step is outside the clock's window"]);
+    expect(storyProblems(story([chapter({ clock: { atMs: NOW, steps: [NOW, NOW + 2 * DAY] }, families: ["fires"], source: ["fires"] })]), CTX))
+      .toEqual(["chapter 1: fires has nothing at a step"]);
+    expect(storyProblems(story([chapter({ clock: { atMs: steps[0], speed: 60, steps } })]), CTX)).toEqual(["chapter 1: its clock both runs and steps"]);
+    expect(storyProblems(story([chapter({ clock: { atMs: NOW, steps: Array.from({ length: 81 }, (_, i) => NOW + i * 60_000) } })]), CTX))
+      .toEqual(["chapter 1: it has more than 80 steps"]);
+  });
+
   it("refuses long words, odd durations, poses off the Earth, and too many or no chapters", () => {
     expect(storyProblems(story([chapter({ text: "x".repeat(501) })]), CTX)).toEqual(["chapter 1: its text is over 500 characters"]);
     expect(storyProblems(story([chapter({ text: "🌍".repeat(251) })]), CTX)).toEqual(["chapter 1: its text is over 500 characters"]);
@@ -53,5 +68,14 @@ describe("a story the player may play", () => {
     expect(storyProblems(story([chapter({ camera: { ride: 0 } })]), CTX)).toEqual(["chapter 1: it rides no satellite"]);
     expect(storyProblems(story(Array.from({ length: 9 }, () => chapter())), CTX)).toEqual(["a story has 1 to 8 chapters"]);
     expect(storyProblems(story([]), CTX)).toEqual(["a story has 1 to 8 chapters"]);
+  });
+});
+
+describe("the step a stepped clock is on", () => {
+  it("gives each step an equal share of the hold, the first through the flight, the last as it ends", () => {
+    const steps = [10, 20, 30, 40];
+    expect([0, 0.24, 0.25, 0.5, 0.99, 1].map((p) => stepAt(steps, p))).toEqual([10, 10, 20, 30, 40, 40]);
+    expect(stepAt([7], 0.5)).toBe(7);
+    expect(stepAt(steps, Number.NaN)).toBe(10);
   });
 });

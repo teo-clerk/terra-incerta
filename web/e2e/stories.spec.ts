@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { card, HOUR_MS, isoSecond, NOW_MS, openGlobe, seriousProblems } from "./globe-helpers";
 
-// Evidence stories (fusion phase 6, stage 1): today's wildfire told in chapters from the invitation. The story sets
+// Evidence stories (fusion phase 6, stages 1 and 3): today's wildfire or storm told in chapters from the invitation. The story sets
 // the clock, draws its layers over the visitor's switches and shows the fire detections; play, pause, the chapter
 // steps and the keys move it; a drag on the globe pauses it; Escape, its close button, a card or a drawer end it, and
 // what the visitor had comes back: their switches, the clock's time and whether it ran. Reduced motion (the tests'
@@ -226,4 +226,114 @@ test("the old burn's card still opens from the invitation's Take me there", asyn
   await openWithFire(page);
   await page.getByRole("region", { name: "Today's story" }).getByRole("button", { name: "Take me there" }).click();
   await expect(card(page, "Wildfire Old Burn, Lake, Oregon")).toBeVisible();
+});
+
+// The storm story (stage 3): XAVIER-26 as GDACS's file has it, dated relative to now, on an EONET storm of its name.
+const SIX_H = 6 * HOUR_MS;
+const ISSUED = Math.floor((NOW_MS - SIX_H) / SIX_H) * SIX_H;
+const spt = (dh: number, lon: number, lat: number, cls = "TS") => ({ at: isoSecond(ISSUED + dh * HOUR_MS), lon, lat, class: cls });
+const TRACK_H = [-48, -36, -24, -12, 0];
+const STEPS = TRACK_H.map((h) => ISSUED + h * HOUR_MS);
+const XAVIER = {
+  id: "gdacs-1001350", name: "XAVIER-26", title: "Tropical Cyclone XAVIER-26", alert: "green", countries: "Cook Islands, American Samoa",
+  agency: "JTWC", lat: -11.6, lon: -167.6, max_wind_kmh: 241, severity: null, issued: isoSecond(ISSUED),
+  track: [spt(-48, -161, -8.5, "TD"), spt(-36, -162.6, -8.9), spt(-24, -164, -9.6), spt(-12, -165.5, -10.4, "HU"), spt(0, -167.6, -11.6, "HU")],
+  forecast: [spt(12, -168.7, -11.8), spt(24, -169.5, -12)],
+  cone: [[[[-167.6, -11.6], [-170, -11], [-170.3, -12.9], [-167.6, -11.6]]]],
+  report: "https://www.gdacs.org/report.aspx?eventid=1001350&episodeid=20&eventtype=TC",
+};
+const XAVIER_EVENT = {
+  id: "EONET_9200", title: "Tropical Cyclone Xavier", categories: [{ id: "severeStorms" }], sources: [{ id: "JTWC", url: "https://www.metoc.navy.mil/jtwc/jtwc.html" }],
+  geometry: [
+    { date: isoSecond(ISSUED - 24 * HOUR_MS), type: "Point", coordinates: [-164, -9.6], magnitudeValue: 50, magnitudeUnit: "kts" },
+    { date: isoSecond(ISSUED), type: "Point", coordinates: [-167.5, -11.5], magnitudeValue: 70, magnitudeUnit: "kts" },
+  ],
+};
+const cycloneFile = (feed: string, records: object[]) => ({
+  feed, version: 1, generated: isoSecond(NOW_MS - HOUR_MS), true_at: isoSecond(ISSUED), source: feed, licence: "GDACS terms of use",
+  attribution: "Tropical cyclone alerts and tracks: GDACS; automatic, not reviewed by people", partial: [], records,
+});
+const stormPanel = (page: Page) => page.getByRole("region", { name: "Story: Tropical Cyclone Xavier" });
+const drawnCyclones = (page: Page) => page.evaluate(() => window.__eoatlas!.cyclonesDrawn());
+
+async function playStorm(page: Page, records: object[] = [XAVIER]): Promise<string[]> {
+  const asked: string[] = [];
+  await page.route("**/data/feeds/cyclones-gdacs.json", (route) => { asked.push(route.request().url()); return route.fulfill({ json: cycloneFile("cyclones-gdacs", records) }); });
+  await page.route("**/data/feeds/cyclones-nhc.json", (route) => route.fulfill({ json: cycloneFile("cyclones-nhc", []) }));
+  await openGlobe(page, "/#/", { extraEvents: [XAVIER_EVENT] });
+  const offer = page.getByRole("region", { name: "Today's story" });
+  await expect(offer).toContainText("Tropical Cyclone Xavier");
+  // Nothing of the cyclone files is fetched before the press.
+  expect(asked).toEqual([]);
+  await page.getByRole("button", { name: "Pause the clock" }).click();
+  await offer.getByRole("button", { name: "Play the story" }).click();
+  await expect(stormPanel(page)).toBeVisible();
+  await expect.poll(async () => (await story(page))?.phase, { timeout: 30_000 }).toBe("ready");
+  return asked;
+}
+
+test("a storm's story steps along its track point by point, then its forecast and cone, its clouds now and the wind", async ({ page }) => {
+  // The press fetches GDACS's file once.
+  expect(await playStorm(page)).toHaveLength(1);
+  const p = stormPanel(page);
+  expect((await story(page))!.chapters).toEqual(["Its track so far", "Where it may go", "Its clouds now", "The wind around it"]);
+  await expect(p).toContainText("JTWC, through GDACS, placed its centre 5 times");
+  // The clock lands only on the track's positions, in order, as the chapter plays.
+  // Before NASA's tracker first reported the storm there is no EONET mark, so the cyclone's own mark leads the line.
+  const seen: number[] = [];
+  const earlyMarks: number[] = [];
+  await expect.poll(async () => {
+    const s = await page.evaluate(() => ({ at: window.__eoatlas!.clockMs(), index: window.__eoatlas!.story()!.index, drawn: window.__eoatlas!.cyclonesDrawn() }));
+    if (s.index === 0) seen.push(s.at);
+    if (s.index === 0 && s.at < ISSUED - 24 * HOUR_MS && s.drawn) earlyMarks.push(s.drawn.marks);
+    return new Set(seen).size;
+  }, { timeout: 20_000, intervals: [150] }).toBeGreaterThanOrEqual(3);
+  expect(earlyMarks.length).toBeGreaterThan(0);
+  expect(Math.min(...earlyMarks)).toBeGreaterThanOrEqual(1);
+  expect(seen.every((t) => STEPS.some((s) => Math.abs(s - t) <= 1))).toBe(true);
+  expect([...seen].sort((a, b) => a - b)).toEqual(seen);
+  expect((await drawnCyclones(page))!.tracks).toBeGreaterThanOrEqual(1);
+  // The visitor's own clock play cannot pull the story off its steps while it plays.
+  await page.getByRole("button", { name: "Run the clock" }).click();
+  await page.waitForTimeout(600);
+  const now = await clockMs(page);
+  expect(STEPS.some((s) => Math.abs(s - now) <= 1)).toBe(true);
+  // Paused, the step holds, even against the clock's own play.
+  await p.getByRole("button", { name: "Pause the story" }).click();
+  const held = await clockMs(page);
+  expect(STEPS.some((s) => Math.abs(s - held) <= 1)).toBe(true);
+  await page.getByRole("button", { name: "Run the clock" }).click();
+  await page.waitForTimeout(1500);
+  expect(Math.abs((await clockMs(page)) - held)).toBeLessThanOrEqual(1);
+
+  // The forecast, at its issue, with its cone.
+  await page.evaluate(() => window.__eoatlas!.storyAct({ type: "chapter", index: 1 }));
+  await expect(p.getByRole("heading", { name: "Where it may go" })).toBeVisible();
+  await expect(p).toContainText("the pale cone where it should stay about two times in three");
+  await expect.poll(async () => Math.abs((await clockMs(page)) - ISSUED)).toBeLessThanOrEqual(1);
+  await expect.poll(async () => { const d = await drawnCyclones(page); return d ? d.forecasts >= 1 && d.cones >= 1 : false; }).toBe(true);
+
+  // Its clouds now, from GOES-West, then the wind.
+  await page.evaluate(() => window.__eoatlas!.storyAct({ type: "chapter", index: 2 }));
+  await expect(p).toContainText("Cloud tops in infrared from GOES-West");
+  await expect.poll(() => drawnRows(page)).toContain("goes_east_infrared");
+  await page.evaluate(() => window.__eoatlas!.storyAct({ type: "chapter", index: 3 }));
+  await expect(p).toContainText("clockwise, as south of the equator");
+  await expect(page.getByRole("region", { name: "Key for the wind at 10 m" })).toBeVisible({ timeout: 30_000 });
+  await expect.poll(() => drawnRows(page)).not.toContain("goes_east_infrared");
+
+  await page.keyboard.press("Escape");
+  await expect(p).toBeHidden();
+  await expect(page.getByRole("region", { name: "Key for the wind at 10 m" })).toHaveCount(0);
+  expect(seriousProblems()).toEqual([]);
+});
+
+test("a storm with no record in the cyclone files tells where NASA's tracker placed it, and says why the rest is missing", async ({ page }) => {
+  await playStorm(page, []);
+  const p = stormPanel(page);
+  expect((await story(page))!.chapters).toEqual(["Where it is", "Its clouds now", "The wind around it"]);
+  await expect(p).toContainText("NASA's event tracker last placed Tropical Cyclone Xavier here");
+  await expect(p).toContainText("with winds of 70 kn");
+  await expect(p).toContainText("No track or forecast for it is in the cyclone files");
+  expect(seriousProblems()).toEqual([]);
 });

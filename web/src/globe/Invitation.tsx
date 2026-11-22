@@ -1,8 +1,8 @@
 // The landing view's one invitation: today's story, chosen once from what the page has already loaded (story.ts),
 // with one button that flies there and opens its card. A first visit adds what else there is to do. A dismissed
 // story is not offered again (storyMemory.ts). The 10 m pictures keep their own press on the card: taking the
-// invitation sends nothing to the Sentinel-2 catalogue. A wildfire can also be told as a story in chapters (phase 6):
-// "Play the story" leads, and "Take me there" stays beside it.
+// invitation sends nothing to the Sentinel-2 catalogue. A wildfire or a storm can also be told as a story in chapters
+// (phase 6): "Play the story" leads, and "Take me there" stays beside it.
 
 import { kindWord } from "../events/describe";
 import { Icon } from "../ui/Icon";

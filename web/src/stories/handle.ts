@@ -6,7 +6,7 @@ import type { Pose } from "./camera";
 import type { PlaybackAction } from "./playback";
 
 /** What a story is told of; its chapters are built from today's data when it starts (stories/*Story.ts). */
-export type StorySubject = { kind: "wildfire"; event: EarthEvent };
+export type StorySubject = { kind: "wildfire" | "storm"; event: EarthEvent };
 
 export interface StoryReport {
   /** "preparing" while its data loads; "refused" when the rules found problems; then "ready". */

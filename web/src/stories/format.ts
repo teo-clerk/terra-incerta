@@ -16,8 +16,10 @@ export interface Chapter {
   text: string;
   /** A pose to fly to, or a satellite to ride (its NORAD id): the camera then follows it. */
   camera: Pose | { ride: number };
-  /** The clock's time (held, or running at ``speed``), or left as the chapter before set it. */
-  clock: { atMs: number; speed?: number } | "keep";
+  /** The clock's time (held, or running at ``speed``), or left as the chapter before set it. ``steps``: held times
+   * landed on in turn over the hold (the first is ``atMs``), so a track can be told point by point as fast as the
+   * story moves, not the clock's speeds; the story's own pause, steps and reduced motion hold them too. */
+  clock: { atMs: number; speed?: number; steps?: readonly number[] } | "keep";
   /** Registry rows drawn over the visitor's switches. */
   layers: readonly string[];
   wind?: boolean;
@@ -57,6 +59,7 @@ const MAX_TITLE = 80;
 const MAX_SEC = 20;
 const MAX_ALT_M = 50_000_000;
 const MAX_SPEED = 3600;
+const MAX_STEPS = 80;
 
 const isRide = (camera: Chapter["camera"]): camera is { ride: number } => "ride" in camera;
 const finiteIn = (v: number, lo: number, hi: number) => Number.isFinite(v) && v >= lo && v <= hi;
@@ -94,8 +97,32 @@ function chapterProblems(c: Chapter, ctx: StoryContext): string[] {
       const span = ctx.spans?.[f];
       if (span && (atMs < span.fromMs || atMs > span.toMs)) out.push(`${f} has nothing at its time`);
     }
+    if (c.clock.steps) out.push(...stepProblems(c.clock, c.families ?? [], ctx));
   }
   return out;
+}
+
+function stepProblems(clock: { atMs: number; speed?: number; steps?: readonly number[] }, families: readonly Family[], ctx: StoryContext): string[] {
+  const steps = clock.steps ?? [];
+  const out: string[] = [];
+  if (steps.length > MAX_STEPS) return [`it has more than ${MAX_STEPS} steps`];
+  if (clock.speed !== undefined && clock.speed > 0) out.push("its clock both runs and steps");
+  if (steps[0] !== clock.atMs) out.push("its steps do not start at its time");
+  if (steps.some((t, i) => !Number.isFinite(t) || (i > 0 && t <= steps[i - 1]))) out.push("its steps are not in order");
+  const w = ctx.window;
+  if (w && steps.some((t) => t < w.startMs || t > w.stopMs)) out.push("a step is outside the clock's window");
+  for (const f of families) {
+    const span = ctx.spans?.[f];
+    if (span && steps.some((t) => t < span.fromMs || t > span.toMs)) out.push(`${f} has nothing at a step`);
+  }
+  return out;
+}
+
+/** The step a stepped clock is on, ``holdProgress`` (0 to 1) through its chapter's hold: each step an equal share of
+ * the hold, the last one reached as the hold ends (and held through its flight, the first). */
+export function stepAt(steps: readonly number[], holdProgress: number): number {
+  const i = Math.floor(Math.max(0, Math.min(1, Number(holdProgress) || 0)) * steps.length);
+  return steps[Math.min(steps.length - 1, i)];
 }
 
 /** Everything wrong with ``story``, in words; empty when it may play. */

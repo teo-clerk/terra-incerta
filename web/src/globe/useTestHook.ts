@@ -13,7 +13,7 @@ import { EARTH_RADIUS_M } from "./framing";
 import type { MapLayer } from "./mapLayer";
 import { governorOf } from "./renderGovernor";
 import { cameraHeightKm, trackFrameTimes, type FrameStats } from "./cesium";
-import type { ScreenPoint } from "./picking";
+import type { Nearable, ScreenPoint } from "./picking";
 
 declare global {
   interface Window {
@@ -23,6 +23,8 @@ declare global {
       frameStats: () => FrameStats;
       /** Whether the globe's tiles for this view have all loaded (Cesium's own count), whatever the hour's lighting. */
       tilesLoaded: () => boolean;
+      /** What the cyclone layer draws now (cyclones/cycloneLayer.ts), or null before it is added. */
+      cyclonesDrawn: () => { marks: number; tracks: number; forecasts: number; cones: number } | null;
       jumpDays: (d: number) => void;
       /** The clock's UTC day (it runs ahead of the wall clock at speed, so near midnight the two differ). */
       clockDay: () => string;
@@ -83,6 +85,8 @@ type LivePicture = { progress: { bytes: number; requests: number; budget: number
 type Layers = {
   satellites: SatelliteLayer | null; events: EventLayer | null; objects: readonly CatalogueLayer[]; names: MapLayer | null; sign: boolean;
   drawn: Readonly<Record<string, boolean>>;
+  /** The families' layers (fires, cyclones and the rest), for what the cyclone layer draws. */
+  families: readonly Nearable[];
 };
 
 /** How much of the canvas's height the Earth's disc spans: its apparent diameter over the vertical field of view. */
@@ -125,6 +129,11 @@ export function useTestHook(viewer: CesiumWidget | null, layers: Layers, refresh
     window.__eoatlas = {
       frameStats: frames.stats,
       tilesLoaded: () => viewer.scene.globe.tilesLoaded,
+      cyclonesDrawn: () => {
+        type Counted = { drawn: () => { marks: number; tracks: number; forecasts: number; cones: number } };
+        const layer = layersRef.current.families.find((l): l is Nearable & Counted => typeof (l as Partial<Counted>).drawn === "function");
+        return layer ? layer.drawn() : null;
+      },
       jumpDays: (d) => { viewer.clock.currentTime = JulianDate.addDays(viewer.clock.currentTime, d, new JulianDate()); refreshClock(); },
       cameraHeightKm: () => cameraHeightKm(viewer),
       band: (norad) => {

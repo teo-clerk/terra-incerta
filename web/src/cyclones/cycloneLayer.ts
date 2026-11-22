@@ -30,8 +30,10 @@ export interface CycloneHit extends ScreenPoint {
 export interface CycloneLayer {
   near: (x: number, y: number, radius: number) => CycloneHit[];
   highlight: (selected: string | null) => void;
-  /** The cyclones an EONET storm's mark already stands for: their own marks hide (no rebuild). */
-  setMatched: (matched: ReadonlySet<string>) => void;
+  /** The cyclones an EONET storm's mark already stands for, each with the moment that mark first appears (the storm's
+   * first report): from then their own marks hide (no rebuild); before it, as a story steps along the track, the
+   * cyclone's own mark is the only one there is. */
+  setMatched: (matched: ReadonlyMap<string, number>) => void;
   setVisible: (on: boolean) => void;
   /** What is drawn now: for the tests. */
   drawn: () => { marks: number; tracks: number; forecasts: number; cones: number };
@@ -72,7 +74,7 @@ type Drawn = { c: Cyclone; mark: Entity; track: Entity; forecast: Entity | null;
 
 export function addCyclones(viewer: CesiumWidget, cyclones: readonly Cyclone[], trueAtMs: Readonly<Record<string, number>>): CycloneLayer {
   let visible = false;
-  let matched: ReadonlySet<string> = new Set();
+  let matched: ReadonlyMap<string, number> = new Map();
   let selected: string | null = null;
   let minute = Number.NaN;
   const clockMs = () => JulianDate.toDate(viewer.clock.currentTime).getTime();
@@ -118,7 +120,8 @@ export function addCyclones(viewer: CesiumWidget, cyclones: readonly Cyclone[], 
         cone.show = alpha > 0;
         if (cone.polygon && alpha > 0) cone.polygon.material = new ColorMaterialProperty(ink.withAlpha(CONE_ALPHA * alpha));
       }
-      d.mark.show = shown && !matched.has(d.c.id);
+      const standsFrom = matched.get(d.c.id);
+      d.mark.show = shown && !(standsFrom !== undefined && ms >= standsFrom);
       const p = positionAt(d.c, ms);
       d.mark.position = new ConstantPositionProperty(Cartesian3.fromDegrees(p.lon, p.lat, 0));
     }
