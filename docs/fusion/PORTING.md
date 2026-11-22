@@ -49,3 +49,6 @@ in [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md).
 | `src/styles/retro.js` | `web/src/looks/shaders/crt.ts` | 2, stage 1 | Constant Bayer table; CSS-pixel cells and stripes; jitter, flicker, glitches and rolling scan off under reduced motion |
 | `src/data/local_data/sky/` (data) | `web/public/data/sky/` | 2, stage 0 | Copied unchanged; see THIRD_PARTY_NOTICES.md for their own terms |
 | `src/renderGovernor.js` (idea only) | `web/src/globe/renderHolds.ts`, `renderGovernor.ts` | 2, stage 6 | No code: holds kept by owner and drawing on demand when none is held; woken coarsely with a tail of frames instead of call by call |
+| `src/layers/satellites/motion.js` | `web/src/catalogue/motion.ts` | 3, stage 0 | TypeScript; satellite.js 7's null for "no state"; a new sample array per SGP4 run, the Earth-fixed point still written into the caller's object (it runs per satellite per frame) |
+| `src/layers/satellites/motion.test.mjs` | `web/src/catalogue/motion.test.ts` | 3, stage 0 | vitest; compared with SGP4 turned Earth-fixed by satellite.js instead of through Cesium's geodetic; a Sentinel from this site's elements added |
+| `src/layers/satellites/classes.js` (idea only) | `web/src/catalogue/classes.ts` | 3, stage 0 | No code: classes in legend order, strongest evidence first; the evidence is CelesTrak group membership only (no UCS, no SATCAT) |
