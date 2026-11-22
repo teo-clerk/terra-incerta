@@ -25,3 +25,16 @@ test("a Layers drawer whose rows fail to load says so in the drawer, and offers 
   await expect(page.locator("#drawer").getByLabel("Wind at 10 m", { exact: true })).toBeVisible({ timeout: 20_000 });
   await expect(page.locator("#drawer").getByRole("alert")).toHaveCount(0);
 });
+
+test("a watching section whose body fails to load says so in the card, and the card carries on", async ({ page }) => {
+  await page.route(/\/assets\/WatchingBody-[^/]+\.js$/, (route) => route.abort("internetdisconnected"));
+  await page.route("**/data/feeds/*.json", (route) => route.fulfill({ json: {} }));
+  await openGlobe(page, "/#/?lat=41.9&lon=12.5&name=Rome");
+  const opened = page.getByRole("complementary");
+  await expect(opened).toBeVisible({ timeout: 60_000 });
+  await opened.getByText("What is watching this place?").click();
+  await expect(opened.getByRole("alert")).toContainText("This section could not be shown");
+  await expect(opened.getByRole("alert")).toContainText("reloading the page fetches it afresh");
+  await expect(opened.getByRole("button", { name: "Reload the page" })).toBeVisible();
+  await expect(opened.getByText("Rome", { exact: true }).first()).toBeVisible();
+});

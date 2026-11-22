@@ -32,7 +32,7 @@ import { SceneKey } from "../sentinel2/SceneKey";
 import { SplitHandle } from "../sentinel2/SplitHandle";
 import { usePair, type FireTarget } from "../sentinel2/usePair";
 import { useScene } from "../sentinel2/useScene";
-import { ErrorBoundary } from "../ui/ErrorBoundary";
+import { ErrorBoundary, reloadRemedy } from "../ui/ErrorBoundary";
 import { usePrefersReducedMotion } from "../ui/motion";
 import { Icon } from "../ui/Icon";
 import { Clock } from "../ui/Clock";
@@ -80,9 +80,7 @@ import { useSky } from "../sky/useSky";
 
 /** The Layers drawer's rows, fetched the first time it opens (off the landing page's budget). */
 const LayersDrawer = lazy(() => import("./LayersDrawer"));
-/** The browser does not ask again for a chunk that failed to arrive, and a deploy may have renamed it: reloading the
- * page is what fetches the drawer afresh. */
-const RELOAD = { label: "Reload the page", sentence: "reloading the page fetches them afresh", run: () => window.location.reload() };
+const RELOAD_LAYERS = reloadRemedy("them");
 
 type Props = { registry: Loaded<LayerRegistry>; elements: Loaded<ElementsFile> };
 type ChooserState = { hits: ScreenPoint[]; x: number; y: number };
@@ -676,7 +674,7 @@ export default function GlobeView({ registry, elements }: Props) {
         {drawer && (
           <section id="drawer" className="drawer" aria-label={TABS.find((t) => t.id === drawer)?.label}>
             {drawer === "layers" && layers && (
-              <ErrorBoundary part="The layers" remedy={RELOAD}>
+              <ErrorBoundary part="The layers" remedy={RELOAD_LAYERS}>
               <Suspense fallback={<p className="drawer-note">Loading the layers…</p>}>
                 <LayersDrawer layers={layers} enabled={imagery.enabled} opacity={imagery.opacity} held={heldLayer}
                   failing={namesFailed ? { ...imagery.failing, [NAMES_LAYER]: true } : imagery.failing}

@@ -13,6 +13,11 @@ type Props = {
 };
 type State = { error: Error | null };
 
+/** For a part loaded as a chunk of its own: the browser does not ask again for a chunk that failed to arrive, and a
+ * deploy may have renamed it, so reloading the page is what fetches the part afresh. */
+export const reloadRemedy = (what: string): NonNullable<Props["remedy"]> =>
+  ({ label: "Reload the page", sentence: `reloading the page fetches ${what} afresh`, run: () => window.location.reload() });
+
 /** React only catches render errors in a class component; this is the one class in the app. */
 export class ErrorBoundary extends Component<Props, State> {
   state: State = { error: null };
