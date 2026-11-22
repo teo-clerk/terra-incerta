@@ -59,6 +59,9 @@ export async function searchFor(page: Page, name: string) {
 
 export async function openGlobe(page: Page, hash = "/#/", { firstRun = false, quakesDown = false, extraEvents = [] as object[] } = {}) {
   await serveFeeds(page, { quakesDown, extraEvents });
+  // One list per test: a worker runs many tests, and a test that fails a file on purpose (fires, launches,
+  // perimeters, wind) would otherwise leave its errors for whichever test runs next in the same worker.
+  problems.length = 0;
   page.on("console", (m) => { if (m.type() === "error") problems.push({ text: m.text(), url: m.location().url }); });
   page.on("pageerror", (e) => problems.push({ text: e.message, url: "" }));
   if (!firstRun) await page.addInitScript(() => { try { localStorage.setItem("eoatlas.first-run-seen", "1"); } catch { /* private mode */ } });

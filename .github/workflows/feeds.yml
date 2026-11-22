@@ -158,7 +158,7 @@ jobs:
               elif p.name == "wind.json":
                   assert p.stat().st_size <= 5 * 1024 * 1024, "wind.json is over 5 MB"
                   assert rec["grid"] == {"nx": 360, "ny": 181, "lo1": 0.0, "la1": 90.0, "dx": 1.0, "dy": 1.0}, "not the 1° grid"
-                  assert instant.match(rec["issued"]) and rec["issued"] == e["true_at"] and 2 <= len(rec["steps"]) <= 9, "not the steps of one cycle"
+                  assert instant.match(rec["issued"]) and rec["issued"] == e["true_at"] and 2 <= len(rec["steps"]) <= 7, "not the steps of one cycle"
                   issued = datetime.fromisoformat(rec["issued"].replace("Z", "+00:00"))
                   for i, s in enumerate(rec["steps"]):
                       assert set(s) == {"valid", "u", "v"}, "a step with other keys"

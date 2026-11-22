@@ -75,6 +75,8 @@ import { useLooks } from "../looks/useLooks";
 import { useConsoleMode } from "../ui/consoleMode";
 import { ConsoleHud } from "./ConsoleHud";
 import { SkyRow } from "../sky/SkyRow";
+import { useWind } from "../wind/useWind";
+import { WindRow } from "../wind/WindRow";
 import { useSky } from "../sky/useSky";
 
 type Props = { registry: Loaded<LayerRegistry>; elements: Loaded<ElementsFile> };
@@ -620,6 +622,8 @@ export default function GlobeView({ registry, elements }: Props) {
   // A tab pressed again while its drawer leaves brings it back.
   const toggleDrawer = (id: Drawer) => { if (drawer === id && !drawerLeaving) leaveDrawer(); else showDrawer(id); };
   const setLayers = (ids: string[], on: boolean) => ids.forEach((id) => imagery.toggle(id, on));
+  const [windOn, setWindOn] = useState(false);
+  const wind = useWind(viewer, { on: windOn, atMs: clockMs, reduceMotion, plateActive: !drawer, onOpenLayers: () => showDrawer("layers") });
 
   const failure = registry.status === "error" ? registry.message : elements.status === "error" ? elements.message : null;
   const centreInDark = centre ? solarElevationDeg(clockDate, centre.lat, centre.lon) < 0 : false;
@@ -668,6 +672,7 @@ export default function GlobeView({ registry, elements }: Props) {
                 shown={imagery.shown} loading={imagery.loading} satelliteNames={satelliteNames} clockMs={clockMs}
                 onToggle={imagery.toggle} onOpacity={imagery.setAlpha} onSatellite={(n) => openSatellite(n, true)}>
                 <SkyRow on={skyOn} locked={consoleOn} state={skyState} onToggle={setSkyChoice} />
+                <WindRow on={windOn} state={wind.state} onToggle={setWindOn} onRetry={wind.retry} />
               </LayerList>
             )}
             {drawer === "events" && (
@@ -727,6 +732,7 @@ export default function GlobeView({ registry, elements }: Props) {
               <LayerKey viewer={viewer} layer={key.layer} views={key.views} keyLoading={key.keyLoading} palette={key.palette} day={key.day}
                 parts={key.parts} dayLabel={key.dayLabel} dayText={key.dayText} failing={key.failing} active={!drawer} onOpenLayers={() => showDrawer("layers")} />
             )}
+            {wind.plate}
           </NowShowing>
         </div>
         {/* Cesium writes the imagery's credits here; they stay on screen while a drawer hides the corner above. */}
@@ -739,7 +745,7 @@ export default function GlobeView({ registry, elements }: Props) {
           title="Look across the ground to see mountains in 3D">3D</button>
       </div>
       <Clock at={clockDate} window={clockWindow} withdrawAt={fleet.withdrawAt} withdrawBefore={fleet.withdrawBefore} speed={speed} playing={playing}
-        familyNote={emptySentence(emptyAt(families.spans, clockDate.getTime()))}
+        familyNote={emptySentence(emptyAt(wind.span ? [...families.spans, wind.span] : families.spans, clockDate.getTime()))}
         onPlay={handlePlay} onSpeed={handleSpeed} onNow={() => setClock(new Date())} onScrub={setClock} onStepDay={stepDay} />
     </div>
   );

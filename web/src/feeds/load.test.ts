@@ -28,6 +28,34 @@ describe("loading a feed file", () => {
     await expect(loadFeedFile("launches", isRecords, signal, { url: "x", fetcher: answering({ ...file, records: [{ id: 1 }] }) })).rejects.toThrow();
   });
 
+  it("refuses a file larger than its cap without reading the rest", async () => {
+    let pulled = 0;
+    const body = new ReadableStream<Uint8Array>({
+      pull(c) { pulled++; c.enqueue(new TextEncoder().encode(" ".repeat(1000))); if (pulled > 50) c.close(); },
+    });
+    const fetcher = async () => new Response(body, { status: 200 });
+    await expect(loadFeedFile("launches", isRecords, signal, { url: "x", fetcher, maxBytes: 4000 })).rejects.toThrow("larger than 4 kB");
+    expect(pulled).toBeLessThan(10);
+  });
+
+  it("caps an answer without a body stream too, and refuses a cap that is not a size", async () => {
+    const big = JSON.stringify({ ...file, source: "x".repeat(5000) });
+    const bodiless = async () => ({ ok: true, status: 200, body: null, text: async () => big }) as unknown as Response;
+    await expect(loadFeedFile("launches", isRecords, signal, { url: "x", fetcher: bodiless, maxBytes: 4000 })).rejects.toThrow("larger than 4 kB");
+    await expect(loadFeedFile("launches", isRecords, signal, { url: "x", fetcher: answering(file), maxBytes: Number.NaN })).rejects.toThrow("not a size");
+  });
+
+  it("reads a file of exactly its cap", async () => {
+    const body = JSON.stringify(file);
+    const f = await loadFeedFile("launches", isRecords, signal, { url: "x", fetcher: answering(file), maxBytes: new TextEncoder().encode(body).byteLength });
+    expect(f.records).toEqual([{ id: "a" }]);
+  });
+
+  it("reads a file within its cap", async () => {
+    const f = await loadFeedFile("launches", isRecords, signal, { url: "x", fetcher: answering(file), maxBytes: 4000 });
+    expect(f.records).toEqual([{ id: "a" }]);
+  });
+
   it("says the file's answer when it is missing", async () => {
     await expect(loadFeedFile("launches", isRecords, signal, { url: "x", fetcher: answering("", 404) })).rejects.toThrow("answered 404");
   });

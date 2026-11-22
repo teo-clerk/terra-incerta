@@ -90,9 +90,14 @@ export default function About({ registry, elements }: Props) {
           domain; drawn here from their files, so not official material: their own advisories are), and GDACS (UN OCHA/UNOSAT,
           EC JRC/ECHO), made automatically and not reviewed by human experts.
         </li>
+        <li>
+          <strong>Wind</strong>: NOAA's Global Forecast System, through the NOAA Open Data Dissemination program, open to the
+          public with attribution requested. Contains modified NOAA GFS data: the wind is rounded to 0.1 m/s, and between
+          the forecast's steps it is blended here.
+        </li>
       </ul>
       <p className="small faint">
-        Launches, perimeters, fire detections and cyclones are fetched by the site&rsquo;s scheduled jobs and served from this
+        Launches, perimeters, fire detections, cyclones and the wind are fetched by the site&rsquo;s scheduled jobs and served from this
         site, each file with the time it is true for; your browser never contacts those sources. GDACS is asked once a day,
         in the hours its robots.txt asks for.
       </p>

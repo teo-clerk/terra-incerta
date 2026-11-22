@@ -653,4 +653,9 @@ personal detail in any request. Full gate results: `docs/plans/2026-11-fusion-ph
   in whole decimetres a second. The job refuses more than 5 MB, a grid other than 360 × 181 from 90° N 0° E, a message
   from another cycle, step, component or height than its place says, and a cycle more than two days old. The
   publish check (`.github/workflows/feeds.yml`) checks the same shape again; `pages.yml` lays the file over the site.
-- **Not drawn yet** (stage 3). The page will fetch it only when the wind is switched on, from this site.
+- **Drawn** (stage 3). The page fetches the file only when "Wind at 10 m" is switched on, from this site (no new host;
+  the CSP is unchanged), refuses it over 5 MB before parsing it, checks the grid, the steps' times and every value
+  as the job does, and keeps the steps as fields of m/s. Between two steps the field is blended in a straight line at
+  the clock's time; outside the steps nothing is drawn and the plate says what the forecast covers. While the wind
+  shows, the data attribution carries "Wind: contains modified NOAA GFS data (rounded to 0.1 m/s)", and About lists
+  the source.
