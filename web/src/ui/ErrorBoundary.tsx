@@ -1,9 +1,16 @@
-// If a page throws while rendering, say so in words instead of leaving a blank screen. Nothing is reported
-// anywhere: the visitor sees the message, and the page offers to try again.
+// If a page, or a part of one, throws while rendering, say so in words instead of leaving a blank screen. Nothing is
+// reported anywhere: the visitor sees the message, and the page offers to try again.
 
 import { Component, type ReactNode } from "react";
 
-type Props = { children: ReactNode };
+type Props = {
+  children: ReactNode;
+  /** For a part of a page, what stopped, in words ("The layers"): the rest of the page carries on. */
+  part?: string;
+  /** What the button does instead of trying again in place: a chunk that failed to arrive is not asked for again
+   * by the browser, so the part offers to reload the page. */
+  remedy?: { label: string; sentence: string; run: () => void };
+};
 type State = { error: Error | null };
 
 /** React only catches render errors in a class component; this is the one class in the app. */
@@ -16,11 +23,17 @@ export class ErrorBoundary extends Component<Props, State> {
 
   render(): ReactNode {
     const { error } = this.state;
-    if (!error) return this.props.children;
+    const { children, part, remedy } = this.props;
+    if (!error) return children;
+    const words = part
+      ? `${part} could not be shown: ${error.message}. The rest of the page carries on${remedy ? `; ${remedy.sentence}` : ""}.`
+      : `This page stopped: ${error.message}. Nothing is shown rather than a half-drawn globe.`;
     return (
       <div className="error-box" role="alert">
-        <p>This page stopped: {error.message}. Nothing is shown rather than a half-drawn globe.</p>
-        <button type="button" className="plate-button" onClick={() => this.setState({ error: null })}>Try again</button>
+        <p>{words}</p>
+        <button type="button" className="plate-button" onClick={remedy ? remedy.run : () => this.setState({ error: null })}>
+          {remedy ? remedy.label : "Try again"}
+        </button>
       </div>
     );
   }

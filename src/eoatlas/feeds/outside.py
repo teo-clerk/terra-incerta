@@ -33,11 +33,13 @@ _CONTROL = re.compile("[\x00-\x1f\x7f-\x9f\u200b-\u200f\u202a-\u202e\u2066-\u206
 _ID = re.compile(r"^[A-Za-z0-9_.:-]{1,64}\Z")
 """The ids a page's link may carry (web/src/globe/selection.ts, FAMILY_ID)."""
 _SPACES = re.compile(r"\s+")
+_CONTENT_RANGE = re.compile(r"bytes (\d{1,15})-(\d{1,15})/(\d{1,15}|\*)")
 log = logging.getLogger("eoatlas.feeds")
 
 __all__ = [
     "MAX_TEXT",
     "USER_AGENT",
+    "NotTheRange",
     "TooLarge",
     "TooSlow",
     "epoch_ms_instant",
@@ -60,6 +62,10 @@ class TooLarge(ValueError):
     """An answer longer than its cap, refused before it is parsed."""
 
 
+class NotTheRange(ValueError):
+    """An answer to a range request that is not that range (a whole file, or bytes from elsewhere), refused unread."""
+
+
 class TooSlow(httpx.ReadTimeout):
     """An answer still arriving after DEADLINE_S, refused as a timeout."""
 
@@ -69,12 +75,18 @@ def make_client(**kwargs: Any) -> httpx.Client:
 
 
 def fetch_capped(client: httpx.Client, url: str, *, max_bytes: int, params: dict[str, Any] | None = None,
-                 deadline_s: float = DEADLINE_S, headers: dict[str, str] | None = None) -> bytes:
+                 deadline_s: float = DEADLINE_S, headers: dict[str, str] | None = None,
+                 expect_range: tuple[int, int] | None = None) -> bytes:
     """The answer's bytes, read in pieces and refused past ``max_bytes`` or ``deadline_s``; a refusal (4xx, 5xx) raises.
-    ``headers`` adds to the client's (a ``Range``, say)."""
+    ``headers`` adds to the client's. With ``expect_range`` (first, last), the range asked for is sent, and anything
+    but a 206 whose Content-Range is that range is refused before its body is read."""
     stop = time.monotonic() + deadline_s
+    if expect_range is not None:
+        headers = {**(headers or {}), "Range": f"bytes={expect_range[0]}-{expect_range[1]}"}
     with client.stream("GET", url, params=params, headers=headers) as response:
         response.raise_for_status()
+        if expect_range is not None:
+            _check_range(url, response, expect_range)
         declared = response.headers.get("content-length")
         if declared and declared.isdigit() and int(declared) > max_bytes:
             raise TooLarge(f"{url} declares {declared} bytes, more than {max_bytes}")
@@ -86,6 +98,15 @@ def fetch_capped(client: httpx.Client, url: str, *, max_bytes: int, params: dict
             if time.monotonic() > stop:
                 raise TooSlow(f"{url} was still answering after {deadline_s:.0f} s")
     return bytes(body)
+
+
+def _check_range(url: str, response: httpx.Response, expect: tuple[int, int]) -> None:
+    if response.status_code != 206:
+        raise NotTheRange(f"{url} answered {response.status_code} to a range request, not 206")
+    said = response.headers.get("content-range", "")
+    match = _CONTENT_RANGE.fullmatch(said)
+    if not match or (int(match[1]), int(match[2])) != expect:
+        raise NotTheRange(f"{url} sent {said or 'no Content-Range'!s}, not bytes {expect[0]}-{expect[1]}")
 
 
 def text(value: object, max_len: int = MAX_TEXT) -> str | None:

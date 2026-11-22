@@ -32,6 +32,7 @@ import { SceneKey } from "../sentinel2/SceneKey";
 import { SplitHandle } from "../sentinel2/SplitHandle";
 import { usePair, type FireTarget } from "../sentinel2/usePair";
 import { useScene } from "../sentinel2/useScene";
+import { ErrorBoundary } from "../ui/ErrorBoundary";
 import { usePrefersReducedMotion } from "../ui/motion";
 import { Icon } from "../ui/Icon";
 import { Clock } from "../ui/Clock";
@@ -51,6 +52,7 @@ import { chooseStory, type Story } from "./story";
 import { isFirstVisit, pageStore, readDismissed, rememberDismissed, rememberVisit } from "./storyMemory";
 import { LayerKey } from "../layers/LayerKey";
 import { FRAME_GRAIN_MS, frameSpan, ruleOf } from "../layers/frames";
+import { mayAsk } from "../layers/ask";
 import { nowShowing, useCameraHeight, useCameraPitch, useClockDate, useHomeFraming, useSettledDay, useViewCentre, useViewer } from "./hooks";
 import { NowShowing } from "./NowShowing";
 import type { ScreenPoint } from "./picking";
@@ -78,6 +80,9 @@ import { useSky } from "../sky/useSky";
 
 /** The Layers drawer's rows, fetched the first time it opens (off the landing page's budget). */
 const LayersDrawer = lazy(() => import("./LayersDrawer"));
+/** The browser does not ask again for a chunk that failed to arrive, and a deploy may have renamed it: reloading the
+ * page is what fetches the drawer afresh. */
+const RELOAD = { label: "Reload the page", sentence: "reloading the page fetches them afresh", run: () => window.location.reload() };
 
 type Props = { registry: Loaded<LayerRegistry>; elements: Loaded<ElementsFile> };
 type ChooserState = { hits: ScreenPoint[]; x: number; y: number };
@@ -626,7 +631,7 @@ export default function GlobeView({ registry, elements }: Props) {
   const wind = useWind(viewer, { on: windOn, atMs: clockMs, reduceMotion, plateActive: !drawer, onOpenLayers: () => showDrawer("layers") });
   // The frame layers switched on say until when they have a picture, as the families do, for the clock's popover.
   const frameSpans = layers
-    ? layers.filter((l) => !l.part_of && imagery.enabled[l.id] && l.tiles.temporal === "subdaily").flatMap((l) => frameSpan(l.title, ruleOf(l.tiles), Date.now()) ?? [])
+    ? layers.filter((l) => !l.part_of && imagery.enabled[l.id] && mayAsk(l) && l.tiles.temporal === "subdaily").flatMap((l) => frameSpan(l.title, ruleOf(l.tiles), Date.now()) ?? [])
     : [];
 
   const failure = registry.status === "error" ? registry.message : elements.status === "error" ? elements.message : null;
@@ -671,6 +676,7 @@ export default function GlobeView({ registry, elements }: Props) {
         {drawer && (
           <section id="drawer" className="drawer" aria-label={TABS.find((t) => t.id === drawer)?.label}>
             {drawer === "layers" && layers && (
+              <ErrorBoundary part="The layers" remedy={RELOAD}>
               <Suspense fallback={<p className="drawer-note">Loading the layers…</p>}>
                 <LayersDrawer layers={layers} enabled={imagery.enabled} opacity={imagery.opacity} held={heldLayer}
                   failing={namesFailed ? { ...imagery.failing, [NAMES_LAYER]: true } : imagery.failing}
@@ -679,6 +685,7 @@ export default function GlobeView({ registry, elements }: Props) {
                   sky={{ on: skyOn, locked: consoleOn, state: skyState, onToggle: setSkyChoice }}
                   wind={{ on: windOn, state: wind.state, onToggle: setWindOn, onRetry: wind.retry }} />
               </Suspense>
+              </ErrorBoundary>
             )}
             {drawer === "events" && (
               <>

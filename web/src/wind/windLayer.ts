@@ -37,6 +37,10 @@ const CANVAS_DENSITY = 1;
 const MAX_DT_MS = 100;
 /** Still lines are baked again at most this often while the clock runs fast. */
 const STILL_REBAKE_MS = 500;
+/** The still lines are baked again when the clock moves into another quarter hour of forecast time: the steps are
+ * three hours apart, so a quarter hour moves the blend by a twelfth, and a clock playing at 1x does not re-bake at
+ * each of its samples. */
+const STILL_GRAIN_MS = 15 * 60_000;
 /** A view this many degrees across or wider bakes over the whole globe. */
 const WHOLE_GLOBE_DEG = 120;
 const STATS_EVERY_MS = 500;
@@ -260,9 +264,10 @@ export function addWind(viewer: CesiumWidget, steps: WindSteps, env: WindEnv = b
   return {
     setTime: (ms) => {
       if (stopped || ms === timeMs) return;
+      const grainMoved = Math.floor(ms / STILL_GRAIN_MS) !== Math.floor(timeMs / STILL_GRAIN_MS);
       timeMs = ms;
       field = blendField(steps, ms, scratch);
-      stillDue = true;
+      if (grainMoved) stillDue = true;
       if (!field) pool.len.fill(0);
       hold();
       governor()?.wake();

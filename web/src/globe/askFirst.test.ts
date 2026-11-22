@@ -3,7 +3,7 @@ import { expect, it, vi } from "vitest";
 import { allowAsking } from "../layers/ask";
 import type { Layer } from "../lib/types";
 import { imageryLayerFor } from "./cesium";
-import { applyLook } from "./useImagery";
+import { applyLook, switchedOn } from "./useImagery";
 
 // The gate where the picture's provider is made (layers/ask.ts): whatever turns a layer from a new host on (its
 // switch, a held layer, a story), the provider asks the host for nothing until the visitor has pressed the switch.
@@ -43,4 +43,14 @@ it("asks a new host for no tile before the visitor turns its layer on, then pass
   // EUMETSAT's credit carries the year of the frame shown.
   expect(provider.credit.html).toBe("EUMETSAT Meteosat product 2027");
   request.mockRestore();
+});
+
+it("counts a layer as switched on for stepping its frames only once its switch is on and its host may be asked", () => {
+  const target = { ...METEOSAT, id: "stepped-when-asked", tiles: { ...METEOSAT.tiles, url: "https://stepped.example.org/ows" } } as Layer;
+  const look = (on: boolean) => ({ enabled: { "stepped-when-asked": on }, opacity: {}, heightKm: 20_000 });
+  expect(switchedOn(target, look(false))).toBe(false);
+  expect(switchedOn(target, look(true))).toBe(false);
+  allowAsking(target);
+  expect(switchedOn(target, look(true))).toBe(true);
+  expect(switchedOn(target, look(false))).toBe(false);
 });

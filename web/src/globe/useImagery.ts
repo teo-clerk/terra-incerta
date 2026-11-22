@@ -60,6 +60,9 @@ interface SwapContext {
   setFailing: Setter<boolean>;
 }
 
+/** Whether a layer's switch is on and its host may be asked: what it takes to be drawn, zoom aside. */
+export const switchedOn = (layer: Layer, look: Look): boolean => (look.enabled[switchOf(layer)] ?? false) && mayAsk(layer);
+
 /** A part (one disc of a picture several satellites make) is drawn under its whole's switch and opacity. */
 export function applyLook(il: ImageryLayer, layer: Layer, look: Look, blank = false): void {
   const fade = viewFade(layer.min_view_km, look.heightKm);
@@ -98,7 +101,14 @@ function swapIn(ctx: SwapContext, entry: Entry, target: Shown, onFails: (il: Ima
   if (!next) return;
   applyLook(next, entry.layer, ctx.look.current);
   v.imageryLayers.add(next, v.imageryLayers.indexOf(entry.il) + 1);
-  ctx.errorWatch.set(next, watchErrors(next, () => onFails(next, entry.pending?.il === next)));
+  // Whether the new frame lost tiles while it loaded: if so, arriving it keeps the layer's failing flag rather than
+  // clearing it, so the flag (a live caveat on the row) does not flap with each frame while the clock plays.
+  let nextFailed = false;
+  ctx.errorWatch.set(next, watchErrors(next, () => {
+    const pending = entry.pending?.il === next;
+    if (pending) nextFailed = true;
+    onFails(next, pending);
+  }));
   const drop = (il: ImageryLayer) => {
     ctx.errorWatch.get(il)?.();
     ctx.errorWatch.delete(il);
@@ -107,7 +117,7 @@ function swapIn(ctx: SwapContext, entry: Entry, target: Shown, onFails: (il: Ima
   let stopWaiting = () => {};
   const settle = () => {
     stopWaiting();
-    ctx.setFailing((prev) => (prev[id] ? { ...prev, [id]: false } : prev));
+    if (!nextFailed) ctx.setFailing((prev) => (prev[id] ? { ...prev, [id]: false } : prev));
     drop(entry.il);
     entry.il = next;
     entry.shown = target;
@@ -144,6 +154,9 @@ function stillMissing(entry: Entry, nowMs: number): ReadonlySet<number> {
  * as long as it takes to load, then the right one). */
 function stepFrame(ctx: SwapContext, entry: Entry): void {
   if (entry.pending || ctx.viewer.isDestroyed()) return;
+  // A layer that is off, or waits for its host to be asked, is not stepped: making and dropping its frames would wake
+  // the globe for nothing. It steps when it is turned on (the stepping effect runs on the switches too).
+  if (!switchedOn(entry.layer, ctx.look.current)) return;
   const clockMs = ctx.clockMs.current;
   const nowMs = Date.now();
   const missing = stillMissing(entry, nowMs);
@@ -270,7 +283,7 @@ export function useImagery(viewer: CesiumWidget | null, layers: Layer[] | null, 
     stepAll();
     const id = window.setInterval(stepAll, FRAME_RECHECK_MS);
     return () => window.clearInterval(id);
-  }, [viewer, clockMs, layers]);
+  }, [viewer, clockMs, layers, enabled]);
 
   useEffect(() => {
     const current = { enabled, opacity, heightKm };

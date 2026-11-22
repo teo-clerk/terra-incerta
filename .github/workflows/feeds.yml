@@ -149,7 +149,9 @@ jobs:
               e = json.loads(p.read_text())
               assert e["feed"] == p.stem and isinstance(e["version"], int), p.name
               assert instant.match(e["generated"]) and instant.match(e["true_at"]), p.name
-              assert isinstance(e["partial"], list) and "records" in e, p.name
+              assert isinstance(e["partial"], list) and all(isinstance(x, str) for x in e["partial"]) and "records" in e, p.name
+              # As the page reads them (web/src/feeds/envelope.ts): credits and terms are sentences of 1 to 500 characters.
+              assert all(isinstance(e.get(k), str) and 0 < len(e[k]) <= 500 for k in ("source", "licence", "attribution")), f"{p.name}: a credit the page would refuse"
               rec = e["records"]
               if p.name == "catalogue.json":
                   assert all(len(rec[c]) == rec["count"] for c in ("norad", "name", "epoch", "n", "e", "i")), p.name

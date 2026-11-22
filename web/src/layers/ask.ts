@@ -20,6 +20,9 @@ export function mayAsk(layer: Hosted): boolean {
 }
 
 /** The visitor turned this layer on: its host may be asked for the rest of the visit. */
+/** How many hosts this visit has allowed: a dependency for what is worked out from ``mayAsk`` (it only grows). */
+export const askedCount = (): number => allowed.size;
+
 export function allowAsking(layer: Hosted): void {
   const host = hostOf(layer);
   if (layer.ask_first && host) allowed = new Set([...allowed, host]);

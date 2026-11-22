@@ -724,3 +724,13 @@ User-Agent and no personal detail in any request.
   that, the clock's popover says so, as it does for the families ("Nothing at this time from the frames of …, which
   cover times up to 18:40 UTC, 22 Nov 2026"). The archives go back further than their start is known, so a span is
   open backwards. The wind's span (its cycle to 18 hours ahead) arrived with stage 3.
+
+## Addendum, 2026-11-22 (phase 5 verified)
+
+- **How the wind job reads NOAA's bucket, tightened after the phase's security review.** A range is accepted only as
+  a 206 whose `Content-Range` names the bytes asked for. A whole-file 200 of the right length, or bytes from
+  elsewhere, is refused before it is read. Requests ask for the bytes as stored (`Accept-Encoding: identity`), so
+  the byte cap counts what arrives. Live at 18:33 UTC: the bucket answered every range in that form, and the file
+  written equalled the one written at 17:17 (the 12Z cycle).
+- **The publish check** refuses a feed whose source, licence or attribution is empty or over 500 characters, as the
+  page does.

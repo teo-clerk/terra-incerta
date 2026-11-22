@@ -54,6 +54,8 @@ DECIMETRES = 10
 RUN_DEADLINE_S = 240.0
 #: A missing key: S3 answers 404, or 403 where listing is not allowed.
 MISSING = (403, 404)
+# The bytes as stored: a byte cap counts what arrives only if nothing is compressed, and a range is of the file itself.
+AS_STORED = {"Accept-Encoding": "identity"}
 log = logging.getLogger("eoatlas.feeds")
 
 
@@ -157,7 +159,7 @@ def newest_cycle(client: httpx.Client, now: datetime, budget: _Budget | None = N
         cycle = cycle_of(now) - back * CYCLE
         try:
             return cycle, od.fetch_capped(client, file_url(cycle, STEP_HOURS[-1]) + ".idx", max_bytes=MAX_INVENTORY_BYTES,
-                                          deadline_s=budget.left())
+                                          deadline_s=budget.left(), headers=AS_STORED)
         except httpx.HTTPStatusError as exc:
             if exc.response.status_code not in MISSING:
                 raise
@@ -173,10 +175,10 @@ def fetch(client: httpx.Client, now: datetime) -> tuple[datetime, dict[tuple[int
     messages: dict[tuple[int, str], bytes] = {}
     for hour in STEP_HOURS:
         inventory = last_inventory if hour == STEP_HOURS[-1] else od.fetch_capped(
-            client, file_url(cycle, hour) + ".idx", max_bytes=MAX_INVENTORY_BYTES, deadline_s=budget.left())
+            client, file_url(cycle, hour) + ".idx", max_bytes=MAX_INVENTORY_BYTES, deadline_s=budget.left(), headers=AS_STORED)
         for comp, (first, last) in wind_ranges(inventory, cycle, hour).items():
-            body = od.fetch_capped(client, file_url(cycle, hour), max_bytes=grib2.MAX_MESSAGE_BYTES,
-                                   headers={"Range": f"bytes={first}-{last}"}, deadline_s=budget.left())
+            body = od.fetch_capped(client, file_url(cycle, hour), max_bytes=grib2.MAX_MESSAGE_BYTES, headers=AS_STORED,
+                                   expect_range=(first, last), deadline_s=budget.left())
             if len(body) != last - first + 1:
                 raise ValueError(f"f{hour:03d} {comp}: {len(body)} bytes answered for a range of {last - first + 1}")
             messages[(hour, comp)] = body

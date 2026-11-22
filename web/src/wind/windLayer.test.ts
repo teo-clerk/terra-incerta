@@ -113,6 +113,21 @@ describe("the wind layer", () => {
     expect(bake.calls).toBe(3);
   });
 
+  it("while the clock plays, re-bakes the still lines once a quarter hour of forecast time, not at each clock sample", () => {
+    const f = fakes();
+    const layer = addWind(f.viewer, STEPS, f.env);
+    layer.setForm("still");
+    layer.setTime(H);
+    f.frame(600);
+    expect(bake.calls).toBe(1);
+    // The clock at 1x moves a few seconds between samples: the blend barely changes, so the lines stay.
+    for (let s = 1; s <= 20; s++) { layer.setTime(H + s * 2_000); f.frame(600); }
+    expect(bake.calls).toBe(1);
+    layer.setTime(H + 15 * 60_000);
+    f.frame(600);
+    expect(bake.calls).toBe(2);
+  });
+
   it("on stop, lets go of the hold, its listeners, its credit and its canvas, and ignores later calls", () => {
     const f = fakes();
     const layer = addWind(f.viewer, STEPS, f.env);

@@ -143,13 +143,16 @@ def small_inventory(cycle: datetime, hour: int, sizes: tuple[int, int]) -> bytes
 
 
 class TestFetch:
-    def _serve(self, *, ignore_range: bool = False, short: bool = False):
+    def _serve(self, *, ignore_range: bool = False, short: bool = False, whole: bool = False, shifted: bool = False,
+               encodings: list[str | None] | None = None):
         asked: list[tuple[str, str | None]] = []
         body = bytes(range(256)) * 4
 
         def answer(request: httpx.Request) -> httpx.Response:
             path = request.url.path
             asked.append((path.rsplit("/", 1)[1], request.headers.get("range")))
+            if encodings is not None:
+                encodings.append(request.headers.get("accept-encoding"))
             if "/12/" in path:
                 return httpx.Response(404)
             if path.endswith(".idx"):
@@ -157,7 +160,11 @@ class TestFetch:
             if ignore_range:
                 return httpx.Response(200, content=b"x" * (grib2.MAX_MESSAGE_BYTES + 1))
             first, last = (int(n) for n in request.headers["range"].removeprefix("bytes=").split("-"))
-            return httpx.Response(206, content=body[first:last + (0 if short else 1)])
+            if whole:  # the right length, but a whole-file answer
+                return httpx.Response(200, content=body[first:last + 1])
+            at = first + 1 if shifted else first
+            sent = body[at:last + (0 if short else 1) + (1 if shifted else 0)]
+            return httpx.Response(206, content=sent, headers={"Content-Range": f"bytes {at}-{at + len(sent) - 1}/{len(body)}"})
 
         return asked, answer
 
@@ -172,10 +179,29 @@ class TestFetch:
         assert ranges.count("bytes=100-139") == 7 and ranges.count("bytes=140-189") == 7
         assert sum(name.endswith(".idx") for name, _ in asked) == 8  # 12Z's last step, then 06Z's seven
 
-    def test_a_server_that_ignores_the_range_is_cut_off(self):
+    def test_a_server_that_ignores_the_range_is_refused_before_its_body_is_read(self):
         _, answer = self._serve(ignore_range=True)
-        with od.make_client(transport=httpx.MockTransport(answer)) as client, pytest.raises(od.TooLarge):
+        with od.make_client(transport=httpx.MockTransport(answer)) as client, pytest.raises(od.NotTheRange, match="200"):
             gfs.fetch(client, datetime(2026, 11, 22, 15, tzinfo=UTC))
+
+    def test_a_whole_file_answer_of_the_right_length_is_refused(self):
+        """Only a 206 says the bytes are the range asked for; a 200 of the same length could be any bytes."""
+        _, answer = self._serve(whole=True)
+        with od.make_client(transport=httpx.MockTransport(answer)) as client, pytest.raises(od.NotTheRange, match="200"):
+            gfs.fetch(client, datetime(2026, 11, 22, 15, tzinfo=UTC))
+
+    def test_a_range_from_the_wrong_place_is_refused(self):
+        _, answer = self._serve(shifted=True)
+        with od.make_client(transport=httpx.MockTransport(answer)) as client, pytest.raises(od.NotTheRange, match="bytes 101-140"):
+            gfs.fetch(client, datetime(2026, 11, 22, 15, tzinfo=UTC))
+
+    def test_every_request_asks_for_the_bytes_as_stored(self):
+        """No compression: a byte cap counts what arrives, and a range of a compressed answer is not the file's."""
+        encodings: list[str | None] = []
+        _, answer = self._serve(encodings=encodings)
+        with od.make_client(transport=httpx.MockTransport(answer)) as client:
+            gfs.fetch(client, datetime(2026, 11, 22, 15, tzinfo=UTC))
+        assert encodings and set(encodings) == {"identity"}
 
     def test_one_budget_for_the_whole_run(self, monkeypatch):
         """Each request has its own deadline; the run as a whole has one too, so a source answering slowly on every

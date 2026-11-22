@@ -83,7 +83,13 @@ function LayerCard({ layer, on, alpha, isFailing, date, names, describedBy, isHe
       <div className="layer-title">
         <input id={inputId} type="checkbox" className="switch" checked={on} disabled={isHeld}
           aria-describedby={[asks ? askId : null, isHeld ? heldId : null, describedBy].filter(Boolean).join(" ") || undefined}
-          onChange={(e) => { if (e.target.checked) allowAsking(layer); onToggle(e.target.checked); }} />
+          onChange={(e) => {
+            // A row turned on by something else (a hold, a story) before its host was asked: the press asks it and
+            // keeps the row on, rather than turning off a layer the visitor never saw.
+            const asking = e.target.checked || (on && Boolean(layer.ask_first) && !mayAsk(layer));
+            if (asking) allowAsking(layer);
+            onToggle(e.target.checked || asking);
+          }} />
         <label htmlFor={inputId}>{layer.title}</label>
         <OriginBadge origin={layer.origin} />
         {stale && <span className="badge badge-stale">Stale</span>}

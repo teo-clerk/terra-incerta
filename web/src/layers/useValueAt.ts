@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useReducer } from "react";
 import { decodeRgba, TILE_FETCH } from "../globe/pixels";
 import type { Layer } from "../lib/types";
-import { mayAsk } from "./ask";
+import { askedCount, mayAsk } from "./ask";
 import type { PaletteEntry } from "./legend";
 import { inBand, readingOf, tilePixel, valueTileUrl, type Reading, type TilePixel } from "./value";
 
@@ -53,6 +53,7 @@ export function useValueAt(layer: Layer | null, day: string | null, palette: Pal
   const [, rerender] = useReducer((n: number) => n + 1, 0);
   const lat = point?.lat ?? null, lon = point?.lon ?? null;
   const partsKey = parts.map((p) => `${p.layer.id}@${p.day ?? ""}`).join(" ");
+  const asked = askedCount();
   const target = useMemo<Target>(() => {
     if (!layer || !palette || lat === null || lon === null) return null;
     // A whole or part with no day or frame on show (none recent enough) draws nothing to read.
@@ -69,7 +70,8 @@ export function useValueAt(layer: Layer | null, day: string | null, palette: Pal
     }
     return { kind: "tiles", tiles };
     // The parts are keyed by what they show, not by the array, which is new on every render.
-  }, [layer, day, palette, lat, lon, partsKey]);
+    // `asked` stands for the allowed hosts, which mayAsk reads: pressing a row from a new host recomputes this.
+  }, [layer, day, palette, lat, lon, partsKey, asked]);
   const urlsKey = target?.kind === "tiles" ? target.tiles.map((t) => t.url).join(" ") : "";
 
   useEffect(() => {
