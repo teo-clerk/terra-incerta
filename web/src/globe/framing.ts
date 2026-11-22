@@ -1,6 +1,7 @@
 // Framing a point in the part of the globe the visitor can see. On a phone the card's sheet covers the lower half of
 // the canvas and the search and tabs cover its top, so a point framed in the canvas's middle would sit under the
-// sheet. This is the plain geometry (tested in framing.test.ts); flight.ts points the camera with it.
+// sheet; on a wider screen the card covers the right of the canvas, and an open drawer its left. This is the plain
+// geometry (tested in framing.test.ts); flight.ts points the camera with it.
 
 export const EARTH_RADIUS_M = 6_371_000;
 
@@ -8,12 +9,20 @@ export type Vec3 = readonly [number, number, number];
 
 const scale = (a: Vec3, k: number): Vec3 => [a[0] * k, a[1] * k, a[2] * k];
 const add = (a: Vec3, b: Vec3): Vec3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
 /** How far (px) the middle of the uncovered band, from ``top`` to ``bottom`` px, sits above the middle of a canvas
  * this tall; nothing when no band is left. */
 export function bandLift(canvasHeight: number, top: number, bottom: number): number {
   if (!(bottom > top)) return 0;
   return canvasHeight / 2 - (top + bottom) / 2;
+}
+
+/** How far (px) the middle of the uncovered strip, from ``left`` to ``right`` px, sits right of the middle of a canvas
+ * this wide (negative: left of it); nothing when no strip is left. */
+export function bandShift(canvasWidth: number, left: number, right: number): number {
+  if (!(right > left)) return 0;
+  return (left + right) / 2 - canvasWidth / 2;
 }
 
 /** The angle (radians) between the view's middle and a point ``lift`` px above it, for a vertical field of view of
@@ -27,18 +36,20 @@ export function liftAngle(lift: number, canvasHeight: number, fovy: number): num
 /**
  * An oblique view of a point, in the point's local east-north-up frame: where the camera stands relative to the
  * point (``range`` back along the line of sight given by heading, from north, and pitch, negative looking down), and
- * the camera's direction and up, turned down by ``lift`` radians so the point shows that much above the middle.
+ * the camera's direction and up, turned down by ``lift`` radians so the point shows that much above the middle, then
+ * turned aside by ``side`` radians so it shows that much right of the middle (negative: left).
  */
-export function obliqueView(heading: number, pitch: number, range: number, lift: number): { offset: Vec3; direction: Vec3; up: Vec3 } {
+export function obliqueView(heading: number, pitch: number, range: number, lift: number, side = 0): { offset: Vec3; direction: Vec3; up: Vec3 } {
   const [sh, ch, sp, cp] = [Math.sin(heading), Math.cos(heading), Math.sin(pitch), Math.cos(pitch)];
   const look: Vec3 = [sh * cp, ch * cp, sp];
   const up: Vec3 = [-sh * sp, -ch * sp, cp];
   const [sl, cl] = [Math.sin(lift), Math.cos(lift)];
-  return {
-    offset: scale(look, -range),
-    direction: add(scale(look, cl), scale(up, -sl)),
-    up: add(scale(up, cl), scale(look, sl)),
-  };
+  const lifted = add(scale(look, cl), scale(up, -sl));
+  const liftedUp = add(scale(up, cl), scale(look, sl));
+  // Turning about the camera's own up: looking left of the point puts it right of the middle.
+  const [ss, cs] = [Math.sin(side), Math.cos(side)];
+  const right = cross(lifted, liftedUp);
+  return { offset: scale(look, -range), direction: add(scale(lifted, cs), scale(right, -ss)), up: liftedUp };
 }
 
 /**

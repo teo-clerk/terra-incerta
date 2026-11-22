@@ -520,6 +520,49 @@ test("on a phone a place worth a look lands above the card's sheet, not under it
   expect(at!.y).toBeGreaterThan(tabs.y + tabs.height);
 });
 
+test("on a portrait tablet the card rises as a sheet too, and a place lands above it", async ({ page }) => {
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await openGlobe(page);
+  await openDrawer(page, "Places");
+  await drawer(page).getByRole("button", { name: /^Venice lagoon/ }).click();
+  const venice = card(page, "Venice lagoon");
+  await expect(venice).toContainText("Look for:");
+  await expect.poll(() => height(page)).toBeLessThan(80);
+  const sheet = (await venice.boundingBox())!;
+  const tabs = (await page.getByRole("navigation", { name: "Explore" }).boundingBox())!;
+  // One sheet across the bottom, not a side card over the search column.
+  expect(sheet.width).toBeGreaterThan(780);
+  expect(sheet.y).toBeGreaterThan(tabs.y + tabs.height);
+  const at = await page.evaluate(() => window.__eoatlas!.pageXYOf(12.335, 45.437, 0));
+  expect(at).not.toBeNull();
+  expect(at!.y).toBeLessThan(sheet.y);
+  expect(at!.y).toBeGreaterThan(tabs.y + tabs.height);
+});
+
+test("on a laptop a place lands in the middle of the globe the card and the drawer leave, not under them", async ({ page }) => {
+  await page.setViewportSize({ width: 1232, height: 640 });
+  await openGlobe(page);
+  // How far (px) a point sits from the middle of the strip between the drawer (if open) and the card.
+  const offMiddle = async (lon: number, lat: number, name: string | RegExp) => {
+    const box = await card(page, name).boundingBox();
+    const open = await drawer(page).isVisible();
+    const side = open ? await drawer(page).boundingBox() : null;
+    const at = await page.evaluate(([x, y]) => window.__eoatlas!.pageXYOf(x, y, 0), [lon, lat]);
+    if (!box || !at) return Infinity;
+    const left = side ? side.x + side.width : 0;
+    return Math.abs(at.x - (left + box.x) / 2);
+  };
+  // Straight down, from the search.
+  await searchFor(page, "Rome");
+  await expect(card(page, /^Rome/)).toBeVisible();
+  await expect.poll(() => offMiddle(12.481, 41.898, /^Rome/), { timeout: 15_000 }).toBeLessThan(24);
+  // At an angle, from a place worth a look.
+  await openDrawer(page, "Places");
+  await drawer(page).getByRole("button", { name: /^Venice lagoon/ }).click();
+  await expect(card(page, "Venice lagoon")).toContainText("Look for:");
+  await expect.poll(() => offMiddle(12.335, 45.437, "Venice lagoon"), { timeout: 15_000 }).toBeLessThan(24);
+});
+
 test("the next place worth a look hands over the overlay the last one switched on", async ({ page }) => {
   await openGlobe(page);
   await openDrawer(page, "Places");

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bandLift, EARTH_RADIUS_M, groundAngle, heightToFit, HOME_SHARE_OF_HEIGHT, HOME_SHARE_OF_WIDTH, homeHeight, landingPitch, liftAngle, obliqueView, type Vec3 } from "./framing";
+import { bandLift, bandShift, EARTH_RADIUS_M, groundAngle, heightToFit, HOME_SHARE_OF_HEIGHT, HOME_SHARE_OF_WIDTH, homeHeight, landingPitch, liftAngle, obliqueView, type Vec3 } from "./framing";
 
 const RAD = Math.PI / 180;
 const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -85,6 +85,21 @@ describe("the uncovered band of the canvas", () => {
   });
 });
 
+describe("the strip a side card leaves free", () => {
+  it("is the whole canvas when nothing covers a side", () => {
+    expect(bandShift(1440, 0, 1440)).toBe(0);
+  });
+  it("puts the point in the middle of what is left of the card (the card from x 1015 on)", () => {
+    expect(bandShift(1440, 0, 1015)).toBe(-212.5);
+  });
+  it("between an open drawer and the card it barely moves on a wide screen", () => {
+    expect(bandShift(1440, 396, 1015)).toBe(-14.5);
+  });
+  it("keeps the canvas's middle when the strip is empty", () => {
+    expect(bandShift(800, 500, 400)).toBe(0);
+  });
+});
+
 describe("an oblique view of a point", () => {
   it("stands the camera back along the line of sight, at the given range", () => {
     const v = obliqueView(0, -30 * RAD, 1000, 0);
@@ -108,6 +123,17 @@ describe("an oblique view of a point", () => {
     expect(Math.acos(dot(v.direction, toPoint))).toBeCloseTo(lift, 9);
     // Above the middle, not below it: the point lies on the camera's up side.
     expect(dot(v.up, toPoint)).toBeGreaterThan(0);
+    expect(dot(v.direction, v.up)).toBeCloseTo(0, 9);
+  });
+  it("turns sideways by the side angle, so the point shows that far to the right (or left) of the middle", () => {
+    const side = -12 * RAD;
+    const v = obliqueView(70 * RAD, -35 * RAD, 1, 0, side);
+    const toPoint: Vec3 = [-v.offset[0], -v.offset[1], -v.offset[2]];
+    expect(Math.acos(dot(v.direction, toPoint))).toBeCloseTo(-side, 9);
+    const right: Vec3 = [v.direction[1] * v.up[2] - v.direction[2] * v.up[1], v.direction[2] * v.up[0] - v.direction[0] * v.up[2],
+      v.direction[0] * v.up[1] - v.direction[1] * v.up[0]];
+    expect(dot(right, toPoint)).toBeLessThan(0); // a negative side angle: left of the middle
+    expect(dot(v.up, toPoint)).toBeCloseTo(0, 9); // and not above or below it
     expect(dot(v.direction, v.up)).toBeCloseTo(0, 9);
   });
   it("turns up by a negative lift, so the point shows below the middle (the band under the glass header)", () => {

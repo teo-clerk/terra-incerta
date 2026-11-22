@@ -243,7 +243,7 @@
 .split-label { box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; }
 .split-before { right: calc(100% - var(--split-x) + 18px); max-width: max(0px, calc(var(--split-x) - 26px)); }
 .split-after { left: calc(var(--split-x) + 18px); max-width: max(0px, calc(100% - var(--split-x) - 26px)); }
-@media (max-width: 760px) {
+@media (max-width: 840px) {
   /* Above the card's sheet, which covers the lower half. */
   .split { --grip-y: 28%; }
 }

@@ -520,7 +520,8 @@ export default function GlobeView({ registry, elements }: Props) {
   const shownSight = useRef<string | null>(null);
   const showSight = (s: Sight) => {
     shownSight.current = s.id;
-    if (viewer) flyOblique(viewer, { lon: s.lon, lat: s.lat, groundM: s.groundM, ...s.view }, reduceMotion ? 0 : SIGHT_FLY_S);
+    // holdAt closes the drawer just after, before the page is drawn again: the flight frames the place without it.
+    if (viewer) flyOblique(viewer, { lon: s.lon, lat: s.lat, groundM: s.groundM, ...s.view }, reduceMotion ? 0 : SIGHT_FLY_S, { drawerClosing: true });
     holdAt(lastLocalTime(Date.now(), s.lon, s.localHour), s.layers);
     if (s.picture) setSceneMode(s.picture);
   };
