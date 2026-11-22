@@ -139,3 +139,27 @@ test("far from the elements' epochs the clock hides them, and the tab says how m
   await expect(page.locator("#drawer")).toContainText(/\d+ not drawn at this time: their elements are more than 14 days from the clock's time\./);
   expect(seriousProblems()).toEqual([]);
 });
+
+test("the keyboard finds a catalogue object by name and opens its card, focus on its title", async ({ page }) => {
+  test.setTimeout(120_000);
+  await serveCatalogue(page);
+  await openGlobe(page);
+  await openSatellites(page);
+  const drawer = page.locator("#drawer");
+  await drawer.locator("#catalogue-stations").focus();
+  await page.keyboard.press("Space");
+  await expect(drawer.getByRole("status").filter({ hasText: "The catalogue is loaded." })).toBeAttached({ timeout: 60_000 });
+  const finder = drawer.getByRole("searchbox", { name: /Find one by name or catalogue number/ });
+  await finder.focus();
+  await page.keyboard.type("zarya");
+  await expect(drawer.getByRole("status").filter({ hasText: "1 found." })).toBeAttached();
+  await page.keyboard.press("Tab");
+  await expect(drawer.getByRole("button", { name: /ISS \(ZARYA\)/ })).toBeFocused();
+  await page.keyboard.press("Enter");
+  const opened = card(page, "ISS (ZARYA)");
+  await expect(opened).toBeVisible();
+  await expect(opened.getByRole("heading", { name: "ISS (ZARYA)" })).toBeFocused();
+  await expect(opened).toContainText("NORAD number");
+  await expect(opened).toContainText(/\d+ to \d+ km/);
+  expect(seriousProblems()).toEqual([]);
+});

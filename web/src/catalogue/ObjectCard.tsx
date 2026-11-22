@@ -32,7 +32,8 @@ export function ObjectCard({ object, loaded, at, now, onBack, onClose }: Props) 
   const drawn = inkAt(object, at.getTime()).draw;
   const ageDays = elementAgeDays(object, at.getTime());
   const className = object.cls === "starlink" ? STARLINK_NAME : object.cls ? CLASS_NAMES[object.cls] : "Catalogue object";
-  const height = facts.apogeeKm - facts.perigeeKm < ROUND_ORBIT_KM ? `${kmNumber(facts.perigeeKm)} km` : `${kmNumber(facts.perigeeKm)}–${kmNumber(facts.apogeeKm)} km`;
+  // "to", not a dash: a screen reader reads a dash between numbers as "minus".
+  const height = facts.apogeeKm - facts.perigeeKm < ROUND_ORBIT_KM ? `${kmNumber(facts.perigeeKm)} km` : `${kmNumber(facts.perigeeKm)} to ${kmNumber(facts.apogeeKm)} km`;
   const status = drawn
     ? "Drawn from CelesTrak's published elements; its position error is not measured here."
     : `Not drawn at this time: its elements are ${Math.abs(ageDays).toFixed(0)} days ${ageDays >= 0 ? "older than" : "ahead of"} the clock's time, past the ${MAX_UNMEASURED_AGE_DAYS} days this site draws unmeasured elements for.`;
@@ -43,7 +44,8 @@ export function ObjectCard({ object, loaded, at, now, onBack, onClose }: Props) 
         <div><dt>One orbit</dt><dd>{facts.periodMin < 600 ? `${facts.periodMin.toFixed(1)} min` : `${(facts.periodMin / 60).toFixed(1)} h`}</dd></div>
         <div><dt>Height</dt><dd>{height}</dd></div>
         <div><dt>Tilt to the equator</dt><dd>{facts.inclinationDeg.toFixed(1)}°</dd></div>
-        <div className="readout-wide"><dt>Catalogue numbers</dt><dd>NORAD {object.norad}{object.cospar ? <span className="readout-sub"> · {object.cospar}</span> : null}</dd></div>
+        <div><dt>NORAD number</dt><dd>{object.norad}</dd></div>
+        {object.cospar && <div><dt>International designator</dt><dd>{object.cospar}</dd></div>}
       </dl>
       <Deeper title="How it works">
         <p>

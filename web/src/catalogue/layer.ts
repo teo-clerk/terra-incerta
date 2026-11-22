@@ -19,9 +19,7 @@ import { inkAt, type CatalogueKey } from "./tally";
 const FRAME_BUDGET_MS = 3;
 /** The clock is read for the budget every this many samples (a sample takes about a microsecond). */
 const BUDGET_CHECK_EVERY = 16;
-/** Elements' ages are judged again every hour of the clock's time: the fade runs over twelve days. */
-const AGE_STEP_MS = 3_600_000;
-/** Faded inks are set in steps of this, so a slow fade does not recolour every point each step. */
+/** Faded inks are set in steps of this, so a slow fade does not recolour every point each frame. */
 const ALPHA_STEP = 0.05;
 const POINT_PX: Record<FeedName, number> = { catalogue: 4, starlink: 3 };
 const SELECTED_PX = 9;
@@ -94,8 +92,8 @@ export function addCatalogue(viewer: CesiumWidget, objects: readonly CatalogueOb
   const index = new Map(objects.map((o, i) => [o.norad, i]));
   let keys: ReadonlySet<CatalogueKey> = new Set();
   let selected = -1;
-  let ageKey = Number.NaN;
   let lastMs = Number.NaN;
+  const lastTime = new JulianDate(0, 0);
   let dirty = true;
   let counts = { objects: n, wanted: 0, drawn: 0, behind: 0 };
   let peakMs = 0;
@@ -120,9 +118,10 @@ export function addCatalogue(viewer: CesiumWidget, objects: readonly CatalogueOb
   }
 
   function hold(on: boolean): void {
-    if (on === holding) return;
+    const governor = governorOf(viewer);
+    if (on === holding || !governor) return;
     holding = on;
-    governorOf(viewer)?.hold(owner, on);
+    governor.hold(owner, on);
   }
 
   function frame(): void {
@@ -132,10 +131,14 @@ export function addCatalogue(viewer: CesiumWidget, objects: readonly CatalogueOb
   }
 
   function work(): void {
+    // Nothing is due and nothing moves while the clock stands still and nothing was changed (a paused clock under a
+    // moving camera): no walk over the objects.
+    if (!dirty && JulianDate.equals(clock.currentTime, lastTime)) return;
+    JulianDate.clone(clock.currentTime, lastTime);
     const date = JulianDate.toDate(clock.currentTime);
     const t = date.getTime();
-    const step = Math.floor(t / AGE_STEP_MS);
-    if (step !== ageKey) { ageKey = step; judgeAges(t); dirty = true; }
+    // Judged at the exact time, as the card judges it (a few microseconds for the catalogue).
+    if (t !== lastMs || dirty) judgeAges(t);
     const start = performance.now();
     let calls = 0;
     resampler.run(t, wanted, () => ++calls % BUDGET_CHECK_EVERY === 0 && ledger.spentMs + performance.now() - start > FRAME_BUDGET_MS);
@@ -158,7 +161,8 @@ export function addCatalogue(viewer: CesiumWidget, objects: readonly CatalogueOb
     }
     counts = { objects: n, wanted: want, drawn, behind };
     lastMs = t;
-    dirty = false;
+    // Objects still waiting for a sample keep the next frames working, even with the clock paused.
+    dirty = behind > 0;
     hold(behind > 0);
   }
 

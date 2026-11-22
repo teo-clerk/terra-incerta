@@ -36,9 +36,10 @@ import { usePrefersReducedMotion } from "../ui/motion";
 import { Icon } from "../ui/Icon";
 import { Clock } from "../ui/Clock";
 import { CatalogueSwitches } from "../catalogue/CatalogueSwitches";
-import type { FeedName } from "../catalogue/decode";
+import type { CatalogueObject, FeedName } from "../catalogue/decode";
 import { ObjectCard } from "../catalogue/ObjectCard";
 import { useCatalogue } from "../catalogue/useCatalogue";
+import { inkAt } from "../catalogue/tally";
 import { whereIs } from "../catalogue/where";
 import { EventSlot, PointSlot, SatelliteSlot } from "./CardSlot";
 import { cameraHeightKm, HOME, tiltView, zoomStep } from "./cesium";
@@ -173,8 +174,10 @@ export default function GlobeView({ registry, elements }: Props) {
   const selectedEvent = useMemo(() => (eventId ? live.events.find((e) => e.id === eventId) ?? null : null), [eventId, live.events]);
   // The satellite catalogue (catalogue/useCatalogue.ts): fetched when a class is switched on or a link names an object;
   // the curated satellites are left out of it, drawn once, as curated.
+  // Null while the curated file is loading; empty if it failed, so the catalogue still answers (nothing to leave out).
   const fleetNorads = useMemo(() => (elements.status === "ready"
-    ? new Set([...fleet.tracked.map((t) => t.record.norad), ...fleet.missing.map((r) => r.norad)]) : null), [elements.status, fleet.tracked, fleet.missing]);
+    ? new Set([...fleet.tracked.map((t) => t.record.norad), ...fleet.missing.map((r) => r.norad)])
+    : elements.status === "error" ? new Set<number>() : null), [elements.status, fleet.tracked, fleet.missing]);
   const objectFeed = current?.kind === "object" ? current.feed : null;
   const objectNorad = current?.kind === "object" ? current.norad : null;
   const selectedObject = useMemo(() => (objectFeed && objectNorad !== null ? { feed: objectFeed, norad: objectNorad } : null), [objectFeed, objectNorad]);
@@ -292,10 +295,20 @@ export default function GlobeView({ registry, elements }: Props) {
     if (focus) { const r = latestReport(e); fly(r.lon, r.lat, FLY_HEIGHT_M); }
   }, [openSelection, cardToFront, fly]);
 
-  const openObject = useCallback((feed: FeedName, norad: number) => {
+  /** Bring a catalogue object into view, if it is drawn at the clock's time (the card says why one is not). */
+  const flyToObject = useCallback((o: CatalogueObject) => {
+    if (!viewer) return;
+    const at = JulianDate.toDate(viewer.clock.currentTime);
+    const p = inkAt(o, at.getTime()).draw ? whereIs(o, at) : null;
+    if (p) fly(p.lon, p.lat, Math.max(SATELLITE_VIEW_M, p.heightKm * 1000 * OBJECT_VIEW_SCALE));
+  }, [viewer, fly]);
+
+  const openObject = useCallback((feed: FeedName, norad: number, focus = false) => {
     cardToFront();
     openSelection({ kind: "object", feed, norad });
-  }, [openSelection, cardToFront]);
+    const o = focus ? catalogue.find(feed, norad) : null;
+    if (o) flyToObject(o);
+  }, [openSelection, cardToFront, catalogue, flyToObject]);
 
   const pickEvent = useCallback((e: EarthEvent) => openEvent(e, true), [openEvent]);
   const toggleKind = useCallback((kind: EventKind, on: boolean) => setEventKinds((prev) => ({ ...prev, [kind]: on })), []);
@@ -341,12 +354,9 @@ export default function GlobeView({ registry, elements }: Props) {
     landed.current = true;
     if (link.kind === "point") fly(link.place.lon, link.place.lat, FLY_HEIGHT_M);
     else if (link.kind === "satellite") showSatellite(link.norad);
-    else if (link.kind === "object" && objectRecord) {
-      const p = whereIs(objectRecord, JulianDate.toDate(viewer.clock.currentTime));
-      if (p) fly(p.lon, p.lat, Math.max(SATELLITE_VIEW_M, p.heightKm * 1000 * OBJECT_VIEW_SCALE));
-    }
+    else if (link.kind === "object" && objectRecord) flyToObject(objectRecord);
     else if (linkedEvent) { const r = latestReport(linkedEvent); fly(r.lon, r.lat, FLY_HEIGHT_M); }
-  }, [viewer, link, current, satLayer, objectRecord, linkedEvent, feedsReady, fly, showSatellite]);
+  }, [viewer, link, current, satLayer, objectRecord, linkedEvent, feedsReady, fly, showSatellite, flyToObject]);
 
   // A link to an event the feeds no longer list (or never did) opens nothing. While a feed has failed the link is
   // kept: "Try again" may bring its event back.
@@ -616,7 +626,7 @@ export default function GlobeView({ registry, elements }: Props) {
             )}
             {drawer === "satellites" && (
               <SatelliteList tracked={fleet.tracked} missing={fleet.missing} at={clockDate} selected={selectedNorad} onSelect={(n) => openSatellite(n, true)}>
-                <CatalogueSwitches view={catalogue} at={clockDate} now={new Date()} />
+                <CatalogueSwitches view={catalogue} at={clockDate} now={new Date()} onOpen={(feed, norad) => openObject(feed, norad, true)} />
               </SatelliteList>
             )}
             {drawer === "places" && <PlaceFinder current={place} openSight={openSightId} onPick={handlePick} onSight={openSight} />}

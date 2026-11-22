@@ -34,6 +34,10 @@ describe("the catalogue's records", () => {
     expect(isCatalogueRecords({ ...tiny(), name: [5] })).toBe(false);
     expect(isCatalogueRecords({ ...tiny(), groups: "stations" })).toBe(false);
     expect(isCatalogueRecords({ ...tiny(), count: 50_001 })).toBe(false);
+    const two = { ...tiny(), count: 2, norad: [25544, 25544], name: ["A", "B"], cospar: ["", ""], bits: [1, 1], epoch: [0, 0],
+      n: [15, 15], e: [0, 0], i: [1, 1], raan: [1, 1], argp: [1, 1], ma: [1, 1], bstar: [0, 0], ndot: [0, 0], nddot: [0, 0] };
+    expect(isCatalogueRecords(two)).toBe(false);
+    expect(isCatalogueRecords({ ...two, norad: [25544, 25545] })).toBe(true);
     for (const bad of [null, [], "x"]) expect(isCatalogueRecords(bad)).toBe(false);
   });
 });

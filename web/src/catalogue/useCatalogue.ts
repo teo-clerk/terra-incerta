@@ -75,7 +75,8 @@ export function useCatalogue(viewer: CesiumWidget | null, fleet: ReadonlySet<num
         .then((m) => m.loadFeed(feed, fleet, abort.signal))
         .then((loaded) => setFeeds((f) => ({ ...f, [feed]: { state: "ready", loaded } })))
         .catch((error: unknown) => {
-          if (abort.signal.aborted) return;
+          // Stopped (the page left the globe): back to "off", so a later need starts it again.
+          if (abort.signal.aborted) { setFeeds((f) => (f[feed].state === "loading" ? { ...f, [feed]: { state: "off" } } : f)); return; }
           window.reportError(error);
           setFeeds((f) => ({ ...f, [feed]: { state: "failed", error: error instanceof Error ? error.message : String(error) } }));
         });

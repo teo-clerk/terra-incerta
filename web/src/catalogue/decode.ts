@@ -58,6 +58,8 @@ export function isCatalogueRecords(value: unknown): value is CatalogueRecords {
   const column = (key: string): unknown[] | null => (Array.isArray(r[key]) && (r[key] as unknown[]).length === count ? r[key] as unknown[] : null);
   const norad = column("norad"), name = column("name"), cospar = column("cospar"), bits = column("bits");
   if (!norad?.every((v) => finite(v) && Number.isInteger(v) && v >= 1 && v <= 9_999_999)) return false;
+  // Each object once: a number twice would draw two points that pick and select as one.
+  if (new Set(norad).size !== count) return false;
   if (!name?.every((v) => typeof v === "string" && v.length <= MAX_NAME * 2)) return false;
   if (!cospar?.every((v) => typeof v === "string" && v.length <= 16)) return false;
   if (!bits?.every((v) => finite(v) && Number.isInteger(v) && v >= 0)) return false;
