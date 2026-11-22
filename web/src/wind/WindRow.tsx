@@ -3,17 +3,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { OriginBadge } from "../ui/OriginBadge";
-import type { WindState } from "./useWind";
+import { WIND_STATUS, type WindState } from "./useWind";
 
 type Props = {
   on: boolean;
   state: WindState;
   onToggle: (on: boolean) => void;
   onRetry: () => void;
-};
-
-export const WIND_STATUS: Record<WindState, string> = {
-  off: "", ready: "", loading: "Loading the wind forecast…", failed: "The wind forecast did not load.",
 };
 
 export function WindRow({ on, state, onToggle, onRetry }: Props) {

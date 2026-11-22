@@ -5,7 +5,7 @@
 
 import { JulianDate } from "@cesium/core";
 import { PerspectiveFrustum } from "@cesium/engine";
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { orbitPlan, seeSentence } from "../events/describe";
 import { EventList } from "../events/EventList";
 import { latestReport } from "../events/track";
@@ -52,7 +52,6 @@ import { isFirstVisit, pageStore, readDismissed, rememberDismissed, rememberVisi
 import { LayerKey } from "../layers/LayerKey";
 import { FRAME_GRAIN_MS } from "../layers/frames";
 import { nowShowing, useCameraHeight, useCameraPitch, useClockDate, useHomeFraming, useSettledDay, useViewCentre, useViewer } from "./hooks";
-import { LayerList } from "./LayerList";
 import { NowShowing } from "./NowShowing";
 import type { ScreenPoint } from "./picking";
 import { parseDeepLink, sameSelection, sightPlace, useSelection, type FamilyName } from "./selection";
@@ -74,10 +73,11 @@ import { lookById, lookForKey, lookKindWords, lookPlate, measuredPlate, type Loo
 import { useLooks } from "../looks/useLooks";
 import { useConsoleMode } from "../ui/consoleMode";
 import { ConsoleHud } from "./ConsoleHud";
-import { SkyRow } from "../sky/SkyRow";
 import { useWind } from "../wind/useWind";
-import { WindRow } from "../wind/WindRow";
 import { useSky } from "../sky/useSky";
+
+/** The Layers drawer's rows, fetched the first time it opens (off the landing page's budget). */
+const LayersDrawer = lazy(() => import("./LayersDrawer"));
 
 type Props = { registry: Loaded<LayerRegistry>; elements: Loaded<ElementsFile> };
 type ChooserState = { hits: ScreenPoint[]; x: number; y: number };
@@ -667,13 +667,14 @@ export default function GlobeView({ registry, elements }: Props) {
         {drawer && (
           <section id="drawer" className="drawer" aria-label={TABS.find((t) => t.id === drawer)?.label}>
             {drawer === "layers" && layers && (
-              <LayerList layers={layers} enabled={imagery.enabled} opacity={imagery.opacity} held={heldLayer}
-                failing={namesFailed ? { ...imagery.failing, [NAMES_LAYER]: true } : imagery.failing}
-                shown={imagery.shown} loading={imagery.loading} satelliteNames={satelliteNames} clockMs={clockMs}
-                onToggle={imagery.toggle} onOpacity={imagery.setAlpha} onSatellite={(n) => openSatellite(n, true)}>
-                <SkyRow on={skyOn} locked={consoleOn} state={skyState} onToggle={setSkyChoice} />
-                <WindRow on={windOn} state={wind.state} onToggle={setWindOn} onRetry={wind.retry} />
-              </LayerList>
+              <Suspense fallback={<p className="drawer-note">Loading the layers…</p>}>
+                <LayersDrawer layers={layers} enabled={imagery.enabled} opacity={imagery.opacity} held={heldLayer}
+                  failing={namesFailed ? { ...imagery.failing, [NAMES_LAYER]: true } : imagery.failing}
+                  shown={imagery.shown} loading={imagery.loading} satelliteNames={satelliteNames} clockMs={clockMs}
+                  onToggle={imagery.toggle} onOpacity={imagery.setAlpha} onSatellite={(n) => openSatellite(n, true)}
+                  sky={{ on: skyOn, locked: consoleOn, state: skyState, onToggle: setSkyChoice }}
+                  wind={{ on: windOn, state: wind.state, onToggle: setWindOn, onRetry: wind.retry }} />
+              </Suspense>
             )}
             {drawer === "events" && (
               <>

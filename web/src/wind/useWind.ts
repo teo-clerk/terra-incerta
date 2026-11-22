@@ -5,10 +5,14 @@ import { createElement, useEffect, useMemo, useState, type ReactNode } from "rea
 import type { CesiumWidget } from "@cesium/engine";
 import { useLazyFamily } from "../families/useLazyFamily";
 import type { FamilySpan } from "../feeds/spans";
-import { WIND_STATUS } from "./WindRow";
 
 type Family = typeof import("./windFamily");
 export type WindState = "off" | "loading" | "ready" | "failed";
+
+/** What the row and the plate say while the file loads or after it failed. */
+export const WIND_STATUS: Record<WindState, string> = {
+  off: "", ready: "", loading: "Loading the wind forecast…", failed: "The wind forecast did not load.",
+};
 
 export interface WindView {
   state: WindState;
