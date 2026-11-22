@@ -631,3 +631,21 @@ personal detail in any request. Full gate results: `docs/plans/2026-11-fusion-ph
 - **The value under the cursor** reads the disc drawn at the point, by the same exact colour match as the other
   overlays (`layers/value.ts`).
 - **GIBS colormaps** now also include `Clean_Longwave_Infrared_Window_Band` (`make legends`).
+
+## Addendum, 2026-11-22 (phase 5, stage 2: the wind file)
+
+| Feed | Source | Terms, as read | Credit on the site |
+|---|---|---|---|
+| `wind.json` | NOAA GFS 1° forecast on the NOAA Open Data Dissemination bucket `noaa-gfs-bdp-pds` (`gfs.YYYYMMDD/HH/atmos/gfs.tHHz.pgrb2.1p00.fNNN`): the newest cycle whose `f012` inventory exists (looking back up to a day), the `.idx` inventories of `f000`, `f003`, `f006`, `f009` and `f012`, and one range request for each of `UGRD` and `VGRD` at "10 m above ground" (about 78 kB each; refused over 512 kB, and refused unless exactly the bytes asked arrive) | Registry page, read 2026-11-22: "NOAA data disseminated through NODD are open to the public and can be used as desired"; attribution requested; "If you modify NOAA data, you may not state or imply that it is original, unaltered NOAA data" | "Contains modified NOAA GFS data (wind rounded to 0.1 m/s)" |
+
+- **Decoded here.** The messages are GRIB2 (grid template 3.0, complex packing with second-order spatial
+  differencing, template 5.3). `src/eoatlas/feeds/grib2.py` reads exactly that form and refuses any other; ecCodes is
+  not a dependency. It was used once, in a scratch environment, to write down the reference values the tests check.
+- **Checked end to end.** The committed sample (`web/public/data/feeds/wind.json`, the 06Z cycle of 22 Nov 2026,
+  fetched once at 15:13 UTC and built from the saved answers) holds f000 and f006 values equal, point for point, to
+  ecCodes' arrays rounded to 0.1 m/s. Row 0 is 90° N and column 0 is 0° E, as `web/src/wind/model.ts` reads them.
+- **The file.** 2.2 MB (0.7 MB gzipped): the grid, the cycle (`issued`, also `true_at`) and five steps of `u` and `v`
+  in whole decimetres a second. The job refuses more than 4 MB, a grid other than 360 × 181 from 90° N 0° E, a message
+  from another cycle, step, component or height than its place says, and a cycle more than two days old. The
+  publish check (`.github/workflows/feeds.yml`) checks the same shape again; `pages.yml` lays the file over the site.
+- **Not drawn yet** (stage 3). The page will fetch it only when the wind is switched on, from this site.

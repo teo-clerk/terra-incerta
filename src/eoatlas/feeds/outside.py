@@ -69,10 +69,11 @@ def make_client(**kwargs: Any) -> httpx.Client:
 
 
 def fetch_capped(client: httpx.Client, url: str, *, max_bytes: int, params: dict[str, Any] | None = None,
-                 deadline_s: float = DEADLINE_S) -> bytes:
-    """The answer's bytes, read in pieces and refused past ``max_bytes`` or ``deadline_s``; a refusal (4xx, 5xx) raises."""
+                 deadline_s: float = DEADLINE_S, headers: dict[str, str] | None = None) -> bytes:
+    """The answer's bytes, read in pieces and refused past ``max_bytes`` or ``deadline_s``; a refusal (4xx, 5xx) raises.
+    ``headers`` adds to the client's (a ``Range``, say)."""
     stop = time.monotonic() + deadline_s
-    with client.stream("GET", url, params=params) as response:
+    with client.stream("GET", url, params=params, headers=headers) as response:
         response.raise_for_status()
         declared = response.headers.get("content-length")
         if declared and declared.isdigit() and int(declared) > max_bytes:

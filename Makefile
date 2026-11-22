@@ -2,7 +2,7 @@
 PY      := uv run --no-sync
 WEB     := cd web &&
 
-.PHONY: help install test lint cov synth arena-synth lab registry places basemap legends elements feeds event-feeds gdacs-feed s2-fixtures s2-oracle s2-ledger web-install web-test web-build e2e bundle-audit check
+.PHONY: help install test lint cov synth arena-synth lab registry places basemap legends elements feeds event-feeds gdacs-feed s2-fixtures s2-oracle s2-ledger web-install web-test web-build e2e bundle-audit check wind-feed
 
 help:            ## list targets
 	@grep -E '^[a-z0-9-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*## /\t/'
@@ -67,6 +67,9 @@ event-feeds:     ## NETWORK: ask Launch Library 2 (two calls), NIFC (one to five
 	$(PY) python -m eoatlas.feeds.cli perimeters
 	$(PY) python -m eoatlas.feeds.cli fires
 	$(PY) python -m eoatlas.feeds.cli nhc
+
+wind-feed:       ## NETWORK: ask NOAA's GFS bucket (five inventories, ten ranges of about 78 kB) and write wind.json
+	$(PY) python -m eoatlas.feeds.cli wind
 
 gdacs-feed:      ## NETWORK: ask GDACS, a minute between requests, only between 04:00 and 06:45 UTC (it refuses otherwise)
 	$(PY) python -m eoatlas.feeds.cli gdacs

@@ -20,6 +20,17 @@ def client_answering(body: bytes, status: int = 200) -> httpx.Client:
 
 
 class TestFetchCapped:
+    def test_extra_headers_go_with_the_request_beside_the_clients(self):
+        seen: dict[str, str] = {}
+
+        def answer(request: httpx.Request) -> httpx.Response:
+            seen.update(range=request.headers.get("range", ""), agent=request.headers.get("user-agent", ""))
+            return httpx.Response(206, content=b"0123")
+
+        with od.make_client(transport=httpx.MockTransport(answer)) as client:
+            assert od.fetch_capped(client, "https://x/f", max_bytes=10, headers={"Range": "bytes=0-3"}) == b"0123"
+        assert seen == {"range": "bytes=0-3", "agent": od.USER_AGENT}
+
     def test_returns_the_answer_within_its_cap(self):
         assert od.fetch_capped(client_answering(b"[1,2,3]"), "https://example.org/x", max_bytes=100) == b"[1,2,3]"
 
