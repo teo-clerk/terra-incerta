@@ -4,7 +4,6 @@
 // the events follow.
 
 import { JulianDate } from "@cesium/core";
-import { PerspectiveFrustum } from "@cesium/engine";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { orbitPlan, seeSentence } from "../events/describe";
 import { EventList } from "../events/EventList";
@@ -24,8 +23,6 @@ import { useElevation } from "../place/useElevation";
 import { usePlaceIndex } from "../place/usePlaceIndex";
 import { positionUnreliable, subPoint } from "../satellites/orbit";
 import { solarElevationDeg } from "../satellites/sun";
-import type { Found } from "../sentinel2/find";
-import { metresPerDegreeLon } from "../sentinel2/grid";
 import type { Mode } from "../sentinel2/bands";
 import { PairKey } from "../sentinel2/PairKey";
 import { SceneKey } from "../sentinel2/SceneKey";
@@ -45,7 +42,7 @@ import { whereIs } from "../catalogue/where";
 import { WatchingSection } from "../watching/WatchingSection";
 import { EventSlot, PointSlot, SatelliteSlot } from "./CardSlot";
 import { cameraHeightKm, HOME, tiltView, zoomStep } from "./cesium";
-import { heightToFit } from "./framing";
+import { useHolds } from "./useHolds";
 import { Chooser } from "./Chooser";
 import { Invitation } from "./Invitation";
 import { chooseStory, type Story } from "./story";
@@ -86,7 +83,6 @@ type Props = { registry: Loaded<LayerRegistry>; elements: Loaded<ElementsFile> }
 type ChooserState = { hits: ScreenPoint[]; x: number; y: number };
 
 const FLY_HEIGHT_M = 2.4e6;
-const DAY_MS = 86_400_000;
 const MINE_FLY_HEIGHT_M = 1.2e6;
 const SATELLITE_VIEW_M = 9e6;
 /** A catalogue object from a link is flown to from this many times its height, so a high orbit is seen whole. */
@@ -436,62 +432,8 @@ export default function GlobeView({ registry, elements }: Props) {
     setStory(chooseStory(live.events, Date.now(), readDismissed(pageStore())));
   }, [story, feedsSettled, live.events]);
 
-  const setClock = useCallback((d: Date) => {
-    if (!viewer) return;
-    viewer.clock.currentTime = JulianDate.fromDate(d);
-    refreshClock();
-  }, [viewer, refreshClock]);
-  /** A time kept inside the clock's window. */
-  const inWindow = useCallback((ms: number) => {
-    const lo = clockWindow?.start.getTime() ?? Number.NEGATIVE_INFINITY, hi = clockWindow?.stop.getTime() ?? Number.POSITIVE_INFINITY;
-    return new Date(Math.min(hi, Math.max(lo, ms)));
-  }, [clockWindow]);
-  /** A whole day on the clock; the daily layers follow. */
-  const stepDay = useCallback((days: 1 | -1) => {
-    if (!viewer) return;
-    setClock(inWindow(JulianDate.toDate(viewer.clock.currentTime).getTime() + days * DAY_MS));
-  }, [viewer, inWindow, setClock]);
-
-  /** Overlays the last hold switched on, so the next hold can switch them off again rather than pile them up.
-   * Base layers are left alone: they swap within their group, and switching one off would leave none. */
-  const heldOverlays = useRef<readonly string[]>([]);
-  /** Set the clock to a moment and hold it there, so the pictures of that day stay on screen; switch on what shows
-   * it. An open drawer would hide the key of what was switched on, so it closes (handing focus to the card if the
-   * drawer had it). */
-  const holdAt = (ms: number, layerList: readonly string[]) => {
-    const drawerHadFocus = document.getElementById("drawer")?.contains(document.activeElement) ?? false;
-    setDrawer(null);
-    setClock(inWindow(ms));
-    setPlaying(false);
-    if (viewer) viewer.clock.shouldAnimate = false;
-    const wanted = layerList.filter((id) => layerIds.has(id));
-    heldOverlays.current.filter((id) => !wanted.includes(id)).forEach((id) => imagery.toggle(id, false));
-    // The visitor's own switches, not the drawn ones: an overlay of theirs hidden under the measured look stays theirs.
-    heldOverlays.current = wanted.filter((id) => !imagery.chosen[id] && layers?.find((l) => l.id === id)?.category === "overlay");
-    wanted.forEach((id) => imagery.toggle(id, true));
-    if (drawerHadFocus) requestAnimationFrame(() => document.querySelector<HTMLElement>(".card .card-title")?.focus({ preventScroll: true }));
-  };
-  /** Fly to an event, set the clock to its day and switch on what shows it. */
-  const seeFromOrbit = (e: EarthEvent) => {
-    const plan = orbitPlan(e, layerIds, Date.now());
-    const r = latestReport(e);
-    // holdAt closes the drawer just after, before the page is drawn again: the flight frames the place without it.
-    fly(r.lon, r.lat, plan.heightM, { drawerClosing: true });
-    holdAt(plan.at, plan.layers);
-  };
-  /** Look straight down on a picture, with the clock at the moment it was taken (when the clock can go back that far),
-   * so the satellites and the daily layers show that moment too. */
-  const seeScene = (found: Found) => {
-    const r = found.region;
-    const widthM = (r.east - r.west) * metresPerDegreeLon((r.north + r.south) / 2);
-    const frustum = viewer?.camera.frustum;
-    const fov = frustum instanceof PerspectiveFrustum && frustum.fov !== undefined ? frustum.fov : Math.PI / 3;
-    const aspect = viewer ? viewer.canvas.clientWidth / Math.max(1, viewer.canvas.clientHeight) : 1;
-    const taken = found.scene.taken.getTime();
-    const holds = !clockWindow || taken >= clockWindow.start.getTime();
-    fly((r.west + r.east) / 2, (r.south + r.north) / 2, heightToFit(widthM, fov, aspect), { drawerClosing: holds });
-    if (holds) holdAt(taken, []);
-  };
+  const { setClock, stepDay, holdAt, seeFromOrbit, seeScene } = useHolds({
+    viewer, refreshClock, clockWindow, setDrawer, setPlaying, layers, layerIds, imagery, fly });
   // The first ask flies to the picture once it is found; later places only find theirs, and the card offers Fly in.
   // Opening another place, or a search that ends without a picture, cancels the pending flight.
   const flyWhenFound = useRef(false);

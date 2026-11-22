@@ -40,10 +40,17 @@ export function keyLayerOf<T extends Keyed>(layers: readonly T[], enabled: Reado
   return on.find((l) => l.category === "overlay") ?? on.find((l) => l.category === "base") ?? null;
 }
 
-/** The switches as drawn while the console's measured look holds ``held`` on: it is on and its group's others are off.
- * The visitor's own switches are left as they were, and come back when the hold ends. */
-export function drawnSwitches(layers: readonly Choosable[], chosen: Readonly<Record<string, boolean>>, held: string | null): Readonly<Record<string, boolean>> {
-  return held ? withToggle(layers, chosen, held, true) : chosen;
+/** The switches as drawn while the console's measured look holds ``held`` on (it is on and its group's others are off),
+ * and while a story shows ``story``: only the story's overlays, its daily picture if it names one, over the rest of
+ * the visitor's switches. The visitor's own switches are left as they were, and come back when the hold or the story
+ * ends. */
+export function drawnSwitches(layers: readonly Choosable[], chosen: Readonly<Record<string, boolean>>, held: string | null,
+  story: readonly string[] = []): Readonly<Record<string, boolean>> {
+  const looked = held ? withToggle(layers, chosen, held, true) : chosen;
+  if (story.length === 0) return looked;
+  const overlay = new Set(layers.filter((l) => exclusiveGroup(l) === "overlay").map((l) => l.id));
+  const cleared = Object.fromEntries(Object.entries(looked).map(([id, on]) => [id, on && !overlay.has(id)]));
+  return story.reduce((drawn, id) => withToggle(layers, drawn, id, true), cleared);
 }
 
 /** Whether switching ``id`` ends the hold: another layer of the held one's group asks to be drawn instead. */

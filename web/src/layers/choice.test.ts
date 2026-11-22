@@ -76,3 +76,20 @@ describe("a layer drawn as part of another", () => {
     expect(keyLayerOf(all, { clouds_west: true })).toBeNull();
   });
 });
+
+describe("the layers a story shows", () => {
+  const chosen = { s2: true, true: true, false: false, sst: true, fires: false, names: true };
+  it("are drawn on, with only the story's overlays, while the visitor's own switches stay as they were", () => {
+    expect(drawnSwitches(LAYERS, chosen, null, ["fires"])).toEqual({ ...chosen, sst: false, fires: true });
+    expect(chosen).toEqual({ s2: true, true: true, false: false, sst: true, fires: false, names: true });
+  });
+  it("hide the visitor's overlay even when the story names none, and keep their base picture unless it names one", () => {
+    expect(drawnSwitches(LAYERS, chosen, null, ["false"])).toEqual({ ...chosen, sst: false, true: false, false: true });
+    expect(drawnSwitches(LAYERS, chosen, null, ["names"])).toEqual({ ...chosen, sst: false });
+  });
+  it("draw over the measured look's hold, and with no story the hold is as before", () => {
+    expect(drawnSwitches(LAYERS, chosen, "fires", ["sst"])).toEqual({ ...chosen, sst: true, fires: false });
+    expect(drawnSwitches(LAYERS, chosen, "fires", [])).toEqual(drawnSwitches(LAYERS, chosen, "fires"));
+    expect(drawnSwitches(LAYERS, chosen, null, [])).toBe(chosen);
+  });
+});
