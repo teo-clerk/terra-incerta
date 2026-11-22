@@ -54,7 +54,7 @@ import { nowShowing, useCameraHeight, useCameraPitch, useClockDate, useHomeFrami
 import { LayerList } from "./LayerList";
 import { NowShowing } from "./NowShowing";
 import type { ScreenPoint } from "./picking";
-import { parseDeepLink, sameSelection, sightPlace, useSelection } from "./selection";
+import { parseDeepLink, sameSelection, sightPlace, useSelection, type FamilyName } from "./selection";
 import { flyOblique, flyOver, ONE_SHEET_QUERY } from "./flight";
 import { useFleet } from "./useFleet";
 import { useFontsReady, useMapLayer, usePicking, usePlaceSign, useSatelliteLayer } from "./useGlobeScene";
@@ -63,8 +63,8 @@ import { useImagery } from "./useImagery";
 import { useLayerKey } from "./useLayerKey";
 import { useRideAlong } from "./useRideAlong";
 import { useFollow } from "../catalogue/useFollow";
-import type { Launch } from "../launches/launch";
-import { useLaunches } from "../launches/useLaunches";
+import { useFamilies } from "../families/useFamilies";
+import { burnedKm2 } from "../sentinel2/severity";
 import { reveal, type Drawer } from "./reveal";
 import { useTestHook } from "./useTestHook";
 import { useExit } from "../ui/exit";
@@ -329,23 +329,23 @@ export default function GlobeView({ registry, elements }: Props) {
     if (o) flyToObject(o);
   }, [openSelection, cardToFront, catalogue, flyToObject]);
 
-  // Launches (launches/useLaunches.ts): their code and file fetched the first time the Events drawer opens, or a link
-  // names one.
-  const openLaunch = useCallback((l: Launch) => {
+  // The phase 4 families (families/useFamilies.ts): each one's code and file fetched the first time the Events drawer
+  // opens, a card that wants it opens, or a link names one of its records.
+  const openFamily = useCallback((family: FamilyName, id: string, at: { lat: number; lon: number }) => {
     cardToFront();
-    openSelection({ kind: "family", family: "launch", id: l.id });
-    fly(l.lon, l.lat, FLY_HEIGHT_M);
+    openSelection({ kind: "family", family, id });
+    fly(at.lon, at.lat, FLY_HEIGHT_M);
   }, [cardToFront, openSelection, fly]);
-  const launches = useLaunches(viewer, { drawerOpen: drawer === "events", visible: revealed.events, selected: current?.kind === "family" ? current.id : null,
-    at: clockDate, now: new Date(), onOpen: openLaunch, onBack: canBack ? back : null, onClose: leaveCard });
-  const nearLayers = useMemo(() => [...catalogue.layers, ...launches.layers], [catalogue.layers, launches.layers]);
+  const families = useFamilies(viewer, { drawer, visible: revealed.events, current, events: live.events, openEvent: selectedEvent,
+    at: clockDate, now: new Date(), open: openFamily, onBack: canBack ? back : null, onClose: leaveCard });
+  const nearLayers = useMemo(() => [...catalogue.layers, ...families.layers], [catalogue.layers, families.layers]);
 
   const pickEvent = useCallback((e: EarthEvent) => openEvent(e, true), [openEvent]);
   const toggleKind = useCallback((kind: EventKind, on: boolean) => setEventKinds((prev) => ({ ...prev, [kind]: on })), []);
 
   const openHit = useCallback((h: ScreenPoint) => {
     if (h.kind === "satellite") { openSatellite(Number(h.id.slice(4)), false); return; }
-    if (h.kind === "launch") { launches.openHit(h.id); return; }
+    if (families.openHit(h)) return;
     if (h.kind === "object") {
       const m = /^obj-(catalogue|starlink)-(\d{1,7})$/.exec(h.id);
       if (m) openObject(m[1] as FeedName, Number(m[2]));
@@ -353,7 +353,7 @@ export default function GlobeView({ registry, elements }: Props) {
     }
     const e = live.events.find((x) => `evt-${x.id}` === h.id);
     if (e) openEvent(e, false);
-  }, [openSatellite, openObject, openEvent, live.events, launches.openHit]);
+  }, [openSatellite, openObject, openEvent, live.events, families.openHit]);
 
   const dismissChooser = useCallback(() => { setChooser(null); focusGlobe(); }, [focusGlobe]);
 
@@ -374,8 +374,8 @@ export default function GlobeView({ registry, elements }: Props) {
   // something else meanwhile, the link has been overtaken and does not land.
   const landed = useRef(false);
   const linkedEvent = link?.kind === "event" ? live.events.find((e) => e.id === link.id) ?? null : null;
-  const { launchOf } = launches;
-  const linkedLaunch = link?.kind === "family" ? launchOf(link.id) : undefined;
+  const { placeOf } = families;
+  const linkedRecord = link?.kind === "family" ? placeOf(link.family, link.id) : undefined;
   useEffect(() => {
     if (!viewer || landed.current) return;
     if (!link || (link.kind === "point" && link.place.sight) || !sameSelection(current ?? undefined, link)) { landed.current = true; return; }
@@ -384,20 +384,18 @@ export default function GlobeView({ registry, elements }: Props) {
     if (link.kind === "object" && !objectRecord) return;
     // Until every feed has answered (a failed one can be asked again), the linked event may still turn up.
     if (link.kind === "event" && !linkedEvent && !feedsReady) return;
-    if (link.kind === "family" && linkedLaunch === undefined) return;
+    if (link.kind === "family" && linkedRecord === undefined) return;
     landed.current = true;
     if (link.kind === "point") fly(link.place.lon, link.place.lat, FLY_HEIGHT_M);
     else if (link.kind === "satellite") showSatellite(link.norad);
     else if (link.kind === "object" && objectRecord) flyToObject(objectRecord);
     else if (linkedEvent) { const r = latestReport(linkedEvent); fly(r.lon, r.lat, FLY_HEIGHT_M); }
-    else if (linkedLaunch) fly(linkedLaunch.lon, linkedLaunch.lat, FLY_HEIGHT_M);
-  }, [viewer, link, current, satLayer, objectRecord, linkedEvent, linkedLaunch, feedsReady, fly, showSatellite, flyToObject]);
+    else if (linkedRecord) fly(linkedRecord.lon, linkedRecord.lat, FLY_HEIGHT_M);
+  }, [viewer, link, current, satLayer, objectRecord, linkedEvent, linkedRecord, feedsReady, fly, showSatellite, flyToObject]);
 
-  // A link to a launch the file does not list opens nothing (while the file has failed, it is kept).
-  const familyId = current?.kind === "family" ? current.id : null;
-  useEffect(() => {
-    if (familyId !== null && launchOf(familyId) === null) close();
-  }, [familyId, launchOf, close]);
+  // A link to a record its family's file does not list opens nothing (while the file has failed, it is kept).
+  const unlisted = current?.kind === "family" && placeOf(current.family, current.id) === null;
+  useEffect(() => { if (unlisted) close(); }, [unlisted, close]);
 
   // A link to an event the feeds no longer list (or never did) opens nothing. While a feed has failed the link is
   // kept: "Try again" may bring its event back.
@@ -665,7 +663,7 @@ export default function GlobeView({ registry, elements }: Props) {
               <>
                 <EventList events={live.events} feeds={live.feeds} kinds={eventKinds} at={clockDate} selected={eventId} onRetry={live.retry}
                   onKind={toggleKind} onSelect={pickEvent} />
-                {launches.drawer}
+                {families.drawer}
               </>
             )}
             {drawer === "satellites" && (
@@ -695,10 +693,11 @@ export default function GlobeView({ registry, elements }: Props) {
       {current?.kind === "event" && selectedEvent && (
         <EventSlot {...common} event={selectedEvent} seeText={seeSentence(selectedEvent, orbitPlan(selectedEvent, layerIds, Date.now()))}
           onSee={() => seeFromOrbit(selectedEvent)} onSatellite={(n) => openSatellite(n, true)}
+          evidence={families.evidenceFor(selectedEvent, pair.burn.kind === "done" ? { burnedKm2: burnedKm2(pair.burn.area.counts, pair.burn.regionKm2), boxKm2: pair.burn.regionKm2 } : null)}
           pair={pair} scene={sceneView} sceneAsked={sceneAsked} onSceneAsk={askScene} onSceneFly={flyToEventPicture}
           onSceneMoment={holdEventPicture} onSceneMode={chooseEventMode} onPairMode={setPairMode} />
       )}
-      {current?.kind === "family" && launches.card}
+      {families.card}
       {current?.kind === "point" && (
         <PointSlot {...common} place={place} elevation={elevation} overlay={key?.here ?? null} scene={sceneView} sceneAsked={sceneAsked}
           onSceneAsk={askScene} onSceneFly={() => sceneFound && seeScene(sceneFound)}

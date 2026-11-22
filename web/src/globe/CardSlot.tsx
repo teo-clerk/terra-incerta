@@ -54,6 +54,8 @@ export function SatelliteSlot({ record, t, now, rows, fleet, places, placeName, 
 
 type EventSlot = Common & {
   event: EarthEvent;
+  /** What the phase 4 families add to this event (a mapped perimeter, detections, a forecast), after the pictures. */
+  evidence?: ReactNode;
   seeText: string;
   onSee: () => void;
   onSatellite: (norad: number) => void;
@@ -67,14 +69,14 @@ type EventSlot = Common & {
   onPairMode: (mode: Mode) => void;
 };
 
-export function EventSlot({ event, now, rows, fleet, seeText, onSee, onSatellite, onBack, onClose, pair, scene, sceneAsked, onSceneAsk, onSceneFly, onSceneMoment, onSceneMode, onPairMode }: EventSlot) {
+export function EventSlot({ event, evidence, now, rows, fleet, seeText, onSee, onSatellite, onBack, onClose, pair, scene, sceneAsked, onSceneAsk, onSceneFly, onSceneMoment, onSceneMode, onPairMode }: EventSlot) {
   const picture = (
     <EventPicture event={event} pair={pair} scene={scene} asked={sceneAsked} onAsk={onSceneAsk} onFly={onSceneFly} onMoment={onSceneMoment}
       onSceneMode={onSceneMode} onPairMode={onPairMode} />
   );
   return (
     <EventCard key={event.id} event={event} now={now} rows={rows} issued={fleet.issued} seeText={seeText}
-      onSee={onSee} picture={picture} onSatellite={onSatellite} onBack={onBack} onClose={onClose} />
+      onSee={onSee} picture={picture} evidence={evidence} onSatellite={onSatellite} onBack={onBack} onClose={onClose} />
   );
 }
 

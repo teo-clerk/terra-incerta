@@ -6,12 +6,11 @@
 import { createElement, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { CesiumWidget } from "@cesium/engine";
 import { FamilyDrawerStub, FamilyUnavailable } from "../families/Fallback";
+import { useLazyFamily } from "../families/useLazyFamily";
 import type { Nearable } from "../globe/picking";
 import type { Launch } from "./launch";
 
 type Family = typeof import("./launchesFamily");
-type Data = Awaited<ReturnType<Family["loadLaunches"]>>;
-type Load = { state: "idle" } | { state: "loading" } | { state: "failed"; message: string } | { state: "ready"; data: Data };
 
 export interface LaunchesView {
   drawer: ReactNode;
@@ -41,32 +40,10 @@ const NO_LAYERS: readonly Nearable[] = [];
 
 export function useLaunches(viewer: CesiumWidget | null, { drawerOpen, visible, selected, at, now, onOpen, onBack, onClose }: Options): LaunchesView {
   const [on, setOn] = useState(true);
-  const [asked, setAsked] = useState(false);
-  const [family, setFamily] = useState<Family | null>(null);
-  const [load, setLoad] = useState<Load>({ state: "idle" });
-  const [attempt, setAttempt] = useState(0);
   const [layer, setLayer] = useState<ReturnType<Family["addLaunches"]> | null>(null);
-
   // Asked for once, by the drawer or a selected (linked) launch; kept after.
-  useEffect(() => { if ((drawerOpen && on) || selected !== null) setAsked(true); }, [drawerOpen, on, selected]);
-
-  useEffect(() => {
-    if (!asked) return;
-    const abort = new AbortController();
-    setLoad({ state: "loading" });
-    import("./launchesFamily")
-      .then(async (f) => {
-        setFamily(f);
-        const data = await f.loadLaunches(abort.signal);
-        if (!abort.signal.aborted) setLoad({ state: "ready", data });
-      })
-      .catch((error: unknown) => {
-        if (abort.signal.aborted) return;
-        window.reportError(error);
-        setLoad({ state: "failed", message: error instanceof Error ? error.message : "an error" });
-      });
-    return () => abort.abort();
-  }, [asked, attempt]);
+  const { module: family, load, asked, retry } = useLazyFamily((drawerOpen && on) || selected !== null,
+    () => import("./launchesFamily"), (f, signal) => f.loadLaunches(signal));
 
   const data = load.state === "ready" ? load.data : null;
   useEffect(() => {
@@ -88,7 +65,6 @@ export function useLaunches(viewer: CesiumWidget | null, { drawerOpen, visible, 
   const listLoad = !on ? { state: "off" as const }
     : load.state === "ready" ? { state: "ready" as const, launches: load.data.launches, trueAt: load.data.file.trueAt, partial: load.data.file.partial }
       : load.state === "failed" ? load : { state: "loading" as const };
-  const retry = useCallback(() => setAttempt((n) => n + 1), []);
   const drawer = family
     ? createElement(family.LaunchList, { on, load: listLoad, at, now, selected, onSwitch: setOn, onRetry: retry, onSelect: onOpen })
     : asked

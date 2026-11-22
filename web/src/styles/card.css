@@ -149,3 +149,6 @@ button.pass-name:hover { color: var(--accent-text); text-decoration: underline; 
 /* ---------------------------------------------------------------- object card: following a station (catalogue/follow.ts) */
 /* The live region waiting for its text keeps its place in the page but takes no room. */
 .follow-status:empty { margin: 0; }
+
+/* A family's evidence inside an event card (a perimeter, detections, a forecast). */
+.evidence { margin-top: var(--s3); }

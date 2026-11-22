@@ -106,9 +106,16 @@ describe("a phase 4 family's record has a link of its own", () => {
     expect(parseDeepLink(`#/?launch=${"a".repeat(65)}`)).toBeNull();
   });
 
+  it("round-trips a fire perimeter by its incident id", () => {
+    const sel = { kind: "family", family: "perimeter", id: "2026-NMGNF-000123" } as const;
+    expect(deepLink(sel)).toBe("#/?perimeter=2026-NMGNF-000123");
+    expect(parseDeepLink(deepLink(sel))).toEqual(sel);
+  });
+
   it("tells two families' records apart even with the same id", () => {
     const a = { kind: "family", family: "launch", id: "x1" } as const;
     expect(sameSelection(a, { ...a })).toBe(true);
     expect(sameSelection(a, { ...a, id: "x2" })).toBe(false);
+    expect(sameSelection(a, { ...a, family: "perimeter" })).toBe(false);
   });
 });

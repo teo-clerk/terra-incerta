@@ -21,6 +21,8 @@ type Props = {
   onSee: () => void;
   /** The 10 m picture section for this kind of event, with its own heading. */
   picture: ReactNode;
+  /** What the phase 4 families add (a mapped perimeter, detections, a forecast), each with its own heading. */
+  evidence?: ReactNode;
   onSatellite: (norad: number) => void;
   onBack: (() => void) | null;
   onClose: () => void;
@@ -61,7 +63,7 @@ function HowSure({ event }: { event: EarthEvent }) {
   );
 }
 
-export function EventCard({ event, now, rows, issued, seeText, onSee, picture, onSatellite, onBack, onClose }: Props) {
+export function EventCard({ event, now, rows, issued, seeText, onSee, picture, evidence, onSatellite, onBack, onClose }: Props) {
   const [first, second] = plainWords(event);
   const seeId = useId();
   const last = latestReport(event);
@@ -75,6 +77,7 @@ export function EventCard({ event, now, rows, issued, seeText, onSee, picture, o
     <Card cardKey={`evt-${event.id}`} kicker={`${kindWord(event)} · ${feed}`} title={event.title} sub={sub} onBack={onBack} onClose={onClose}>
       <p className="card-plain">{first}</p>
       {picturesFirst && picture}
+      {picturesFirst && evidence}
       {notYet && (
         <p className="sheet-small">
           The clock is set before its first report ({formatDate(new Date(event.reports[0].at))}), so it is not on the globe yet.
@@ -87,6 +90,7 @@ export function EventCard({ event, now, rows, issued, seeText, onSee, picture, o
       </div>
       <p id={seeId} className="sheet-small">{seeText}</p>
       {!picturesFirst && picture}
+      {!picturesFirst && evidence}
       <NextPasses rows={rows} now={now} issued={issued} onSatellite={onSatellite} label="Next satellites over it" />
       {/* What can be seen of it from orbit: one tap deeper, so the card leads with what happened and what to do. */}
       <Deeper title="How it works"><p>{second}</p></Deeper>
