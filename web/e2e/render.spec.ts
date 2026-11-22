@@ -64,13 +64,15 @@ test("a look whose grain moves keeps the globe drawing, untouched, until it is t
   // Tiles still arriving would keep it drawing on their own: start from a quiet globe.
   await quiet(page);
   await page.emulateMedia({ reducedMotion: "no-preference" });
+  const atKey = await drawn(page);
   await page.keyboard.press("2");
   await expect(page.locator(".look-plate")).toContainText("night-vision");
-  // Well past any tail of frames after the key, it still draws.
-  await page.waitForTimeout(3000);
+  // The key and the plate each wake the globe for a tail of at least 1 s and six frames (renderHolds.ts), and a
+  // software renderer under load can take seconds over those. Count past the tail; then the look must keep drawing.
+  await expect.poll(() => drawn(page), { timeout: 60_000 }).toBeGreaterThan(atKey + 10);
+  await page.waitForTimeout(1500);
   const before = await drawn(page);
-  await page.waitForTimeout(2000);
-  expect(await drawn(page)).toBeGreaterThan(before + 2);
+  await expect.poll(() => drawn(page), { timeout: 30_000 }).toBeGreaterThan(before + 2);
   await page.keyboard.press("0");
   await quiet(page);
 });

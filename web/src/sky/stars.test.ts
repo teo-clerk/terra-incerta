@@ -78,6 +78,13 @@ describe("the catalogue pack", () => {
     }
   });
 
+  it("refuses places and magnitudes off the sky, and a list far longer than any star catalogue", () => {
+    for (const stars of [[400, 2, 3, 0.1], [1, 95, 3, 0.1], [1, 2, 30, 0.1], [1, 2, 3, 9]]) {
+      expect(isStarPack({ meta: {}, stars })).toBe(false);
+    }
+    expect(isStarPack({ meta: {}, stars: new Array(4 * 20_001).fill(1) })).toBe(false);
+  });
+
   it("holds the Yale Bright Star Catalogue, with Sirius the brightest", () => {
     const pack: unknown = JSON.parse(readFileSync(skyFile("bright_stars.json"), "utf8"));
     expect(isStarPack(pack)).toBe(true);

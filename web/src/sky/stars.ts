@@ -86,13 +86,19 @@ export function bvToRgb(bv: number | null): Vec3 {
 }
 
 /** A pack as the site serves it: positions and magnitudes are numbers; a colour may be missing (null). */
+/** No bright-star catalogue comes near this many entries (the Yale one has 9,096). */
+const MAX_STARS = 20_000;
+const within = (v: unknown, lo: number, hi: number): boolean => typeof v === "number" && v >= lo && v <= hi;
+
 export function isStarPack(value: unknown): value is StarPack {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
   const { meta, stars } = value as { meta?: unknown; stars?: unknown };
   if (typeof meta !== "object" || meta === null || !Array.isArray(stars) || stars.length % 4 !== 0) return false;
+  if (stars.length > 4 * MAX_STARS) return false;
   for (let i = 0; i < stars.length; i += 4) {
-    if (![stars[i], stars[i + 1], stars[i + 2]].every((v) => typeof v === "number" && Number.isFinite(v))) return false;
-    if (stars[i + 3] !== null && typeof stars[i + 3] !== "number") return false;
+    // Right ascension and declination in degrees, V magnitude, and B−V (absent for a few stars).
+    if (!within(stars[i], 0, 360) || !within(stars[i + 1], -90, 90) || !within(stars[i + 2], -5, 15)) return false;
+    if (stars[i + 3] !== null && !within(stars[i + 3], -1, 7)) return false;
   }
   return true;
 }

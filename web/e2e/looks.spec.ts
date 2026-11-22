@@ -145,6 +145,15 @@ test("console mode: the header switch shows the readouts and the looks, calm mod
   await page.keyboard.press("2");
   await expect(hud(page).getByRole("radio", { name: "Night vision" })).toBeChecked();
   await expect(plate(page)).toContainText("night-vision");
+  // Said by one live region that stays mounted (a region added with its text is often not announced), including
+  // when the look is turned off and its plate goes.
+  const said = page.getByRole("status").filter({ hasText: /night-vision/ });
+  await expect(said).toHaveCount(1);
+  await expect(said).toHaveClass(/visually-hidden/);
+  await page.keyboard.press("0");
+  await expect(plate(page)).toHaveCount(0);
+  await expect(page.getByRole("status").filter({ hasText: "No look: the plain picture." })).toHaveCount(1);
+  await page.keyboard.press("2");
   await hud(page).getByRole("radio", { name: "Noir" }).check();
   await expect(plate(page)).toContainText("black and white");
   expect(await stages(page)).toEqual(["look_noir"]);
@@ -170,6 +179,21 @@ test("console mode: the header switch shows the readouts and the looks, calm mod
   // The switch belongs to the globe page only.
   await page.goto("/#/about");
   await expect(modeSwitch(page)).toHaveCount(0);
+});
+
+test("on a phone a look's plate takes the invitation's place at the foot, and gives it back when the look is off", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openGlobe(page);
+  const invitation = page.getByRole("region", { name: "Today's story" });
+  await expect(invitation).toBeVisible();
+  await consoleOn(page);
+  await hud(page).getByRole("radio", { name: "Noir" }).check();
+  await expect(plate(page)).toBeVisible();
+  await expect(plate(page)).toContainText("black and white");
+  await expect(invitation).toBeHidden();
+  await hud(page).getByRole("radio", { name: "None" }).check();
+  await expect(plate(page)).toHaveCount(0);
+  await expect(invitation).toBeVisible();
 });
 
 test("the measured thermal look holds VIIRS brightness temperature on with its key in kelvin, and gives the visitor's own switches back", async ({ page }) => {

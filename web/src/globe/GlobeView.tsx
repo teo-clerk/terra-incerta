@@ -97,6 +97,7 @@ export default function GlobeView({ registry, elements }: Props) {
   const credits = useRef<HTMLDivElement>(null);
   const viewer = useViewer(container, credits);
   // Whatever a render of this view changed in the scene gets drawn: the globe draws on demand (renderGovernor.ts).
+  // A child component that changes the scene on its own state, with no input and no render here, must wake it itself.
   useEffect(() => { governorOf(viewer)?.wake(); });
   const fontsReady = useFontsReady();
   const reduceMotion = usePrefersReducedMotion();
@@ -124,6 +125,8 @@ export default function GlobeView({ registry, elements }: Props) {
     const l = lookById(id);
     return l?.kind !== "measured" || (layers?.some((x) => x.id === l.layer) ?? false);
   };
+  // A look that is no longer offered is turned off (during render, as when console mode is left).
+  if (look !== null && layers && !lookOffered(look)) setLook(null);
   const heldLayer = lookDef?.kind === "measured" && lookOffered(lookDef.id) ? lookDef.layer : null;
   const imagery = useImagery(viewer, layers, heightKm, clockDay, heldLayer, () => setLook(null));
   const places = usePlaceIndex();
@@ -531,9 +534,12 @@ export default function GlobeView({ registry, elements }: Props) {
   return (
     <div className={`globe-wrap front-${front}${hasCard ? " has-card" : ""}${drawer ? " has-drawer" : ""}${cardLeaving ? " card-leaving" : ""}${drawerLeaving ? " drawer-leaving" : ""}`}>
       <div ref={container} className="globe" role="application" tabIndex={0} onKeyDown={handleGlobeKey}
+        aria-keyshortcuts={consoleOn ? "0 1 2 3 4 5 + -" : "+ -"}
         aria-label={`Globe lit by the real sun. Click a satellite, an event or a place to open its card, or use the Layers, Events, Satellites and Places lists. Plus and minus keys zoom.${consoleOn ? " Number keys 1 to 4 choose a styled look, 5 the measured thermal view, 0 the plain picture." : ""}`} />
       <SplitHandle viewer={viewer} view={pair} onLeave={focusGlobe} />
       {consoleOn && <ConsoleHud viewer={viewer} at={clockDate} look={look} offered={lookOffered} onLook={setLook} />}
+      {/* Kept mounted, so a change of look is announced (a live region added with its text often is not). */}
+      <p className="visually-hidden" role="status">{consoleOn ? lookText ?? "No look: the plain picture." : ""}</p>
       <div className="hud-top">
         <SearchBox index={places.index} failed={places.failed} onPick={handlePick} />
         <nav className="hud-tabs" aria-label="Explore">

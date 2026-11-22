@@ -12,6 +12,10 @@ type Props = {
   onToggle: (on: boolean) => void;
 };
 
+const STATUS: Record<SkyState, string> = {
+  off: "", ready: "", loading: "Drawing the sky…", failed: "The sky's files did not load, so space stays black.",
+};
+
 export function SkyRow({ on, locked, state, onToggle }: Props) {
   return (
     <section aria-labelledby="layers-sky">
@@ -26,14 +30,18 @@ export function SkyRow({ on, locked, state, onToggle }: Props) {
             <OriginBadge origin="official" />
           </div>
           <p className="layer-line">Catalogue of 1991, its 9,096 stars moved to the clock's date · the Milky Way's glow, photographed for ESO in 2009</p>
-          {state === "loading" && <p className="layer-line" role="status">Drawing the sky…</p>}
-          {state === "failed" && <p className="caveat" role="status">The sky's files did not load, so space stays black.</p>}
+          {/* A status only while the sky is asked for; announced from a region kept mounted. */}
+          <p className="visually-hidden" role="status">{on ? STATUS[state] : ""}</p>
+          {on && state === "loading" && <p className="layer-line" aria-hidden="true">{STATUS.loading}</p>}
+          {on && state === "failed" && <p className="caveat" aria-hidden="true">{STATUS.failed}</p>}
           <details className="deeper">
             <summary>What it is, and how sure</summary>
             <p>
               The stars of the Yale Bright Star Catalogue, about every star an eye can see on a dark night, each sized by
               its brightness and coloured by its colour index. The catalogue gives places for the year 2000; they are
-              moved to the clock's date by precession, about a third of a degree since then. Behind them is the glow of
+              moved to the clock's date by precession, about a third of a degree since then. They are moved once, for the
+              clock's date when the sky is first drawn; across the clock's two months they would shift by less than a
+              twentieth of a pixel. Behind them is the glow of
               the Milky Way from ESO's panorama, its own stars removed and blurred; it stays at its year-2000 place,
               inside its blur. The files come from this site, fetched the first time the sky is switched on.
             </p>

@@ -17,8 +17,18 @@ describe("stars placed on the sky box's faces", () => {
     expect(placed[at.face]).toHaveLength(1);
     expect(placed[at.face][0].x).toBeCloseTo(at.x, 6);
     expect(placed[at.face][0].y).toBeCloseTo(at.y, 6);
-    expect(placed[at.face][0].sigma).toBeCloseTo(sirius.sigmaPx * 1.5, 9);
+    const u = (2 * at.x) / 2048 - 1, v = (2 * at.y) / 2048 - 1;
+    expect(placed[at.face][0].sigma).toBeCloseTo(sirius.sigmaPx * 1.5 * (Math.PI / 4) * (1 + u * u + v * v), 9);
     expect(count(placed)).toBe(1);
+  });
+
+  it("sizes a dot for the face's projection, so a star looks the same size at a face's centre and at its edge", () => {
+    // A face pixel spans 2/size radians at the centre and half that at the middle of an edge; the scale is a mean.
+    const J2000 = Date.UTC(2000, 0, 1, 12);
+    const centre = placeStars([star(0, 0)], J2000, 1024, 1).positiveX[0];
+    expect(centre.sigma / star(0, 0).sigmaPx).toBeCloseTo(Math.PI / 4, 2);
+    const edge = placeStars([star(44.99, 0)], J2000, 1024, 1).positiveX[0];
+    expect(edge.sigma / star(0, 0).sigmaPx).toBeCloseTo(Math.PI / 2, 2);
   });
 
   it("draws a star near an edge on both faces, and one near a corner on all three", () => {
@@ -56,5 +66,10 @@ describe("the sky's face size and scale", () => {
     // 60° across the wider side of 1440 × 900 is 0.0417° a pixel; a 2048 px face is 0.0439° a pixel.
     expect(starScale(Math.PI / 3, 1440, 900, 2048)).toBeCloseTo((60 / 1440) / (90 / 2048), 9);
     expect(starScale(Math.PI / 3, 390, 844, 1024)).toBeCloseTo((60 / 844) / (90 / 1024), 9);
+  });
+
+  it("falls back to one face pixel a CSS pixel when the canvas has no size yet, rather than an infinite dot", () => {
+    expect(starScale(Math.PI / 3, 0, 0, 2048)).toBe(1);
+    expect(starScale(Number.NaN, 1440, 900, 2048)).toBe(1);
   });
 });

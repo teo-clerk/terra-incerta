@@ -17,6 +17,7 @@ const FACE_FILE: Record<Face, string> = {
   positiveX: "px", negativeX: "nx", positiveY: "py", negativeY: "ny", positiveZ: "pz", negativeZ: "nz",
 };
 
+// Cesium renders a credit as HTML: this stays a constant, and nothing read from data is ever put into it.
 export const SKY_CREDIT_HTML = 'Stars: Yale Bright Star Catalogue, 5th Revised Ed. (Hoffleit &amp; Warren 1991), CDS/VizieR V/50. '
   + 'Milky Way: <a href="https://www.eso.org/public/images/eso0932a/" target="_blank" rel="noopener noreferrer">ESO/S. Brunier</a> '
   + '(<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>; stars removed, blurred and reprojected).';
@@ -61,8 +62,8 @@ export function useSky(viewer: CesiumWidget | null, on: boolean, atMs: number): 
   const loading = useRef<AbortController | null>(null);
   const onNow = useRef(on);
   const at = useRef(atMs);
-  onNow.current = on;
-  at.current = atMs;
+  // Declared before the effect below, so it sees this render's values.
+  useEffect(() => { onNow.current = on; at.current = atMs; });
 
   // Show or hide a sky already made; make it the first time it is asked for.
   useEffect(() => {
@@ -97,6 +98,8 @@ export function useSky(viewer: CesiumWidget | null, on: boolean, atMs: number): 
       setState(onNow.current ? "ready" : "off");
     }).catch((error: unknown) => {
       if (error instanceof DOMException && error.name === "AbortError") return;
+      // Said on the page, and reported, so a fault in the drawing is not mistaken for a network failure.
+      window.reportError(error);
       setState("failed");
     }).finally(() => { if (loading.current === controller) loading.current = null; });
   }, [viewer, on]);

@@ -56,13 +56,18 @@ export function ConsoleHud({ viewer, at, look, offered, onLook }: Props) {
       </dl>
       <fieldset className="hud-looks">
         <legend>Look</legend>
-        {CHOICES.map((c) => (
-          <label key={c.key} className="hud-look">
-            <input type="radio" name="console-look" checked={look === c.id} disabled={c.id !== null && !offered(c.id)} onChange={() => onLook(c.id)} />
-            <span className="hud-look-name">{c.name}</span>
-            <kbd aria-hidden="true">{c.key}</kbd>
-          </label>
-        ))}
+        {CHOICES.map((c) => {
+          const unavailable = c.id !== null && !offered(c.id);
+          const noteId = `hud-look-${c.key}-note`;
+          return (
+            <label key={c.key} className="hud-look">
+              <input type="radio" name="console-look" checked={look === c.id} disabled={unavailable}
+                aria-describedby={unavailable ? noteId : undefined} onChange={() => onLook(c.id)} />
+              <span className="hud-look-name">{c.name}</span>
+              {unavailable ? <span className="hud-look-note" id={noteId}>not loaded</span> : <kbd aria-hidden="true">{c.key}</kbd>}
+            </label>
+          );
+        })}
       </fieldset>
     </section>
   );

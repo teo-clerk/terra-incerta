@@ -34,7 +34,8 @@ export function NowShowing({ layer, shown, loading, paint, onOpenLayers, childre
   return (
     <>
       <div className="plates">
-        {lookText && <p className="plate look-plate" role="status">{lookText}</p>}
+        {/* Announced by the globe view's own live region, which stays mounted (globe/GlobeView.tsx). */}
+        {lookText && <p className="plate look-plate">{lookText}</p>}
         {children}
         {paint && <PaintKey className="plate" />}
       </div>

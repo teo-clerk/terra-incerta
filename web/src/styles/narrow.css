@@ -50,6 +50,8 @@
   .console-hud {
     top: calc(var(--top) + var(--search-h) + var(--tabs-h) + var(--clock-h) + 3 * var(--s2)); left: var(--gutter); right: var(--gutter);
     width: auto; gap: 6px; padding: 8px 10px;
+    /* Zoomed text or a landscape phone: the display scrolls rather than covering the globe. */
+    max-height: 45vh; overflow-y: auto;
   }
   .hud-readouts { grid-template-columns: auto auto; justify-content: start; gap: 2px 16px; padding: 0 0 6px; }
   .hud-readouts div:nth-child(3) { display: none; }
@@ -59,11 +61,13 @@
   /* Chips: the chosen one is filled blue (a shape and a colour), the radio itself kept for the keyboard and readers. */
   .hud-look { position: relative; min-height: 34px; padding: 0 10px; background: var(--surface-2); }
   .hud-look input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
-  .hud-look:has(input:checked) { color: var(--on-accent); background: var(--accent); }
+  .hud-look:has(input:checked) { color: var(--on-accent); background: var(--accent); box-shadow: inset 0 0 0 2px var(--on-accent); }
   .hud-look:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; box-shadow: 0 0 0 2px var(--focus-halo); }
   .hud-look kbd { display: none; }
   .has-card .console-hud, .has-drawer .console-hud { display: none; }
-  .globe-wrap:has(.invitation) .hud-corner { display: none; }
+  /* The invitation and the corner's plates share the foot. A look's plate (which says what the picture is) wins. */
+  .globe-wrap:has(.invitation):not(:has(.look-plate)) .hud-corner { display: none; }
+  .globe-wrap:has(.look-plate) .invitation { display: none; }
   .plates .legend { padding: 5px 8px; gap: 2px 10px; }
   .legend .plate-label, .legend-row { font-size: 12px; }
   .card-title { font-size: 20px; line-height: 25px; }
