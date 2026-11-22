@@ -28,7 +28,9 @@ test("riding a Sentinel-2 frames it from behind and above, and opens the ground 
   await expect(point).toBeVisible();
   await expect(point.getByRole("button", { name: "See it at 10 m" })).toBeVisible();
   await expect.poll(() => page.evaluate(() => window.__eoatlas!.tracked().id)).toBeNull();
-  await page.waitForTimeout(1500);
+  // Flown down over the ground it was above (2,400 km up, as for any opened place), not left beside the satellite.
+  await expect.poll(() => page.evaluate(() => window.__eoatlas!.cameraHeightKm()), { timeout: 20_000 }).toBeGreaterThan(2200);
+  await expect.poll(() => page.evaluate(() => window.__eoatlas!.cameraHeightKm()), { timeout: 20_000 }).toBeLessThan(2600);
   expect(sent, "nothing sent before the card's own press").toEqual([]);
   expect(seriousProblems()).toEqual([]);
 });

@@ -286,10 +286,14 @@ export default function GlobeView({ registry, elements }: Props) {
     openSelection({ kind: "point", place: p });
   }, [openSelection, cardToFront]);
 
-  // The ground beneath a ridden satellite, in the point card: its 10 m picture still waits for the card's own press.
+  // The ground beneath a ridden satellite, in the point card, flown down to: its 10 m picture still waits for the
+  // card's own press. The ride ends first, so the flight is not fought by the follow.
   const seeBeneath = (t: typeof satTracked) => {
     const g = t ? subPoint(t, JulianDate.toDate(viewer?.clock.currentTime ?? JulianDate.now())) : null;
-    if (g) openPoint({ lat: g.lat, lon: g.lon, name: describePoint(places.index, g.lat, g.lon).title });
+    if (!g) return;
+    ride.stop();
+    openPoint({ lat: g.lat, lon: g.lon, name: describePoint(places.index, g.lat, g.lon).title });
+    fly(g.lon, g.lat, FLY_HEIGHT_M);
   };
 
   const openSatellite = useCallback((norad: number, focus: boolean) => {
@@ -311,6 +315,10 @@ export default function GlobeView({ registry, elements }: Props) {
     const p = inkAt(o, at.getTime()).draw ? whereIs(o, at) : null;
     if (p) fly(p.lon, p.lat, Math.max(SATELLITE_VIEW_M, p.heightKm * 1000 * OBJECT_VIEW_SCALE));
   }, [viewer, fly]);
+
+  // Letting go of a followed station by its button or the card's close: the camera flies back out over it rather than
+  // staying a few hundred metres from where the station was.
+  const letGo = (o: CatalogueObject) => { follow.stop(); flyToObject(o); };
 
   const openObject = useCallback((feed: FeedName, norad: number, focus = false) => {
     cardToFront();
@@ -654,8 +662,8 @@ export default function GlobeView({ registry, elements }: Props) {
       )}
       {current?.kind === "object" && objectRecord && objectLoaded && (
         <ObjectCard key={`${objectLoaded.feed}-${objectRecord.norad}`} object={objectRecord} loaded={objectLoaded} at={clockDate} now={new Date()}
-          follow={{ state: follow.state, onFollow: (on) => (on ? follow.start(objectRecord) : follow.stop()) }}
-          onBack={common.onBack} onClose={common.onClose} />
+          follow={{ state: follow.state, onFollow: (on) => (on ? follow.start(objectRecord) : letGo(objectRecord)) }}
+          onBack={common.onBack} onClose={() => { if (follow.state) letGo(objectRecord); common.onClose(); }} />
       )}
       {current?.kind === "event" && selectedEvent && (
         <EventSlot {...common} event={selectedEvent} seeText={seeSentence(selectedEvent, orbitPlan(selectedEvent, layerIds, Date.now()))}

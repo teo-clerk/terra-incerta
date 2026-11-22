@@ -45,6 +45,7 @@ test("the ISS's card follows it with its model, fetched only then, and lets go w
   await follow.click();
   await expect(follow).toHaveAttribute("aria-pressed", "true");
   await expect(opened.getByText(/Drawn at true scale where SGP4 puts it/)).toBeVisible({ timeout: 90_000 });
+  await expect(opened.getByRole("status").filter({ hasText: "Following it, with its model." })).toBeAttached();
   await expect(opened).toContainText("Model: NASA");
   // The follow holds as the station moves on (7.7 km a second).
   await page.waitForTimeout(3000);
@@ -62,5 +63,7 @@ test("the ISS's card follows it with its model, fetched only then, and lets go w
 
   await opened.getByRole("button", { name: "Close the card" }).click();
   await expect.poll(() => tracked(page).then((t) => t.id)).toBeNull();
+  // Let go, the camera flies back out over the station instead of staying a few hundred metres from where it was.
+  await expect.poll(() => page.evaluate(() => window.__eoatlas!.cameraHeightKm()), { timeout: 20_000 }).toBeGreaterThan(1500);
   expect(seriousProblems()).toEqual([]);
 });

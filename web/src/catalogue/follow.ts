@@ -56,17 +56,33 @@ export interface Following {
   stop: () => void;
 }
 
-/** Starts following the station: the camera tracks a stand-in entity (no graphics of its own) and the model is a
- * primitive placed each drawn frame at the same place, its nose along the velocity and its top away from the Earth
- * (the models' frame: glTF +Z forward, +Y zenith, which Cesium turns to x forward, z up). ``onLost`` is called if
- * Cesium lets go by itself (a double click elsewhere). */
+/** Each follow holds the render governor under its own name, so a late answer for an earlier one cannot let go of
+ * a newer one's hold. */
+let followCount = 0;
+
+/** Starts following the station: the camera tracks a stand-in entity (only a dot while the model loads) and the model
+ * is a primitive placed each drawn frame at the same place, its nose along the velocity and its top away from the
+ * Earth (the models' frame: glTF +Z forward, +Y zenith, which Cesium turns to x forward, z up). ``on.lost`` is called
+ * if Cesium lets go by itself (a double click elsewhere) or SGP4 can no longer place the station. */
 export function followStation(viewer: CesiumWidget, norad: number, satrec: SatRec, on: { ready: () => void; failed: () => void; lost: () => void }): Following | null {
   const station = STATION_MODELS[norad];
   if (!station) return null;
   const { scene, clock } = viewer;
-  const position = new CallbackPositionProperty((time, result) => stateAt(satrec, time ? JulianDate.toDate(time) : new Date(), result ?? new Cartesian3()), false, ReferenceFrame.FIXED);
+  const owner = `${OWNER}-${++followCount}`;
+  // One SGP4 run per clock time, shared by the stand-in (asked by the follow and the dot) and the model.
+  let cachedMs = Number.NaN;
+  let placed = false;
+  const here = new Cartesian3(), heading = new Cartesian3();
+  const stateFor = (date: Date): boolean => {
+    const ms = date.getTime();
+    if (ms !== cachedMs) { cachedMs = ms; placed = stateAt(satrec, date, here, heading) !== undefined; }
+    return placed;
+  };
+  const position = new CallbackPositionProperty((time, result) =>
+    (stateFor(time ? JulianDate.toDate(time) : JulianDate.toDate(clock.currentTime)) ? Cartesian3.clone(here, result) : undefined), false, ReferenceFrame.FIXED);
   let model: Model | null = null;
   let stopped = false;
+  let lostSoon = false;
   const dot = new CallbackProperty(() => (model?.ready ? Color.TRANSPARENT : LOADING_DOT), false);
   const entity: Entity = viewer.entities.add({ id: `follow-${norad}`, position, viewFrom: station.viewFrom, point: { pixelSize: 5, color: dot } });
   // A flight still under way (opening the card flies to the object) would end far off and leave the follow there.
@@ -74,21 +90,22 @@ export function followStation(viewer: CesiumWidget, norad: number, satrec: SatRe
   viewer.trackedEntity = entity;
   const governor = governorOf(viewer);
   // The model loads over frames that must be drawn, even with the clock paused: held until it is ready.
-  governor?.hold(OWNER, true);
-  const here = new Cartesian3(), heading = new Cartesian3();
+  governor?.hold(owner, true);
+  const release = () => governor?.hold(owner, false);
   const turn = new Matrix3();
   void Model.fromGltfAsync({ url: new URL(station.file, document.baseURI).toString(), minimumPixelSize: 0 }).then((m) => {
     if (stopped || viewer.isDestroyed()) { m.destroy(); return; }
     model = scene.primitives.add(m) as Model;
-    model.readyEvent.addEventListener(() => { governor?.hold(OWNER, false); if (!stopped) on.ready(); });
-    model.errorEvent.addEventListener((error: unknown) => { governor?.hold(OWNER, false); window.reportError(error); if (!stopped) on.failed(); });
-  }).catch((error: unknown) => { governor?.hold(OWNER, false); window.reportError(error); if (!stopped) on.failed(); });
+    model.readyEvent.addEventListener(() => { release(); if (!stopped) on.ready(); });
+    model.errorEvent.addEventListener((error: unknown) => { release(); window.reportError(error); if (!stopped) on.failed(); });
+  }).catch((error: unknown) => { release(); window.reportError(error); if (!stopped) on.failed(); });
   const stopPlace = scene.preRender.addEventListener(() => {
+    const ok = stateFor(JulianDate.toDate(clock.currentTime));
+    // SGP4 gave up on the station (decayed elements): nothing can be followed, and the frozen view would say so to no one.
+    if (!ok && !lostSoon) { lostSoon = true; setTimeout(() => { if (!stopped) on.lost(); }, 0); }
     if (!model) return;
-    const p = stateAt(satrec, JulianDate.toDate(clock.currentTime), here, heading);
-    model.show = p !== undefined;
-    if (!p) return;
-    model.modelMatrix = Matrix4.fromRotationTranslation(FixedFrameTransforms.rotationMatrixFromPositionVelocity(p, heading, undefined, turn), p, model.modelMatrix);
+    model.show = ok;
+    if (ok) model.modelMatrix = Matrix4.fromRotationTranslation(FixedFrameTransforms.rotationMatrixFromPositionVelocity(here, heading, undefined, turn), here, model.modelMatrix);
   });
   const stopLost = viewer.trackedEntityChanged.addEventListener(() => { if (viewer.trackedEntity !== entity) on.lost(); });
   return {
@@ -98,7 +115,7 @@ export function followStation(viewer: CesiumWidget, norad: number, satrec: SatRe
       stopped = true;
       stopLost();
       stopPlace();
-      governor?.hold(OWNER, false);
+      release();
       if (viewer.isDestroyed()) return;
       if (viewer.trackedEntity === entity) viewer.trackedEntity = undefined;
       viewer.entities.remove(entity);

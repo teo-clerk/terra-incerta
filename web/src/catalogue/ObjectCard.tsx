@@ -32,7 +32,8 @@ type Props = {
 function FollowAction({ station, drawn, state, onFollow }: { station: StationModel; drawn: boolean; state: FollowState; onFollow: (on: boolean) => void }) {
   const on = state !== null;
   const status = state?.model === "loading" ? `Loading the station’s model (${station.megabytes.toFixed(1)} MB) from this site…`
-    : state?.model === "failed" ? "The station’s model could not be loaded; the view follows where it is." : "";
+    : state?.model === "failed" ? "The station’s model could not be loaded; the view follows where it is."
+    : state?.model === "ready" ? "Following it, with its model." : "";
   return (
     <>
       {drawn && (

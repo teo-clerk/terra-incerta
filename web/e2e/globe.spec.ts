@@ -353,10 +353,16 @@ test("an overlay shows its key and day, and reads the value under the cursor fro
   // The clock is now and MUR lags: the layer holds at its latest published day and says so.
   await expect(key.locator(".plate-when")).toContainText("latest published");
   const globe = await canvasOrigin(page);
-  await page.mouse.move(globe.x + globe.width / 2, globe.y + globe.height / 2);
-  await page.mouse.move(globe.x + globe.width / 2 + 4, globe.y + globe.height / 2 + 3);
+  // The reading comes from the drawn globe under the cursor: a move made before the tiles there are drawn reads
+  // nothing until the next move, as for a visitor, so the cursor keeps moving a little until it reads.
+  let step = 0;
+  const reading = async () => {
+    step += 1;
+    await page.mouse.move(globe.x + globe.width / 2 + (step % 2) * 4, globe.y + globe.height / 2 + (step % 2) * 3);
+    return (await key.locator(".key-reading").textContent({ timeout: 500 }).catch(() => null)) ?? "";
+  };
   // The reading names the day it is for: the day on screen.
-  await expect(key.locator(".key-reading")).toHaveText(/^Under the cursor, \d{1,2} [A-Z][a-z]{2} \d{4} 18\.00–18\.15 °C$/);
+  await expect.poll(reading, { timeout: 30_000 }).toMatch(/^Under the cursor, \d{1,2} [A-Z][a-z]{2} \d{4} 18\.00–18\.15 °C$/);
 });
 
 test("leaving the globe for another page and coming back keeps the site working", async ({ page }) => {
