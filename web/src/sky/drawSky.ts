@@ -31,14 +31,20 @@ export function drawFace(glow: CanvasImageSource | null, stars: readonly PlacedS
   return canvas;
 }
 
+/** A round Gaussian of σ ``sigma``, squeezed to σ ``across`` at right angles to ``angle`` (placeStars.ts). */
 function drawDot(ctx: CanvasRenderingContext2D, s: PlacedStar): void {
   const reach = 3 * s.sigma + 1;
   const [r, g, b] = s.rgb.map((c) => Math.round(c * 255));
-  const gradient = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, reach);
+  const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, reach);
   for (const t of STOPS) {
     const a = s.alpha * Math.exp(-0.5 * ((t * reach) / s.sigma) ** 2);
     gradient.addColorStop(t, `rgba(${r},${g},${b},${a.toFixed(4)})`);
   }
+  ctx.save();
+  ctx.translate(s.x, s.y);
+  ctx.rotate(s.angle);
+  ctx.scale(1, s.across / s.sigma);
   ctx.fillStyle = gradient;
-  ctx.fillRect(s.x - reach, s.y - reach, 2 * reach, 2 * reach);
+  ctx.fillRect(-reach, -reach, 2 * reach, 2 * reach);
+  ctx.restore();
 }

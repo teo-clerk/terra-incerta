@@ -55,6 +55,12 @@ const TURN_OFF = "Press 0 on the globe, or choose None, to turn it off.";
 
 /** The plate's words while a styled look is on: what it is, where the same idea is measured, whether the keys drawn
  * below it still apply, and how to turn it off. */
+/** What kind of picture a look makes, in a few words, where its plate does not fit (the console's display, a phone's
+ * pill while a sheet is open). The measured look's are its caption's opening: who measured it. */
+export function lookKindWords(look: Look): string {
+  return look.kind === "styled" ? "Styled picture: its colours are changed" : look.caption.slice(0, look.caption.indexOf(":"));
+}
+
 export function lookPlate(look: StyledLook, keyed: boolean): string {
   const instead = look.measuredInstead ? ` ${look.measuredInstead}` : "";
   const keys = keyed ? " Its colours are changed, so the keys below describe the picture without it." : "";

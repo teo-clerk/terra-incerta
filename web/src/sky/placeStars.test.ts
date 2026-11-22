@@ -22,13 +22,21 @@ describe("stars placed on the sky box's faces", () => {
     expect(count(placed)).toBe(1);
   });
 
-  it("sizes a dot for the face's projection, so a star looks the same size at a face's centre and at its edge", () => {
-    // A face pixel spans 2/size radians at the centre and half that at the middle of an edge; the scale is a mean.
+  it("sizes a dot for the face's projection, so a star looks round and the same size at a face's centre and edge", () => {
+    // Along the line from the face's centre a face pixel spans 1 / (1 + u² + v²) of its central angle; across that
+    // line, 1 / √(1 + u² + v²). The dot is an ellipse on the face, so it is round on the sky.
     const J2000 = Date.UTC(2000, 0, 1, 12);
+    const mean = star(0, 0).sigmaPx;
     const centre = placeStars([star(0, 0)], J2000, 1024, 1).positiveX[0];
-    expect(centre.sigma / star(0, 0).sigmaPx).toBeCloseTo(Math.PI / 4, 2);
+    expect(centre.sigma / mean).toBeCloseTo(Math.PI / 4, 2);
+    expect(centre.across / mean).toBeCloseTo(Math.PI / 4, 2);
     const edge = placeStars([star(44.99, 0)], J2000, 1024, 1).positiveX[0];
-    expect(edge.sigma / star(0, 0).sigmaPx).toBeCloseTo(Math.PI / 2, 2);
+    expect(edge.sigma / mean).toBeCloseTo(Math.PI / 2, 2);
+    expect(edge.across / mean).toBeCloseTo((Math.PI / 4) * Math.SQRT2, 2);
+    // Its long axis points away from the face's centre.
+    expect(Math.hypot(edge.x - 512, edge.y - 512)).toBeGreaterThan(500);
+    const away = Math.atan2(edge.y - 512, edge.x - 512);
+    expect(Math.cos(edge.angle - away)).toBeCloseTo(1, 3);
   });
 
   it("draws a star near an edge on both faces, and one near a corner on all three", () => {

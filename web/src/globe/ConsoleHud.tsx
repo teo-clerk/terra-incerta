@@ -3,7 +3,7 @@
 
 import { Cartesian2, Cartographic, type CesiumWidget } from "@cesium/engine";
 import { useEffect, useState } from "react";
-import { LOOKS, type LookId } from "../looks/looks";
+import { LOOKS, lookById, lookKindWords, type LookId } from "../looks/looks";
 import { heightWords, latLonWords, utcWords } from "./hudWords";
 
 type Props = {
@@ -47,6 +47,7 @@ function useView(viewer: CesiumWidget | null): View | null {
 
 export function ConsoleHud({ viewer, at, look, offered, onLook }: Props) {
   const view = useView(viewer);
+  const chosen = look ? lookById(look) : undefined;
   return (
     <section className="console-hud" aria-label="Console">
       <dl className="hud-readouts">
@@ -69,6 +70,8 @@ export function ConsoleHud({ viewer, at, look, offered, onLook }: Props) {
           );
         })}
       </fieldset>
+      {/* Here too, since the corner's plate gives way to an open drawer. */}
+      {chosen && <p className="hud-look-what">{lookKindWords(chosen)}</p>}
     </section>
   );
 }

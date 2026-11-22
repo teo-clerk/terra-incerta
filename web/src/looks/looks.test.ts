@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { LOOKS, MEASURED_LOOKS, STYLED_LOOKS, lookById, lookForKey, lookPlate, measuredPlate } from "./looks";
+import { LOOKS, MEASURED_LOOKS, STYLED_LOOKS, lookById, lookForKey, lookKindWords, lookPlate, measuredPlate } from "./looks";
 
 describe("the looks", () => {
   it("are four styled looks and one measured, each on its own number key, and 0 is the plain picture", () => {
@@ -34,6 +34,13 @@ describe("the looks", () => {
 });
 
 const styled = (id: string) => STYLED_LOOKS.find((l) => l.id === id)!;
+
+describe("a look's kind in a few words, where its plate does not fit", () => {
+  it("says a styled look changes the colours, and names the measured look's instrument", () => {
+    for (const look of STYLED_LOOKS) expect(lookKindWords(look)).toBe("Styled picture: its colours are changed");
+    expect(lookKindWords(MEASURED_LOOKS[0])).toBe("Measured by VIIRS on NOAA-20");
+  });
+});
 
 describe("the plate while a styled look is on", () => {
   it("names the look and how to turn it off, and says the keys no longer apply only when a key is drawn", () => {

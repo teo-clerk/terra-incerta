@@ -65,6 +65,16 @@
   .hud-look:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; box-shadow: 0 0 0 2px var(--focus-halo); }
   .hud-look kbd { display: none; }
   .has-card .console-hud, .has-drawer .console-hud { display: none; }
+  /* …and while it does, a look that is on still says what it is, and can be turned off, from a pill in its place. */
+  .has-card .look-pill, .has-drawer .look-pill {
+    position: absolute; z-index: 4; left: var(--gutter); right: var(--gutter);
+    top: calc(var(--top) + var(--search-h) + var(--tabs-h) + var(--clock-h) + 3 * var(--s2));
+    display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 14px; border-radius: 18px;
+    background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: var(--rim), var(--shadow);
+    font-size: 13px; line-height: 18px;
+  }
+  .look-pill-text { flex: 1; min-width: 0; }
+  .look-pill-off { flex: none; min-height: 34px; padding: 0 14px; border-radius: 999px; }
   /* The invitation and the corner's plates share the foot. A look's plate (which says what the picture is) wins. */
   .globe-wrap:has(.invitation):not(:has(.look-plate)) .hud-corner { display: none; }
   .globe-wrap:has(.look-plate) .invitation { display: none; }

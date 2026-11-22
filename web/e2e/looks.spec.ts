@@ -157,6 +157,12 @@ test("console mode: the header switch shows the readouts and the looks, calm mod
   await hud(page).getByRole("radio", { name: "Noir" }).check();
   await expect(plate(page)).toContainText("black and white");
   expect(await stages(page)).toEqual(["look_noir"]);
+  await expect(page.getByRole("application")).toHaveAttribute("aria-keyshortcuts", "0 1 2 3 4 5 Plus -");
+  // With a drawer open the corner's plate gives way; the display still says what kind of picture this is.
+  await page.getByRole("button", { name: "Layers", exact: true }).click();
+  await expect(plate(page)).toBeHidden();
+  await expect(hud(page)).toContainText("Styled picture: its colours are changed");
+  await page.getByRole("button", { name: "Layers", exact: true }).click();
 
   // Leaving turns the look off, and the keys go back to doing nothing.
   await modeSwitch(page).click();
@@ -181,7 +187,7 @@ test("console mode: the header switch shows the readouts and the looks, calm mod
   await expect(modeSwitch(page)).toHaveCount(0);
 });
 
-test("on a phone a look's plate takes the invitation's place at the foot, and gives it back when the look is off", async ({ page }) => {
+test("on a phone a look's plate takes the invitation's place at the foot, and a pill names it while a sheet is open", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openGlobe(page);
   const invitation = page.getByRole("region", { name: "Today's story" });
@@ -194,6 +200,20 @@ test("on a phone a look's plate takes the invitation's place at the foot, and gi
   await hud(page).getByRole("radio", { name: "None" }).check();
   await expect(plate(page)).toHaveCount(0);
   await expect(invitation).toBeVisible();
+
+  // A sheet hides the display and the plates: a pill still names the look, says it is styled, and turns it off.
+  const pill = page.locator(".look-pill");
+  await expect(pill).toBeHidden();
+  await hud(page).getByRole("radio", { name: "CRT" }).check();
+  await page.getByRole("button", { name: "Satellites", exact: true }).click();
+  await expect(hud(page)).toBeHidden();
+  await expect(plate(page)).toBeHidden();
+  await expect(pill).toBeVisible();
+  await expect(pill).toContainText("CRT");
+  await expect(pill).toContainText("Styled picture: its colours are changed");
+  await pill.getByRole("button", { name: "Turn the look off" }).click();
+  await expect(pill).toHaveCount(0);
+  expect(await stages(page)).toEqual([]);
 });
 
 test("the measured thermal look holds VIIRS brightness temperature on with its key in kelvin, and gives the visitor's own switches back", async ({ page }) => {

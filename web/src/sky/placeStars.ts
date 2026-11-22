@@ -11,8 +11,12 @@ import type { Star, Vec3 } from "./stars";
 export interface PlacedStar {
   x: number;
   y: number;
-  /** Gaussian σ in face pixels. */
+  /** Gaussian σ in face pixels along the line from the face's centre… */
   sigma: number;
+  /** …and across it (at most ``sigma``: a dot is an ellipse on the face, so it is round on the sky). */
+  across: number;
+  /** The direction of that line on the face, radians. */
+  angle: number;
   alpha: number;
   rgb: Vec3;
 }
@@ -20,12 +24,15 @@ export interface PlacedStar {
 /** A dot's reach past its centre: three σ and a pixel. */
 const reach = (sigma: number) => 3 * sigma + 1;
 
-/** σ in face pixels at a point of a face, from σ at the face's mean scale (a quarter turn over ``size``). A face
- * pixel spans 2/size radians at the centre and less towards the edges, by 1 / (1 + u² + v²) along the radius, with
- * u and v the point's place from −1 to 1; so a dot keeps one size on screen wherever it falls. */
-function sigmaAt(x: number, y: number, size: number, meanSigma: number): number {
+/** A dot's shape at a point of a face, from σ at the face's mean scale (a quarter turn over ``size``). A face pixel
+ * spans 2/size radians at the centre and less towards the edges: by 1 / (1 + u² + v²) along the line from the centre
+ * and 1 / √(1 + u² + v²) across it, with u and v the point's place from −1 to 1. Stretched by those, a dot keeps one
+ * round size on screen wherever it falls. */
+function shapeAt(x: number, y: number, size: number, meanSigma: number): Pick<PlacedStar, "sigma" | "across" | "angle"> {
   const u = (2 * x) / size - 1, v = (2 * y) / size - 1;
-  return meanSigma * (Math.PI / 4) * (1 + u * u + v * v);
+  const stretch = 1 + u * u + v * v;
+  const central = meanSigma * (Math.PI / 4);
+  return { sigma: central * stretch, across: central * Math.sqrt(stretch), angle: Math.atan2(v, u) };
 }
 
 export function placeStars(stars: readonly Star[], atMs: number, size: number, pxScale: number): Record<Face, PlacedStar[]> {
@@ -35,16 +42,16 @@ export function placeStars(stars: readonly Star[], atMs: number, size: number, p
     const d = applyMatrix(toDate, star.dir);
     const meanSigma = star.sigmaPx * pxScale;
     const own = facePixel(d, size);
-    const sigma = sigmaAt(own.x, own.y, size, meanSigma);
-    const margin = reach(sigma);
-    out[own.face].push({ x: own.x, y: own.y, sigma, alpha: star.alpha, rgb: star.rgb });
+    const shape = shapeAt(own.x, own.y, size, meanSigma);
+    const margin = reach(shape.sigma);
+    out[own.face].push({ x: own.x, y: own.y, ...shape, alpha: star.alpha, rgb: star.rgb });
     const nearEdge = own.x < margin || own.y < margin || own.x > size - margin || own.y > size - margin;
     if (!nearEdge) continue;
     for (const face of FACES) {
       if (face === own.face) continue;
       const p = onFace(d, face, size);
       if (p && p.x > -margin && p.y > -margin && p.x < size + margin && p.y < size + margin) {
-        out[face].push({ ...p, sigma: sigmaAt(p.x, p.y, size, meanSigma), alpha: star.alpha, rgb: star.rgb });
+        out[face].push({ ...p, ...shapeAt(p.x, p.y, size, meanSigma), alpha: star.alpha, rgb: star.rgb });
       }
     }
   }

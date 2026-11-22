@@ -177,9 +177,10 @@ test("two tiles of one pass in two UTM zones are joined at their seam with no ga
   const kmEast = 1 / (111.32 * Math.cos((SCENE.centre.lat * Math.PI) / 180));
   const at = (km: number) => page.evaluate(([lon, lat]) => window.__eoatlas!.pixelAt(lon, lat), [SCENE.centre.lon + km * kmEast, SCENE.centre.lat]);
   const { east, west } = SCENE.seam;
+  // Each tile arrives on its own (later under load): wait for each side, as the end state must hold for both.
   await expect.poll(() => at(-6).then((c) => close(c, west.rgb)), { timeout: 45_000 }).toBe(true);
-  expect(close(await at(4), east.rgb)).toBe(true);
-  expect(close(await at(-1), east.rgb)).toBe(true);
+  await expect.poll(() => at(4).then((c) => close(c, east.rgb)), { timeout: 45_000 }).toBe(true);
+  await expect.poll(() => at(-1).then((c) => close(c, east.rgb)), { timeout: 45_000 }).toBe(true);
   // A row across the seam, from 5 km to 1 km west of the middle: every pixel is one tile, the other, or the blend of
   // the two where the top one's edge fades; nothing darker, which would be the globe or a black edge showing through.
   const [x0, x1] = await Promise.all([-5, -1].map((km) => page.evaluate(([lon, lat]) => window.__eoatlas!.pageXYOf(lon, lat, 0),

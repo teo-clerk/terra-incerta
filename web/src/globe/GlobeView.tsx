@@ -58,7 +58,7 @@ import { useRideAlong } from "./useRideAlong";
 import { reveal, type Drawer } from "./reveal";
 import { useTestHook } from "./useTestHook";
 import { useExit } from "../ui/exit";
-import { lookById, lookForKey, lookPlate, measuredPlate, type LookId } from "../looks/looks";
+import { lookById, lookForKey, lookKindWords, lookPlate, measuredPlate, type LookId } from "../looks/looks";
 import { useLooks } from "../looks/useLooks";
 import { useConsoleMode } from "../ui/consoleMode";
 import { ConsoleHud } from "./ConsoleHud";
@@ -534,10 +534,17 @@ export default function GlobeView({ registry, elements }: Props) {
   return (
     <div className={`globe-wrap front-${front}${hasCard ? " has-card" : ""}${drawer ? " has-drawer" : ""}${cardLeaving ? " card-leaving" : ""}${drawerLeaving ? " drawer-leaving" : ""}`}>
       <div ref={container} className="globe" role="application" tabIndex={0} onKeyDown={handleGlobeKey}
-        aria-keyshortcuts={consoleOn ? "0 1 2 3 4 5 + -" : "+ -"}
+        aria-keyshortcuts={consoleOn ? "0 1 2 3 4 5 Plus -" : "Plus -"}
         aria-label={`Globe lit by the real sun. Click a satellite, an event or a place to open its card, or use the Layers, Events, Satellites and Places lists. Plus and minus keys zoom.${consoleOn ? " Number keys 1 to 4 choose a styled look, 5 the measured thermal view, 0 the plain picture." : ""}`} />
       <SplitHandle viewer={viewer} view={pair} onLeave={focusGlobe} />
       {consoleOn && <ConsoleHud viewer={viewer} at={clockDate} look={look} offered={lookOffered} onLook={setLook} />}
+      {/* Shown on a phone only while a sheet hides the display and the plates (narrow.css). */}
+      {lookDef && (
+        <div className="look-pill">
+          <span className="look-pill-text"><strong>{lookDef.name}</strong> · {lookKindWords(lookDef)}</span>
+          <button type="button" className="tile-button look-pill-off" aria-label="Turn the look off" onClick={() => setLook(null)}>Off</button>
+        </div>
+      )}
       {/* Kept mounted, so a change of look is announced (a live region added with its text often is not). */}
       <p className="visually-hidden" role="status">{consoleOn ? lookText ?? "No look: the plain picture." : ""}</p>
       <div className="hud-top">
