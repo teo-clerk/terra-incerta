@@ -8,6 +8,7 @@ import { isoDay } from "../layers/days";
 import type { Layer } from "../lib/types";
 import { cameraHeightKm, createViewer, homeHeightM, viewFade } from "./cesium";
 import { landingBand } from "./flight";
+import { governRendering } from "./renderGovernor";
 import { landingPitch } from "./framing";
 
 const CLOCK_SAMPLE_MS = 250;
@@ -22,9 +23,12 @@ export function useViewer(container: RefObject<HTMLDivElement | null>, credits?:
   useEffect(() => {
     if (!container.current) return;
     const v = createViewer(container.current, credits?.current ?? undefined);
+    // It draws only when something changes (renderGovernor.ts).
+    const governor = governRendering(v);
     setViewer(v);
     return () => {
       setViewer(null);
+      governor.stop();
       if (v.isDestroyed()) return;
       try {
         v.destroy();

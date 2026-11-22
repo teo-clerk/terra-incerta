@@ -4,6 +4,7 @@
 
 import { PostProcessStage, type CesiumWidget } from "@cesium/engine";
 import { useEffect, useRef } from "react";
+import { governorOf } from "../globe/renderGovernor";
 import type { StyledLookId } from "./looks";
 import { CRT } from "./shaders/crt";
 import { NIGHT_VISION } from "./shaders/nightVision";
@@ -40,8 +41,16 @@ export function useLooks(viewer: CesiumWidget | null, look: StyledLookId | null,
       stages.current.set(look, stage);
     }
     for (const [id, stage] of stages.current) stage.enabled = id === look;
-    viewer.scene.requestRender();
+    governorOf(viewer)?.wake();
   }, [viewer, look]);
+
+  // Its grain and scan lines change every frame, so the globe keeps drawing while it moves (renderGovernor.ts).
+  useEffect(() => {
+    const governor = governorOf(viewer);
+    if (!governor) return;
+    governor.hold("look", look !== null && !reduceMotion);
+    return () => governor.hold("look", false);
+  }, [viewer, look, reduceMotion]);
 
   useEffect(() => {
     if (!viewer || !look) return;

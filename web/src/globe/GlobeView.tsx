@@ -51,6 +51,7 @@ import { parseDeepLink, sameSelection, sightPlace, useSelection } from "./select
 import { flyOblique, flyOver, ONE_SHEET_QUERY } from "./flight";
 import { useFleet } from "./useFleet";
 import { useFontsReady, useMapLayer, usePicking, usePlaceSign, useSatelliteLayer } from "./useGlobeScene";
+import { governorOf } from "./renderGovernor";
 import { useImagery } from "./useImagery";
 import { useLayerKey } from "./useLayerKey";
 import { useRideAlong } from "./useRideAlong";
@@ -95,6 +96,8 @@ export default function GlobeView({ registry, elements }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const credits = useRef<HTMLDivElement>(null);
   const viewer = useViewer(container, credits);
+  // Whatever a render of this view changed in the scene gets drawn: the globe draws on demand (renderGovernor.ts).
+  useEffect(() => { governorOf(viewer)?.wake(); });
   const fontsReady = useFontsReady();
   const reduceMotion = usePrefersReducedMotion();
   // Console mode (header switch): the heads-up display and the looks (looks/looks.ts). Leaving it turns the look off;
@@ -357,7 +360,8 @@ export default function GlobeView({ registry, elements }: Props) {
     if (viewer) viewer.clock.shouldAnimate = false;
     const wanted = layerList.filter((id) => layerIds.has(id));
     heldOverlays.current.filter((id) => !wanted.includes(id)).forEach((id) => imagery.toggle(id, false));
-    heldOverlays.current = wanted.filter((id) => !imagery.enabled[id] && layers?.find((l) => l.id === id)?.category === "overlay");
+    // The visitor's own switches, not the drawn ones: an overlay of theirs hidden under the measured look stays theirs.
+    heldOverlays.current = wanted.filter((id) => !imagery.chosen[id] && layers?.find((l) => l.id === id)?.category === "overlay");
     wanted.forEach((id) => imagery.toggle(id, true));
     if (drawerHadFocus) requestAnimationFrame(() => document.querySelector<HTMLElement>(".card .card-title")?.focus({ preventScroll: true }));
   };

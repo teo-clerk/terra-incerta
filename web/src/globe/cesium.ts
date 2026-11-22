@@ -216,6 +216,8 @@ export function imageryLayerFor(layer: Layer, day: string): ImageryLayer | null 
 
 export interface FrameStats {
   frames: number;
+  /** Frames drawn since the page started counting (``frames`` is the last 600 only). */
+  drawn: number;
   medianMs: number;
   p95Ms: number;
 }
@@ -224,7 +226,9 @@ export interface FrameStats {
 export function trackFrameTimes(viewer: CesiumWidget, keep = 600): { stats: () => FrameStats; stop: () => void } {
   const times: number[] = [];
   let last = performance.now();
+  let drawn = 0;
   const remove = viewer.scene.postRender.addEventListener(() => {
+    drawn += 1;
     const now = performance.now();
     times.push(now - last);
     if (times.length > keep) times.shift();
@@ -233,7 +237,7 @@ export function trackFrameTimes(viewer: CesiumWidget, keep = 600): { stats: () =
   const stats = (): FrameStats => {
     const sorted = [...times].sort((a, b) => a - b);
     const at = (q: number) => sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))] ?? NaN;
-    return { frames: sorted.length, medianMs: at(0.5), p95Ms: at(0.95) };
+    return { frames: sorted.length, drawn, medianMs: at(0.5), p95Ms: at(0.95) };
   };
   return { stats, stop: remove };
 }

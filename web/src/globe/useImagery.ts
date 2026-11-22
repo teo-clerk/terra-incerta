@@ -21,6 +21,8 @@ const SWAP_TIMEOUT_MS = 10_000;
 export interface ImageryState {
   /** The switches as drawn: the visitor's, with a held layer on. */
   enabled: Readonly<Record<string, boolean>>;
+  /** The visitor's own switches, under any hold. */
+  chosen: Readonly<Record<string, boolean>>;
   opacity: Record<string, number>;
   failing: Record<string, boolean>;
   /** The day each layer is showing now. */
@@ -172,6 +174,7 @@ export function useImagery(viewer: CesiumWidget | null, layers: Layer[] | null, 
 
   return {
     enabled,
+    chosen,
     opacity,
     failing,
     shown,

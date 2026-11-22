@@ -8,6 +8,7 @@ import type { SatelliteLayer } from "../satellites/entities";
 import type { TileStats } from "../sentinel2/tiles";
 import { EARTH_RADIUS_M } from "./framing";
 import type { MapLayer } from "./mapLayer";
+import { governorOf } from "./renderGovernor";
 import { cameraHeightKm, trackFrameTimes, type FrameStats } from "./cesium";
 import type { ScreenPoint } from "./picking";
 
@@ -104,8 +105,10 @@ export function useTestHook(viewer: CesiumWidget | null, layers: Layers, refresh
       clockDay: () => JulianDate.toDate(viewer.clock.currentTime).toISOString().slice(0, 10),
       satellitePoints: () => layersRef.current.satellites?.screenPoints() ?? [],
       eventPoints: () => layersRef.current.events?.screenPoints() ?? [],
-      missingLetters: () => missingLetters(viewer),
+      // Both read what the frames after a change have laid out, so they ask for those frames (renderGovernor.ts).
+      missingLetters: () => { governorOf(viewer)?.wake(); return missingLetters(viewer); },
       shown: () => {
+        governorOf(viewer)?.wake();
         const { satellites, events, names, sign } = layersRef.current;
         return {
           satellites: satellites?.screenPoints().length ?? 0,
@@ -143,6 +146,7 @@ export function useTestHook(viewer: CesiumWidget | null, layers: Layers, refresh
         if (viewer.camera.frustum instanceof PerspectiveFrustum) viewer.camera.frustum.fov = (fovDeg * Math.PI) / 180;
       },
       centreRow: (n) => {
+        viewer.scene.requestRender();
         viewer.render();
         const { width, height } = viewer.canvas;
         const x = Math.round(width / 2 - n / 2), y = Math.round(height / 2);
@@ -163,7 +167,9 @@ export function useTestHook(viewer: CesiumWidget | null, layers: Layers, refresh
       pixelRow: (lon, lat, n) => {
         const at = SceneTransforms.worldToWindowCoordinates(viewer.scene, Cartesian3.fromDegrees(lon, lat, 0));
         if (!at) return null;
-        // The drawing buffer is only readable in the task that rendered it, so render and copy it here.
+        // The drawing buffer is only readable in the task that rendered it, so render (asking for the frame: the globe
+        // draws on demand) and copy it here.
+        viewer.scene.requestRender();
         viewer.render();
         const ratio = viewer.canvas.width / viewer.canvas.clientWidth;
         const x = Math.round(at.x * ratio), y = Math.round(at.y * ratio);

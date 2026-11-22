@@ -48,3 +48,4 @@ in [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md).
 | `src/styles/surveillance.js` | `web/src/looks/shaders/nightVision.ts` | 2, stage 1 | No HUD, clock or REC; halo 25 taps (was 121); CSS-pixel scan lines; motion off under reduced motion |
 | `src/styles/retro.js` | `web/src/looks/shaders/crt.ts` | 2, stage 1 | Constant Bayer table; CSS-pixel cells and stripes; jitter, flicker, glitches and rolling scan off under reduced motion |
 | `src/data/local_data/sky/` (data) | `web/public/data/sky/` | 2, stage 0 | Copied unchanged; see THIRD_PARTY_NOTICES.md for their own terms |
+| `src/renderGovernor.js` (idea only) | `web/src/globe/renderHolds.ts`, `renderGovernor.ts` | 2, stage 6 | No code: holds kept by owner and drawing on demand when none is held; woken coarsely with a tail of frames instead of call by call |
