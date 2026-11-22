@@ -6,6 +6,7 @@ import { ageText, formatDate, formatTime, daysBetween } from "../lib/format";
 import { predictedErrorKm } from "../lib/maths";
 import type { ErrorModel, SatelliteRecord } from "../lib/types";
 import { describePoint, type PlaceIndex } from "../place/search";
+import { bandReachKm } from "../satellites/band";
 import type { Tracked } from "../satellites/orbit";
 import { Card, Deeper } from "../ui/Card";
 import { Icon } from "../ui/Icon";
@@ -65,7 +66,9 @@ function HowSure({ t, record, now, errorModel }: { t: Tracked | null; record: Sa
       <p>
         Its position is propagated in your browser with SGP4 from orbit data issued {formatDate(t.epoch)} {formatTime(t.epoch)} UTC,
         {" "}{ageText(age)} {age >= 0 ? "before" : "after"} the time shown.
-        {errorKm !== null && <> At that age the measured error model puts it within about {errorKm < 1 ? "1" : errorKm.toFixed(0)} km of where it is drawn: the pale band along its path on the globe reaches that far ahead of it and behind it.</>}
+        {errorKm !== null && <> At that age the measured error model puts it within about {errorKm < 1 ? "1" : errorKm.toFixed(0)} km of where it is drawn: {errorKm <= bandReachKm(t.satrec)
+          ? "the pale band along its path on the globe reaches that far ahead of it and behind it."
+          : "farther than the pale band along its path on the globe, which stops a quarter of an orbit ahead of it and behind it."}</>}
       </p>
       <p>
         Past {record.age_limit_days.toFixed(1)} days from that epoch the error would exceed a tenth of its swath, and it is taken off the

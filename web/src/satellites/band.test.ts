@@ -2,7 +2,7 @@ import { Cartesian3 } from "@cesium/core";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { ElementsFile } from "../lib/types";
-import { bandHalfKm, bandPoints } from "./band";
+import { bandHalfKm, bandPoints, bandReachKm } from "./band";
 import { subPoint, track, type Tracked } from "./orbit";
 
 const elements = JSON.parse(readFileSync(new URL("../../public/data/elements.json", import.meta.url), "utf8")) as ElementsFile;
@@ -31,6 +31,22 @@ describe("the uncertainty band along a curated satellite's path", () => {
     const ps = bandPoints(fleet[0].satrec, AT, 2000)!;
     const chord = Math.hypot(ps.at(-1)!.x - ps[0].x, ps.at(-1)!.y - ps[0].y, ps.at(-1)!.z - ps[0].z) / 1000;
     expect(chord).toBeLessThan(arcKm(ps) - 10);
+  });
+
+  it("reaches at most a quarter of an orbit each way, in steps short enough to stay on the orbit", () => {
+    const t = fleet[0];
+    const ps = bandPoints(t.satrec, AT, 100_000)!;
+    const periodS = ((2 * Math.PI) / t.satrec.no) * 60;
+    const r = Math.hypot(ps[0].x, ps[0].y, ps[0].z) / 1000;
+    // Half an orbit long, give or take the orbit's own shape.
+    expect(arcKm(ps)).toBeGreaterThan(0.9 * Math.PI * r);
+    expect(arcKm(ps)).toBeLessThan(1.1 * Math.PI * r);
+    expect(ps.length % 2).toBe(1);
+    for (let k = 1; k < ps.length; k++) expect(Math.hypot(ps[k].x - ps[k - 1].x, ps[k].y - ps[k - 1].y, ps[k].z - ps[k - 1].z) / 1000).toBeLessThan(600);
+    // The reach the card states is the same quarter orbit, within the orbit's own shape.
+    expect(bandReachKm(t.satrec)).toBeGreaterThan(0.45 * arcKm(ps));
+    expect(bandReachKm(t.satrec)).toBeLessThan(0.55 * arcKm(ps) * 1.1);
+    expect(periodS).toBeGreaterThan(80 * 60);
   });
 
   it("is nothing for no error or a broken one", () => {

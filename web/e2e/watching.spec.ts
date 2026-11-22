@@ -38,7 +38,8 @@ test("a point's card says what is watching it only when asked: Galileo overhead 
   await expect(status).toBeAttached({ timeout: 90_000 });
   const passes = opened.getByRole("list", { name: "Passes to see with the eye" }).getByRole("button");
   if (await passes.count() > 0) {
-    await expect(passes.first()).toContainText(/\d\d:\d\d to \d\d:\d\d UTC, from the [NESW]{1,3} to the [NESW]{1,3}, highest \d+° in the [NESW]{1,3}/);
+    const word = "(north|east|south|west)(-(north|east|south|west)){0,2}";
+    await expect(passes.first()).toContainText(new RegExp(`\\d\\d:\\d\\d to \\d\\d:\\d\\d UTC, from the ${word} to the ${word}, highest \\d+° in the ${word}`));
     const name = (await passes.first().locator(".sat-name").textContent())!;
     await passes.first().click();
     await expect(page.getByRole("complementary", { name })).toBeVisible();

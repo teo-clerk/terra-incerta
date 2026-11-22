@@ -51,6 +51,8 @@ describe("passes over a place", () => {
     expect(findNextSatellitePass({ satrec: iss, latDeg: 91, lonDeg: 0, fromMs: AT })).toBeNull();
     expect(findNextSatellitePass({ satrec: iss, ...ROME, fromMs: AT, horizonHours: 0 })).toBeNull();
     expect(findNextSatellitePass({ satrec: iss, ...ROME, fromMs: AT, horizonHours: 100 })).toBeNull();
+    expect(findNextSatellitePass({ satrec: iss, ...ROME, fromMs: AT, coarseStepSec: 0 })).toBeNull();
+    expect(findNextSatellitePass({ satrec: iss, ...ROME, fromMs: AT, fineStepSec: 0 })).toBeNull();
   });
 });
 

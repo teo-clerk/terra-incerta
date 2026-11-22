@@ -44,9 +44,14 @@ export interface TonightPass extends Pass {
   name: string;
 }
 
-/** The objects Sky tonight looks at: CelesTrak's "visual" group (the brightest) and the two stations. */
+/** Orbits slower than this (periods over six hours: navigation and geostationary heights) are too far to see with the
+ * eye, and one in view for the whole day would make a long search. */
+const MIN_TONIGHT_REVS_PER_DAY = 4;
+
+/** The objects Sky tonight looks at: CelesTrak's "visual" group (the brightest) and the two stations, in orbits low
+ * enough to see. */
 export const tonightCandidates = (objects: readonly CatalogueObject[]) =>
-  objects.filter((o) => o.satrec && (o.groups.includes("visual") || STATION_NORADS.includes(o.norad)));
+  objects.filter((o) => o.satrec && o.meanMotion >= MIN_TONIGHT_REVS_PER_DAY && (o.groups.includes("visual") || STATION_NORADS.includes(o.norad)));
 
 /** Passes in the next day that can be seen with the eye from the place, by time of rising; worked out a few objects
  * at a time between frames. Rejects with the signal's reason when aborted. */

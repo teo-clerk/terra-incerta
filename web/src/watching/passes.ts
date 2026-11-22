@@ -1,6 +1,6 @@
 // Ported from God's Eye View 0.3.0 (MIT, © 2026 Bilawal Sidhu): src/data/satellitePass.js
 // Its scan pattern comes, as its own header says, from skylight (MIT), shared/src/celestial.ts nextISSPass.
-// Changes: TypeScript, with the inputs typed (the place, the span and the elevation still checked at run time); the
+// Changes: TypeScript, with the inputs typed (and still checked at run time, as the original does); the
 // directions at set and at the peak added; passesWithin (every pass in a span) added; named constants. The method is
 // unchanged.
 //
@@ -175,8 +175,9 @@ export function findNextSatellitePass({
   satrec, latDeg, lonDeg, fromMs, minElevDeg = 10, horizonHours = 24, coarseStepSec = 20, fineStepSec = 5,
   requireVisible = false, maxSunElevDeg = -6,
 }: PassSearch): Pass | null {
-  if (![latDeg, lonDeg, fromMs, minElevDeg, horizonHours].every(Number.isFinite) || Math.abs(latDeg) > 90 || Math.abs(lonDeg) > 180
-    || minElevDeg < 0 || minElevDeg > 90 || horizonHours <= 0 || horizonHours > MAX_HORIZON_H) return null;
+  if (![latDeg, lonDeg, fromMs, minElevDeg, horizonHours, coarseStepSec, fineStepSec, maxSunElevDeg].every(Number.isFinite)
+    || Math.abs(latDeg) > 90 || Math.abs(lonDeg) > 180 || minElevDeg < 0 || minElevDeg > 90 || horizonHours <= 0
+    || horizonHours > MAX_HORIZON_H || coarseStepSec < 1 || coarseStepSec > 120 || fineStepSec < 0.1 || fineStepSec > 60) return null;
   const horizonMs = fromMs + horizonHours * HOUR_MS;
   const coarseMs = coarseStepSec * 1000;
   const fineMs = Math.max(1000, fineStepSec * 1000);

@@ -3,11 +3,11 @@
 // with a sky plot of every navigation satellite above its horizon, and which satellites it can see with the eye in the
 // next day (Sky tonight, ported from God's Eye View: see passes.ts). Times are the clock's, in UTC, like the clock.
 
-import { useEffect, useMemo, useState } from "react";
-import type { FeedName } from "../catalogue/decode";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import type { CatalogueObject, FeedName } from "../catalogue/decode";
 import type { CatalogueView } from "../catalogue/useCatalogue";
 import { formatTime } from "../lib/format";
-import { compassPoint } from "./compass";
+import { compassWords } from "./compass";
 import { Mark, SkyPlot } from "./SkyPlot";
 import { CONSTELLATIONS, gnssSky, OVERHEAD_MIN_ELEV_DEG, overhead, skyTonight, tonightCandidates, type TonightPass } from "./sky";
 
@@ -20,13 +20,15 @@ const TONIGHT_BLOCK_MS = 6 * HOUR_MS;
 const TONIGHT_SPAN_H = 30;
 const SHOWN_PASSES = 10;
 
-type Tonight = { key: string; passes: TonightPass[] } | null;
+/** The passes worked out for a place and a block of clock time; kept, for the same place, until the next block's are
+ * ready, so the list does not blink each six hours of clock time. */
+type Tonight = { place: string; block: number; passes: TonightPass[] } | { place: string; block: number; failed: true };
 
 function passLine(p: TonightPass): string {
-  return `${formatTime(new Date(p.riseMs))} to ${formatTime(new Date(p.setMs))} UTC, from the ${compassPoint(p.riseAzDeg)} to the ${compassPoint(p.setAzDeg)}, highest ${Math.round(p.maxElevDeg)}° in the ${compassPoint(p.maxAzDeg)}`;
+  return `${formatTime(new Date(p.riseMs))} to ${formatTime(new Date(p.setMs))} UTC, from the ${compassWords(p.riseAzDeg)} to the ${compassWords(p.setAzDeg)}, highest ${Math.round(p.maxElevDeg)}° in the ${compassWords(p.maxAzDeg)}`;
 }
 
-function Galileo({ objects, latDeg, lonDeg, at }: { objects: Parameters<typeof gnssSky>[0]; latDeg: number; lonDeg: number; at: Date }) {
+function Galileo({ objects, latDeg, lonDeg, at }: { objects: readonly CatalogueObject[]; latDeg: number; lonDeg: number; at: Date }) {
   const minute = Math.floor(at.getTime() / MINUTE_MS);
   const sky = useMemo(() => gnssSky(objects, latDeg, lonDeg, minute * MINUTE_MS), [objects, latDeg, lonDeg, minute]);
   const counts = CONSTELLATIONS.map((c) => ({ c, above: sky.filter((p) => p.constellation === c).length, high: overhead(sky, c) }));
@@ -34,7 +36,7 @@ function Galileo({ objects, latDeg, lonDeg, at }: { objects: Parameters<typeof g
   const label = `Sky plot at ${formatTime(new Date(minute * MINUTE_MS))} UTC: ${counts.map(({ c, above }) => `${above} ${c}`).join(", ")} above the horizon.`;
   return (
     <>
-      <h4 className="watch-h">Galileo over your head</h4>
+      <h3 className="watch-h">Galileo over your head</h3>
       <p>
         {galileo} of Europe&rsquo;s Galileo satellites {galileo === 1 ? "is" : "are"} more than {OVERHEAD_MIN_ELEV_DEG}° above this place&rsquo;s
         horizon at {formatTime(new Date(minute * MINUTE_MS))} UTC; a receiver needs four to fix where it is.
@@ -52,62 +54,81 @@ function Galileo({ objects, latDeg, lonDeg, at }: { objects: Parameters<typeof g
   );
 }
 
-function SkyTonight({ objects, latDeg, lonDeg, at, onOpen }: { objects: Parameters<typeof tonightCandidates>[0]; latDeg: number; lonDeg: number; at: Date; onOpen: Props["onOpen"] }) {
-  const block = Math.floor(at.getTime() / TONIGHT_BLOCK_MS) * TONIGHT_BLOCK_MS;
-  const key = `${latDeg},${lonDeg},${block}`;
-  const [tonight, setTonight] = useState<Tonight>(null);
-  useEffect(() => {
-    const abort = new AbortController();
-    skyTonight(tonightCandidates(objects), latDeg, lonDeg, block, abort.signal, TONIGHT_SPAN_H)
-      .then((passes) => setTonight({ key, passes }))
-      .catch(() => undefined);
-    return () => abort.abort(new Error("left"));
-  }, [objects, latDeg, lonDeg, block, key]);
-  const now = at.getTime();
-  const ready = tonight?.key === key;
-  const ahead = ready ? tonight.passes.filter((p) => p.setMs > now && p.riseMs < now + 24 * HOUR_MS) : [];
+function SkyTonight({ passes, failed, onRetry, onOpen }: { passes: readonly TonightPass[]; failed: boolean; onRetry: () => void; onOpen: Props["onOpen"] }) {
   return (
     <>
-      <h4 className="watch-h">Sky tonight</h4>
-      <p role="status" className="drawer-note">
-        {!ready ? "Working out the passes…" : ahead.length === 0 ? "No satellite in the list can be seen from here in the next day." : `${ahead.length} pass${ahead.length === 1 ? "" : "es"} to see with the eye in the next day.`}
-      </p>
-      {ahead.length > 0 && (
+      <h3 className="watch-h">Sky tonight</h3>
+      {failed && <button type="button" className="link-button" onClick={onRetry}>Work them out again</button>}
+      {passes.length > 0 && (
         <ul className="sat-list tonight-list" role="list" aria-label="Passes to see with the eye">
-          {ahead.slice(0, SHOWN_PASSES).map((p) => (
+          {passes.slice(0, SHOWN_PASSES).map((p) => (
             <li key={`${p.norad}-${p.riseMs}`}>
               <button type="button" className="sat-row finder-row" onClick={() => onOpen("catalogue", p.norad)}>
-                <span className="sat-name">{p.name}</span>
+                <span className="sat-name">{p.name}</span>{", "}
                 <span className="sat-kind">{passLine(p)}</span>
               </button>
             </li>
           ))}
         </ul>
       )}
-      {ahead.length > SHOWN_PASSES && <p className="drawer-note">And {ahead.length - SHOWN_PASSES} more later.</p>}
+      {passes.length > SHOWN_PASSES && <p className="drawer-note">And {passes.length - SHOWN_PASSES} more later.</p>}
       <p className="drawer-note">
-        From CelesTrak&rsquo;s brightest-satellites group and the two crewed stations: a pass counts when the satellite is in
-        sunlight while your sky is dark (the Sun 6° or more below the horizon) and it climbs above 10°. How bright it looks
-        is not estimated: the catalogue gives no sizes.
+        From CelesTrak&rsquo;s brightest-satellites group and the two crewed stations, in orbits low enough to see: a pass
+        counts when the satellite is in sunlight while your sky is dark (the Sun 6° or more below the horizon) and it climbs
+        above 10°. How bright it looks is not estimated: the catalogue gives no sizes.
       </p>
     </>
   );
 }
 
+/** Sky tonight's passes for the place, worked out for the clock's six-hour block; the last block's stay until then. */
+function useTonight(objects: readonly CatalogueObject[] | null, latDeg: number, lonDeg: number, at: Date): { tonight: Tonight | null; retry: () => void } {
+  const block = Math.floor(at.getTime() / TONIGHT_BLOCK_MS) * TONIGHT_BLOCK_MS;
+  const place = `${latDeg},${lonDeg}`;
+  const [tonight, setTonight] = useState<Tonight | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    if (!objects) return;
+    const abort = new AbortController();
+    skyTonight(tonightCandidates(objects), latDeg, lonDeg, block, abort.signal, TONIGHT_SPAN_H)
+      .then((passes) => setTonight({ place, block, passes }))
+      .catch((error: unknown) => {
+        if (abort.signal.aborted) return;
+        window.reportError(error);
+        setTonight({ place, block, failed: true });
+      });
+    return () => abort.abort(new Error("left"));
+  }, [objects, latDeg, lonDeg, block, place, attempt]);
+  const retry = useCallback(() => setAttempt((n) => n + 1), []);
+  return { tonight: tonight?.place === place ? tonight : null, retry };
+}
+
 export function WatchingSection({ latDeg, lonDeg, at, view, onOpen }: Props) {
   const [open, setOpen] = useState(false);
   const load = view.feeds.catalogue;
-  const status = !open ? "" : load.state === "ready" ? "" : load.state === "failed" ? "The satellite catalogue could not be loaded." : "Loading the satellite catalogue from this site…";
+  const objects = open && load.state === "ready" ? load.loaded.objects : null;
+  const { tonight, retry } = useTonight(objects, latDeg, lonDeg, at);
+  const now = at.getTime();
+  const passes = tonight && "passes" in tonight ? tonight.passes.filter((p) => p.setMs > now && p.riseMs < now + 24 * HOUR_MS) : [];
+  const failed = tonight !== null && "failed" in tonight;
+  // One live region, always there; only its text changes, and only with the state of what is being worked out.
+  const status = !open ? ""
+    : load.state === "failed" ? "The satellite catalogue could not be loaded."
+    : load.state !== "ready" ? "Loading the satellite catalogue from this site…"
+    : failed ? "The passes could not be worked out."
+    : !tonight ? "Working out tonight’s passes…"
+    : passes.length === 0 ? "No satellite in the list can be seen from here in the next day."
+    : `${passes.length} pass${passes.length === 1 ? "" : "es"} to see with the eye in the next day.`;
   return (
     <details className="deeper" onToggle={(e) => { const o = e.currentTarget.open; setOpen(o); if (o) view.need(); }}>
       <summary>What is watching this place?</summary>
       <div className="deeper-body">
         <p role="status" className="drawer-note">{status}</p>
         {open && load.state === "failed" && <button type="button" className="link-button" onClick={() => view.retry("catalogue")}>Try again</button>}
-        {open && load.state === "ready" && (
+        {objects && (
           <>
-            <Galileo objects={load.loaded.objects} latDeg={latDeg} lonDeg={lonDeg} at={at} />
-            <SkyTonight objects={load.loaded.objects} latDeg={latDeg} lonDeg={lonDeg} at={at} onOpen={onOpen} />
+            <Galileo objects={objects} latDeg={latDeg} lonDeg={lonDeg} at={at} />
+            <SkyTonight passes={passes} failed={failed} onRetry={retry} onOpen={onOpen} />
           </>
         )}
       </div>

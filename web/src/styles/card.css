@@ -137,7 +137,8 @@ button.pass-name:hover { color: var(--accent-text); text-decoration: underline; 
 .watch-h { font-size: 15px; line-height: 20px; font-weight: 650; letter-spacing: -0.01em; color: var(--label); margin: var(--s3) 0 4px; }
 .watch-h:first-of-type { margin-top: var(--s2); }
 .sky-plot { display: block; width: min(220px, 100%); height: auto; margin: var(--s2) auto; }
-.sky-ring { fill: none; stroke: var(--separator); stroke-width: 1; }
+/* Marks-only grey: the rings and cross hold 3:1 against the card (WCAG 1.4.11). */
+.sky-ring { fill: none; stroke: var(--label-3); stroke-width: 1; }
 .sky-label { fill: var(--label-2); font: 600 11px var(--font-text); text-anchor: middle; }
 .sky-mark { fill: none; stroke: var(--label); stroke-width: 1.4; }
 .sky-mark.galileo { fill: var(--accent-text); stroke: var(--accent-text); }
