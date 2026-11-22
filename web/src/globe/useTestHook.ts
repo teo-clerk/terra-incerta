@@ -23,6 +23,8 @@ declare global {
       /** The clock's UTC day (it runs ahead of the wall clock at speed, so near midnight the two differ). */
       clockDay: () => string;
       cameraHeightKm: () => number;
+      /** A curated satellite's uncertainty band at the clock's time: whether it is drawn, and its length along the path. */
+      band: (norad: number) => { shown: boolean; lengthKm: number } | null;
       /** Puts the camera above a place, looking straight down from ``heightKm``. */
       lookFrom: (lon: number, lat: number, heightKm: number) => void;
       satellitePoints: () => ScreenPoint[];
@@ -107,6 +109,14 @@ export function useTestHook(viewer: CesiumWidget | null, layers: Layers, refresh
       frameStats: frames.stats,
       jumpDays: (d) => { viewer.clock.currentTime = JulianDate.addDays(viewer.clock.currentTime, d, new JulianDate()); refreshClock(); },
       cameraHeightKm: () => cameraHeightKm(viewer),
+      band: (norad) => {
+        const line = viewer.entities.getById(`band-${norad}`)?.polyline;
+        if (!line) return null;
+        const now = viewer.clock.currentTime;
+        const points = (line.positions?.getValue(now) ?? []) as Cartesian3[];
+        const lengthKm = points.slice(1).reduce((sum, p, k) => sum + Cartesian3.distance(p, points[k]), 0) / 1000;
+        return { shown: Boolean(line.show?.getValue(now)) && points.length > 1, lengthKm };
+      },
       lookFrom: (lon, lat, heightKm) => {
         viewer.camera.setView({ destination: Cartesian3.fromDegrees(lon, lat, heightKm * 1000) });
         viewer.scene.requestRender();

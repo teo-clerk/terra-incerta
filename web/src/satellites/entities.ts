@@ -17,7 +17,8 @@ import {
 import { FONT, INK } from "../globe/ink";
 import { textWidth } from "../globe/measure";
 import { clusters, tandemLabel, type ScreenPoint } from "../globe/picking";
-import { positionUnreliable, subPoint, gate, type GroundPoint, type Tracked } from "./orbit";
+import { bandHalfKm, bandPoints } from "./band";
+import { positionUnreliable, subPoint, gate, type ErrorLaw, type GroundPoint, type Tracked } from "./orbit";
 import { CoveragePainter, inkFor } from "./paint";
 
 
@@ -41,6 +42,9 @@ const TRACK_AHEAD_MIN = 45;
 const GLYPH_PX = 18;
 const SELECTED_SCALE = 1.5;
 const RIDE_ALONG_OFFSET = new Cartesian3(0, -2_600_000, 1_400_000);
+/** The uncertainty band (band.ts): a wide, pale line along the path, under the dot, in the dot's own ink. */
+const BAND_PX = 8;
+const BAND_ALPHA = 0.3;
 /** Lifted a little above the ellipsoid so the coverage texture never fights the imagery for depth. */
 const PAINT_HEIGHT_M = 1_500;
 const PAINT_ALPHA_FAR = 0.62;
@@ -232,7 +236,28 @@ function satellitePosition(t: Tracked): CallbackPositionProperty {
   }, false);
 }
 
-function addSatellite(viewer: CesiumWidget, slot: LabelSlot, layout: LabelLayout): Entity[] {
+/** Where the satellite may really be: its measured error at its elements' age, ahead and behind along its path, drawn
+ * when its track is (every track with the detail, otherwise the selected or hovered one's). */
+function addBand(viewer: CesiumWidget, t: Tracked, layout: LabelLayout, law: ErrorLaw, colour: string): Entity {
+  const norad = t.record.norad;
+  return viewer.entities.add({
+    id: `band-${norad}`,
+    polyline: {
+      show: new CallbackProperty(() => layout.detail || layout.pinned.has(norad), false),
+      positions: new CallbackProperty((time) => {
+        const d = dateOf(time);
+        const km = positionUnreliable(t, d) ? null : bandHalfKm(law, t, d);
+        const points = km === null ? null : bandPoints(t.satrec, d, km);
+        return points ? points.map((p) => new Cartesian3(p.x, p.y, p.z)) : [];
+      }, false),
+      width: BAND_PX,
+      material: Color.fromCssColorString(colour).withAlpha(BAND_ALPHA),
+      arcType: ArcType.NONE,
+    },
+  });
+}
+
+function addSatellite(viewer: CesiumWidget, slot: LabelSlot, layout: LabelLayout, law: ErrorLaw | null): Entity[] {
   const { t, position } = slot;
   const colour = glyphColour(t);
   const hollow = t.record.draws_footprint && inkFor(t.record) === null;
@@ -264,7 +289,8 @@ function addSatellite(viewer: CesiumWidget, slot: LabelSlot, layout: LabelLayout
       disableDepthTestDistance: Number.POSITIVE_INFINITY,
     },
   });
-  if (!t.record.draws_footprint) return [sat];
+  const band = law ? [addBand(viewer, t, layout, law, colour)] : [];
+  if (!t.record.draws_footprint) return [sat, ...band];
   const track = viewer.entities.add({
     id: `track-${t.record.norad}`,
     polyline: {
@@ -279,7 +305,7 @@ function addSatellite(viewer: CesiumWidget, slot: LabelSlot, layout: LabelLayout
       arcType: ArcType.NONE,
     },
   });
-  return [sat, track];
+  return [sat, track, ...band];
 }
 
 function addCoverage(viewer: CesiumWidget, sats: Tracked[], shown: () => boolean): { entity: Entity | null; stop: () => void } {
@@ -320,11 +346,12 @@ export interface SatelliteLayer {
   stop: () => void;
 }
 
-export function addSatellites(viewer: CesiumWidget, sats: Tracked[]): SatelliteLayer {
+/** ``law`` is the measured error model, for the uncertainty bands; null draws none. */
+export function addSatellites(viewer: CesiumWidget, sats: Tracked[], law: ErrorLaw | null): SatelliteLayer {
   const slots = sats.map((t) => ({ t, position: satellitePosition(t), text: label(t), rank: labelRank(t) }));
   const layout = new LabelLayout(viewer, slots);
   const stopLayout = viewer.scene.preRender.addEventListener(() => layout.update());
-  const added: Entity[] = slots.flatMap((slot) => addSatellite(viewer, slot, layout));
+  const added: Entity[] = slots.flatMap((slot) => addSatellite(viewer, slot, layout, law));
   const coverage = addCoverage(viewer, sats, () => layout.detail);
   if (coverage.entity) added.push(coverage.entity);
   return {

@@ -9,7 +9,7 @@ import type { EventLayer } from "../events/entities";
 import { FONT } from "./ink";
 import { textWidth } from "./measure";
 import { addPlaceSign, addSatellites, type SatelliteLayer } from "../satellites/entities";
-import type { GroundPoint, Tracked } from "../satellites/orbit";
+import type { ErrorLaw, GroundPoint, Tracked } from "../satellites/orbit";
 import { dataUrl, fetchJson } from "../lib/data";
 import type { PlaceIndex } from "../place/search";
 import { isBasemap, type Box } from "./basemap";
@@ -36,7 +36,7 @@ export function useFontsReady(): boolean {
 
 /** The fleet on the globe, and the clock window: from 30 days ago (for the daily layers) to 30 days after the
  * oldest epoch. Outside each satellite's age limit its footprint is withdrawn, and the strip hatches that span. */
-export function useSatelliteLayer(viewer: CesiumWidget | null, ready: boolean, tracked: Tracked[],
+export function useSatelliteLayer(viewer: CesiumWidget | null, ready: boolean, tracked: Tracked[], errorLaw: ErrorLaw | null,
   onWindow: (w: { start: Date; stop: Date }) => void): SatelliteLayer | null {
   const [layer, setLayer] = useState<SatelliteLayer | null>(null);
   const onWindowRef = useRef(onWindow);
@@ -51,10 +51,10 @@ export function useSatelliteLayer(viewer: CesiumWidget | null, ready: boolean, t
     clock.clockRange = ClockRange.CLAMPED;
     clock.multiplier = 60;
     onWindowRef.current({ start: JulianDate.toDate(clock.startTime), stop: JulianDate.toDate(clock.stopTime) });
-    const added = addSatellites(viewer, tracked);
+    const added = addSatellites(viewer, tracked, errorLaw);
     setLayer(added);
     return () => { added.stop(); setLayer(null); };
-  }, [viewer, ready, tracked]);
+  }, [viewer, ready, tracked, errorLaw]);
   return layer;
 }
 

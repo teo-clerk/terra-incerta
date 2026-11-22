@@ -65,7 +65,7 @@ function HowSure({ t, record, now, errorModel }: { t: Tracked | null; record: Sa
       <p>
         Its position is propagated in your browser with SGP4 from orbit data issued {formatDate(t.epoch)} {formatTime(t.epoch)} UTC,
         {" "}{ageText(age)} {age >= 0 ? "before" : "after"} the time shown.
-        {errorKm !== null && <> At that age the measured error model puts it within about {errorKm < 1 ? "1" : errorKm.toFixed(0)} km of where it is drawn.</>}
+        {errorKm !== null && <> At that age the measured error model puts it within about {errorKm < 1 ? "1" : errorKm.toFixed(0)} km of where it is drawn: the pale band along its path on the globe reaches that far ahead of it and behind it.</>}
       </p>
       <p>
         Past {record.age_limit_days.toFixed(1)} days from that epoch the error would exceed a tenth of its swath, and it is taken off the

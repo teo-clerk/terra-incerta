@@ -199,7 +199,7 @@ export default function GlobeView({ registry, elements }: Props) {
   const satelliteNames = useMemo(() => Object.fromEntries([...fleet.tracked.map((t) => t.record), ...fleet.missing]
     .map((r) => [r.norad, r.name.replace(" Michael Freilich", "")])), [fleet.tracked, fleet.missing]);
 
-  const satLayer = useSatelliteLayer(viewer, fontsReady, fleet.tracked, setClockWindow);
+  const satLayer = useSatelliteLayer(viewer, fontsReady, fleet.tracked, fleet.errorModel, setClockWindow);
   useEffect(() => { satLayer?.setDetail(revealed.satelliteDetail); }, [satLayer, revealed.satelliteDetail]);
   useEffect(() => { eventLayer?.setVisible(revealed.events); }, [eventLayer, revealed.events]);
   const signText = place.mine ? "You are here" : place.name;
