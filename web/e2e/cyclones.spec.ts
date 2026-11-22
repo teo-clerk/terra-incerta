@@ -69,5 +69,42 @@ test("a cyclones file with a report link that is not https is refused whole, and
   await serve(page, { ...FILE, records: [TESTA, { ...LONELY, report: "javascript:alert(1)" }] });
   await openGlobe(page);
   await page.getByRole("button", { name: "Events", exact: true }).click();
+  // NHC's file (the committed sample) still loads: GDACS's is named as missing rather than the family failing.
+  await expect(page.locator("#drawer").getByRole("status").filter({ hasText: "Not loaded: GDACS." })).toBeAttached({ timeout: 30_000 });
+  await page.route("**/data/feeds/cyclones-nhc.json", (route) => route.fulfill({ status: 503, body: "" }));
+  await page.reload();
+  await page.getByRole("button", { name: "Events", exact: true }).click();
   await expect(page.locator("#drawer").getByRole("status").filter({ hasText: "The cyclone forecasts did not load" })).toBeAttached({ timeout: 30_000 });
+});
+
+const NHC_FILE = (records: object[], trueAt = ISSUED) => ({
+  feed: "cyclones-nhc", version: 1, generated: isoSecond(NOW_MS - HOUR_MS), true_at: isoSecond(trueAt), source: "NOAA NHC",
+  licence: "Public domain", attribution: "Tropical cyclone forecasts: NOAA/NWS National Hurricane Center", partial: [], records,
+});
+
+test("NHC's forecast of a storm replaces GDACS's, and its card says whose it is", async ({ page }) => {
+  await serve(page);
+  const nhcTesta = { ...TESTA, id: "nhc-al092026", name: "Testa", title: null, alert: null, countries: null, agency: "NHC",
+    report: "https://www.nhc.noaa.gov/text/MIATCMAT4.shtml" };
+  await page.route("**/data/feeds/cyclones-nhc.json", (route) => route.fulfill({ json: NHC_FILE([nhcTesta]) }));
+  await openGlobe(page, "/#/?event=eonet-EONET_9001");
+  const section = card(page, "Typhoon Testa").getByRole("region", { name: "Forecast track" });
+  await expect(section).toContainText("by NHC", { timeout: 30_000 });
+  await expect(section).toContainText("National Hurricane Center");
+});
+
+test("with no storm at NHC the drawer says so, and a file that fails leaves the other's cyclones", async ({ page }) => {
+  await serve(page);
+  const quiet = Date.UTC(2026, 10, 22, 14, 41);
+  await page.route("**/data/feeds/cyclones-nhc.json", (route) => route.fulfill({ json: NHC_FILE([], quiet) }));
+  await openGlobe(page);
+  await page.getByRole("button", { name: "Events", exact: true }).click();
+  const status = page.locator("#drawer").getByRole("status");
+  await expect(status.filter({ hasText: "No active cyclone in the Atlantic or the eastern and central Pacific, as of 14:41 UTC (NHC)" })).toBeAttached({ timeout: 30_000 });
+
+  await page.unroute("**/data/feeds/cyclones-nhc.json");
+  await page.route("**/data/feeds/cyclones-nhc.json", (route) => route.fulfill({ status: 503, body: "" }));
+  await page.reload();
+  await page.getByRole("button", { name: "Events", exact: true }).click();
+  await expect(status.filter({ hasText: "2 at the clock's time" }).filter({ hasText: "Not loaded: NHC." })).toBeAttached({ timeout: 30_000 });
 });

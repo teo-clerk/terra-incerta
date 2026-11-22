@@ -8,6 +8,7 @@ import { Card, Deeper } from "../ui/Card";
 import { classWords, displayName, windWords, type Cyclone, type CycloneRecord } from "./cyclone";
 
 export const CONE_IS = "The cone is where the forecaster expects the storm's centre to be, about two times in three; the storm's winds reach well beyond it, and the cone says nothing about its size.";
+const NHC_IS = "From NOAA's National Hurricane Center as published, with the cone's outline simplified for the globe. For any decision, NHC's own advisory is the official one.";
 const GDACS_IS = "GDACS's alerts are automatic: made by its models from the forecasting agency's track and not reviewed by people before they are issued. They do not replace the official warnings of the country concerned.";
 
 const hhmm = (ms: number) => new Date(ms).toISOString().slice(11, 16);
@@ -46,7 +47,7 @@ export function CycloneCard({ cyclone: c, file, now, onBack, onClose }: Props) {
       {c.cone && <p className="sheet-small">{CONE_IS}</p>}
       {c.report && <p className="sheet-small"><a href={c.report} target="_blank" rel="noopener noreferrer">{c.source}&rsquo;s report</a> (opens {new URL(c.report).hostname}).</p>}
       <Deeper title="How sure">
-        {c.source === "GDACS" && <p>{GDACS_IS}</p>}
+        <p>{c.source === "GDACS" ? GDACS_IS : NHC_IS}</p>
         <p>
           No storm in NASA EONET&rsquo;s list matches it by name within 500 km, so it has a mark of its own. {file.attribution},{" "}
           {ageSentence(file.trueAt, now)}.{file.partial.length > 0 && ` Missing from this file: ${file.partial.join("; ")}.`}

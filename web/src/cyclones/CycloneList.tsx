@@ -28,8 +28,10 @@ function statusText(load: CycloneLoad, shown: number, now: Date): string {
   if (load.state === "off") return "";
   const files = (Object.entries(load.trueAt) as [CycloneSource, Date][]).map(([s, t]) => `${s} ${ageSentence(t, now)}`).join("; ");
   const missing = load.missing.length ? ` Not loaded: ${load.missing.join(", ")}.` : "";
-  if (shown === 0) return `No cyclone at the clock's time (${files}).${missing}`;
-  return `${shown} at the clock's time, ${load.matched.size} of them storms listed above (${files}).${missing}`;
+  const nhcQuiet = load.trueAt.NHC && !load.cyclones.some((c) => c.source === "NHC")
+    ? ` No active cyclone in the Atlantic or the eastern and central Pacific, as of ${load.trueAt.NHC.toISOString().slice(11, 16)} UTC (NHC).` : "";
+  if (shown === 0) return `No cyclone at the clock's time (${files}).${nhcQuiet}${missing}`;
+  return `${shown} at the clock's time, ${load.matched.size} of them storms listed above (${files}).${nhcQuiet}${missing}`;
 }
 
 export function CycloneList({ on, load, at, now, selected, onSwitch, onRetry, onSelect }: Props) {
@@ -45,8 +47,9 @@ export function CycloneList({ on, load, at, now, selected, onSwitch, onRetry, on
         <input type="checkbox" className="switch" checked={on} aria-label="Show cyclone forecasts on the globe" onChange={(e) => onSwitch(e.target.checked)} />
       </div>
       <p className="drawer-note">
-        Tracks, forecasts and cones of the world&rsquo;s tropical cyclones from GDACS, fetched once a day by the site&rsquo;s job. A
-        forecast on a storm listed above is drawn from its mark and told in its card.
+        Tracks, forecasts and cones of tropical cyclones: NOAA&rsquo;s National Hurricane Center for the Atlantic and the eastern and
+        central Pacific, GDACS for the rest of the world (once a day), from the site&rsquo;s scheduled jobs. A forecast on a storm
+        listed above is drawn from its mark and told in its card.
       </p>
       <p className="drawer-note" role="status">{on ? statusText(load, shown.length, now) : ""}</p>
       {on && load.state === "failed" && <div className="card-actions"><button type="button" className="tile-button" onClick={onRetry}>Try again</button></div>}

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { classWords, coneAlpha, cycloneShownAt, decodeCyclones, forecastShownAt, isCycloneRecords, positionAt, trackUpTo, windWords, type CycloneRecord } from "./cyclone";
+import { preferNhc, classWords, coneAlpha, cycloneShownAt, decodeCyclones, forecastShownAt, isCycloneRecords, positionAt, trackUpTo, windWords, type CycloneRecord } from "./cyclone";
 
 const file = JSON.parse(readFileSync(new URL("../../public/data/feeds/cyclones-gdacs.json", import.meta.url), "utf8")) as { records: unknown };
 const H = 3_600_000;
@@ -68,6 +68,16 @@ describe("a cyclone at the clock's time", () => {
   it("fades its cone as the forecast ages", () => {
     expect(coneAlpha(c, T0 + 24 * H)).toBe(1);
     expect(coneAlpha(c, T0 + 24 * H + 10 * 24 * H)).toBeLessThan(1);
+  });
+});
+
+describe("two sources describing one storm", () => {
+  it("keeps NHC's and drops GDACS's when the names agree and they are within 500 km", () => {
+    const [g] = decodeCyclones([record({ id: "gdacs-1", name: "MILTON-24" })], "GDACS");
+    const [n] = decodeCyclones([record({ id: "nhc-al142024", name: "Milton", track: [point(24, -166, -10)] })], "NHC");
+    const [far] = decodeCyclones([record({ id: "nhc-ep102024", name: "Milton", track: [point(24, -120, 15)] })], "NHC");
+    expect(preferNhc([g, n]).map((c) => c.id)).toEqual(["nhc-al142024"]);
+    expect(preferNhc([g, far]).map((c) => c.id)).toEqual(["gdacs-1", "nhc-ep102024"]);
   });
 });
 

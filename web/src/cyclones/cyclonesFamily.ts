@@ -3,14 +3,17 @@
 // stands alone: one that fails leaves the other's cyclones drawn and says which is missing.
 
 import { loadFeedFile, type FeedFile } from "../feeds/load";
-import { decodeCyclones, isCycloneRecords, type Cyclone, type CycloneRecord, type CycloneSource } from "./cyclone";
+import { decodeCyclones, isCycloneRecords, preferNhc, type Cyclone, type CycloneRecord, type CycloneSource } from "./cyclone";
 
 export { addCyclones, type CycloneLayer } from "./cycloneLayer";
 export { CycloneCard } from "./CycloneCard";
 export { CycloneList, type CycloneLoad } from "./CycloneList";
 export { CycloneSection } from "./CycloneSection";
 
-const FEEDS: readonly { source: CycloneSource; feed: string }[] = [{ source: "GDACS", feed: "cyclones-gdacs" }];
+const FEEDS: readonly { source: CycloneSource; feed: string }[] = [
+  { source: "NHC", feed: "cyclones-nhc" },
+  { source: "GDACS", feed: "cyclones-gdacs" },
+];
 
 export interface LoadedCyclones {
   files: Partial<Record<CycloneSource, FeedFile<CycloneRecord[]>>>;
@@ -34,5 +37,5 @@ export async function loadCyclones(signal: AbortSignal): Promise<LoadedCyclones>
     const first = answers[0];
     throw first.status === "rejected" && first.reason instanceof Error ? first.reason : new Error("no cyclone file loaded");
   }
-  return { files, cyclones, missing };
+  return { files, cyclones: preferNhc(cyclones), missing };
 }

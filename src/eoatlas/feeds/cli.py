@@ -7,6 +7,7 @@
     perimeters  ask NIFC's WFIGS service (one to five pages) and write perimeters.json
     fires       ask NASA FIRMS for its three 24-hour files and write fires.json
     gdacs       ask GDACS (04:00-06:45 UTC only, a minute between requests) and write cyclones-gdacs.json
+    nhc         ask NOAA NHC (the status; the four summary layers only if a storm is active); write cyclones-nhc.json
 
 Each outside feed (launches, and the fires and cyclones to come) runs alone: a failure keeps its last file.
 """
@@ -19,7 +20,7 @@ import logging
 from datetime import UTC, datetime
 from pathlib import Path
 
-from eoatlas.feeds import catalogue, celestrak, firms, gdacs, launches, perimeters
+from eoatlas.feeds import catalogue, celestrak, firms, gdacs, launches, nhc, perimeters
 from eoatlas.feeds import outside as od
 from eoatlas.naturalearth import write_json_atomic
 from eoatlas.orbits.elements import GP_URLS, write_fleet_cache
@@ -39,7 +40,7 @@ def all_urls() -> tuple[str, ...]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=("celestrak", "catalogue", "pack", "unpack", "launches", "perimeters", "fires", "gdacs"))
+    parser.add_argument("command", choices=("celestrak", "catalogue", "pack", "unpack", "launches", "perimeters", "fires", "gdacs", "nhc"))
     parser.add_argument("--cache", type=Path, default=CACHE)
     parser.add_argument("--out", type=Path, default=OUT, help="catalogue: the folder for the feed files")
     parser.add_argument("--packed", type=Path, default=Path("feeds-state/gp_groups.json.gz"))
@@ -72,6 +73,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if od.run_feed("fires", lambda: _fires(args.saved, args.at), args.out) else 1
     if args.command == "gdacs":
         return 0 if od.run_feed("cyclones-gdacs", lambda: _gdacs(args.saved, args.at), args.out) else 1
+    if args.command == "nhc":
+        return 0 if od.run_feed("cyclones-nhc", lambda: _nhc(args.saved, args.at), args.out) else 1
     for feed, data in catalogue.build(celestrak.load(args.cache, all_urls()), generated=datetime.now(UTC)).items():
         if feed not in catalogue.PUBLISHED:
             continue
@@ -118,6 +121,16 @@ def _gdacs(saved: Path | None, at: datetime | None) -> dict:
     with od.make_client() as client:
         listing, geoms = gdacs.fetch(client, now=now)
     return gdacs.build(listing, geoms, now=datetime.now(UTC))
+
+
+def _nhc(saved: Path | None, at: datetime | None) -> dict:
+    if saved is not None:
+        layers = {k: (p.read_bytes() if (p := saved / f"nhc-layer-{k}.json").exists() else None) for k in nhc.LAYERS}
+        return nhc.build((saved / "nhc-status.json").read_bytes(), layers, now=at or datetime.now(UTC))
+    now = datetime.now(UTC)
+    with od.make_client() as client:
+        status, layers = nhc.fetch(client, now=now)
+    return nhc.build(status, layers, now=now)
 
 
 if __name__ == "__main__":  # pragma: no cover

@@ -4,6 +4,7 @@
 // the clock's time, which part of its track and forecast existed then, and its cone's ink by the forecast's age.
 
 import { stormKey } from "../events/match";
+import { greatCircleKm } from "../events/track";
 import { isHttpsOrNull } from "../feeds/links";
 import { uncertaintyInk } from "../uncertainty/ink";
 
@@ -145,6 +146,18 @@ const CLASS_WORDS: Readonly<Record<string, string>> = {
 export const classWords = (cls: string | null): string => (cls ? CLASS_WORDS[cls] ?? cls : "strength not stated");
 
 export const windWords = (kmh: number): string => `winds up to ${Math.round(kmh)} km/h (${Math.round(kmh / KMH_PER_KN)} kn)`;
+
+/** Two sources' records are one storm when their names agree and their latest positions are this close. */
+const SAME_STORM_KM = 500;
+const latest = (c: Cyclone) => c.track.at(-1) ?? { lat: c.lat, lon: c.lon };
+const atPlace = (p: { lat: number; lon: number }) => ({ at: 0, lat: p.lat, lon: p.lon, magnitude: null });
+
+/** NHC's record of a storm replaces GDACS's: the official forecaster, every six hours rather than once a day. */
+export function preferNhc(cyclones: readonly Cyclone[]): Cyclone[] {
+  const nhc = cyclones.filter((c) => c.source === "NHC");
+  const same = (g: Cyclone) => nhc.some((n) => n.key !== null && n.key === g.key && greatCircleKm(atPlace(latest(n)), atPlace(latest(g))) <= SAME_STORM_KM);
+  return cyclones.filter((c) => c.source === "NHC" || !same(c));
+}
 
 /** "XAVIER-26" → "Xavier"; NHC's names are already words. */
 export const displayName = (c: Cyclone): string => {
