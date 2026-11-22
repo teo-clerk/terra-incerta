@@ -9,6 +9,10 @@ const SENTINEL2_HOSTS = ["https://earth-search.aws.element84.com", "https://e84-
 /** Terrain Tiles for the 3D relief and clicked heights (src/globe/terrain.ts), read with fetch. Scoped to the
  * bucket's path: the bare host would let a script send data to any S3 bucket. */
 const TERRAIN_HOST = "https://s3.amazonaws.com/elevation-tiles-prod/";
+/** Meteosat's clouds from EUMETSAT's view service, asked only after the visitor turns a Meteosat row on
+ * (configs/layers.yaml ask_first, src/layers/ask.ts): tile pictures, and fetch for the value under the cursor.
+ * Scoped to the service's path, as the terrain bucket is. */
+const ASKED_HOSTS = ["https://view.eumetsat.int/geoserver/"];
 /** Live events (src/events/useEvents.ts): NASA EONET and the USGS earthquake feed, read with fetch. */
 const EVENT_HOSTS = ["https://eonet.gsfc.nasa.gov", "https://earthquake.usgs.gov"];
 
@@ -21,8 +25,8 @@ function contentSecurityPolicy(apiUrl: string | undefined): Plugin {
     "script-src 'self' 'wasm-unsafe-eval'",
     "worker-src 'self' blob:",
     "style-src 'self' 'unsafe-inline'",
-    `img-src 'self' data: blob: ${TILE_HOSTS.join(" ")}`,
-    `connect-src 'self' ${TILE_HOSTS.join(" ")} ${SENTINEL2_HOSTS.join(" ")} ${TERRAIN_HOST} ${EVENT_HOSTS.join(" ")} ${api}`.trim(),
+    `img-src 'self' data: blob: ${TILE_HOSTS.join(" ")} ${ASKED_HOSTS.join(" ")}`,
+    `connect-src 'self' ${TILE_HOSTS.join(" ")} ${ASKED_HOSTS.join(" ")} ${SENTINEL2_HOSTS.join(" ")} ${TERRAIN_HOST} ${EVENT_HOSTS.join(" ")} ${api}`.trim(),
     "font-src 'self'",
     "base-uri 'none'",
     "form-action 'none'",

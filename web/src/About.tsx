@@ -1,6 +1,7 @@
 import { TERRAIN_NOTICES } from "./globe/terrainCredits";
 import type { Loaded } from "./lib/data";
 import type { ElementsFile, LayerRegistry } from "./lib/types";
+import { withYear } from "./layers/ask";
 import { CREDIT } from "./sentinel2/credit";
 import { REPO_URL } from "./site";
 import { OriginBadge } from "./ui/OriginBadge";
@@ -49,7 +50,7 @@ export default function About({ registry, elements }: Props) {
       <ul>
         {registry.status === "ready" ? (
           registry.data.layers.map((l) => (
-            <li key={l.id}><strong>{l.title}</strong>: {l.attribution}{named(l.attribution, l.licence) ? "" : ` (${l.licence})`}</li>
+            <li key={l.id}><strong>{l.title}</strong>: {withYear(l.attribution, "")}{named(l.attribution, l.licence) ? "" : ` (${l.licence})`}</li>
           ))
         ) : (
           <li className="muted">{registry.status === "error" ? "The layers' sources could not be loaded; each layer names its own on the globe." : "Loading the layers' sources…"}</li>
@@ -140,8 +141,10 @@ export default function About({ registry, elements }: Props) {
         GitHub, which serves the site, sees your IP address, as any host does. Opening it, your browser fetches the map
         tiles in view from the layers' hosts (EOX, Terrascope, OpenStreetMap, NASA GIBS) and the relief from Amazon's
         servers, and reads the live events from NASA EONET and the U.S. Geological Survey; each sees your IP address,
-        your browser and this site's address, and the tile hosts see which part of the world you look at. Clicking a
-        point computes its passes in your browser; its height and the reading of a layer under the cursor come from
+        your browser and this site's address, and the tile hosts see which part of the world you look at. Meteosat's
+        clouds come from EUMETSAT's view service (view.eumetsat.int), which your browser asks only once you turn one
+        of Meteosat's rows on, and then for the rest of the visit; it sees the same, and the clock's time you look at. Clicking a point computes its passes in your
+        browser; its height and the reading of a layer under the cursor come from
         the tiles around it (about 10 km across for the height, narrower away from the equator), so those hosts can
         tell the area, though the point itself is not sent{API_ON ? " to them" : ""}. &ldquo;Use my location&rdquo;
         asks your browser where you are and keeps the answer in the page.

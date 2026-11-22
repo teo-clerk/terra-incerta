@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { openGlobe } from "./globe-helpers";
 
@@ -29,4 +30,42 @@ test("the landing page fetches no feed and no family's code, and its JavaScript 
   // The measured size rides in the report, so each phase can say how much room is left.
   test.info().annotations.push({ type: "app JavaScript bytes", description: String(total) });
   expect(total, `app JavaScript ${Math.round(total / 1024)} kB`).toBeLessThanOrEqual(APP_JS_BUDGET_BYTES);
+});
+
+/** Every host the landing page may contact, written out rather than read from the registry, so a new host (a layer
+ * that asks first, a family's feed) cannot reach the landing page without this list changing (fusion rule 3). */
+// The site itself; the tile hosts About's privacy section names for opening the page (EOX, Terrascope, OpenStreetMap,
+// NASA GIBS); Amazon's relief tiles; NASA EONET and the USGS for the live events.
+const LANDING_HOSTS = new Set([
+  "127.0.0.1:4173", "tiles.maps.eox.at", "wmts.terrascope.be", "tile.openstreetmap.org", "gibs.earthdata.nasa.gov",
+  "s3.amazonaws.com", "eonet.gsfc.nasa.gov", "earthquake.usgs.gov",
+]);
+
+test("the landing page contacts only its known hosts, and never EUMETSAT's", async ({ page }) => {
+  const hosts = new Set<string>();
+  page.on("request", (r) => {
+    const url = new URL(r.url());
+    if (url.protocol === "https:" || url.protocol === "http:") hosts.add(url.host);
+  });
+  await openGlobe(page);
+  await page.waitForLoadState("networkidle");
+  expect([...hosts].filter((h) => !LANDING_HOSTS.has(h)), "hosts contacted at landing that are not in the list").toEqual([]);
+  expect(hosts.has("127.0.0.1:4173")).toBe(true);
+  expect(hosts.has("view.eumetsat.int")).toBe(false);
+});
+
+test("the built page's CSP lets in every host the registry's tiles come from, for pictures and readings", () => {
+  const html = readFileSync("dist/index.html", "utf8");
+  const csp = /http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(html)?.[1] ?? "";
+  const sources = (directive: string) => csp.split(";").map((d) => d.trim().split(/\s+/)).find((d) => d[0] === directive) ?? [];
+  const registry = JSON.parse(readFileSync("public/data/layers.json", "utf8")) as { layers: { tiles: { url?: string | null } }[] };
+  const tiles = registry.layers.flatMap((l) => (l.tiles.url ? [new URL(l.tiles.url.replace(/\{[^}]+\}/g, "0"))] : []));
+  expect(tiles.length).toBeGreaterThan(0);
+  // A source is an origin, or a path under it ending in "/" that the tile's path must start with (CSP matching).
+  const lets = (directive: string, url: URL) => sources(directive).some((s) =>
+    s === url.origin || (s.endsWith("/") && `${url.origin}${url.pathname}`.startsWith(s)));
+  for (const url of tiles) {
+    expect(lets("img-src", url), url.href).toBe(true);
+    expect(lets("connect-src", url), url.href).toBe(true);
+  }
 });

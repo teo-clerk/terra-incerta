@@ -3,6 +3,7 @@
 // top of the list draws on top.
 
 import type { ReactNode } from "react";
+import { allowAsking, hostOf, mayAsk } from "../layers/ask";
 import { exclusiveGroup, listed, partsOf } from "../layers/choice";
 import { dayWords, shownWords, tokenWords, type Shown } from "../layers/days";
 import { ageText, layerAge, resolutionText } from "../lib/format";
@@ -66,6 +67,9 @@ type CardProps = {
 function LayerCard({ layer, on, alpha, isFailing, date, names, describedBy, isHeld = false, onToggle, onOpacity, onSatellite }: CardProps) {
   const inputId = `layer-${layer.id}`;
   const heldId = `${inputId}-held`;
+  const askId = `${inputId}-asks`;
+  // A new host is named beside its switch before it is pressed: pressing it is the visitor's leave to ask that host.
+  const asks = layer.ask_first ? hostOf(layer) : null;
   const licenceHref = safeHref(layer.licence_url);
   const { stale } = layerAge(layer);
   // Drawn by the page from a bundled file, not tiles: no opacity, and a failure means the file, not a provider.
@@ -78,12 +82,18 @@ function LayerCard({ layer, on, alpha, isFailing, date, names, describedBy, isHe
     <li className={on ? "layer-card on" : "layer-card"}>
       <div className="layer-title">
         <input id={inputId} type="checkbox" className="switch" checked={on} disabled={isHeld}
-          aria-describedby={[isHeld ? heldId : null, describedBy].filter(Boolean).join(" ") || undefined} onChange={(e) => onToggle(e.target.checked)} />
+          aria-describedby={[asks ? askId : null, isHeld ? heldId : null, describedBy].filter(Boolean).join(" ") || undefined}
+          onChange={(e) => { if (e.target.checked) allowAsking(layer); onToggle(e.target.checked); }} />
         <label htmlFor={inputId}>{layer.title}</label>
         <OriginBadge origin={layer.origin} />
         {stale && <span className="badge badge-stale">Stale</span>}
       </div>
       <p className="layer-line">{summary}</p>
+      {asks && (
+        <p className="layer-line" id={askId}>
+          {on && mayAsk(layer) ? `Your browser is asking ${asks} for these pictures.` : `Turning this on asks ${asks} for its pictures; until then your browser does not contact it.`}
+        </p>
+      )}
       {isHeld && <p className="layer-line" id={heldId}>On while the console's look is “Thermal, measured”; choose None there to give it back.</p>}
       {on && layer.caveat && <p className="caveat">{layer.caveat}</p>}
       {on && isFailing && <p className="caveat" role="status">{drawn ? "This page could not load its map file, so the names and borders are missing." : "Tiles are failing to load from this provider: what you see may be incomplete."}</p>}

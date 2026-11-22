@@ -28,6 +28,8 @@ export interface Layer {
   title: string;
   /** Drawn as part of another layer, under its switch, key and row (registry.py). */
   part_of?: string | null;
+  /** Its tiles come from a new host, asked only after the visitor turns it on (registry.py, layers/ask.ts). */
+  ask_first?: boolean;
   origin: Origin;
   kind: Kind;
   category: Category;

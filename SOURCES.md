@@ -659,3 +659,51 @@ personal detail in any request. Full gate results: `docs/plans/2026-11-fusion-ph
   the clock's time; outside the steps nothing is drawn and the plate says what the forecast covers. While the wind
   shows, the data attribution carries "Wind: contains modified NOAA GFS data (rounded to 0.1 m/s)", and About lists
   the source.
+
+## Addendum, 2026-11-22 (phase 5, stage 4: Meteosat behind its switch)
+
+Two registry rows read **EUMETSAT's view service, EUMETView** (`view.eumetsat.int`, GeoServer WMS 1.3.0, GetMap tiles
+in EPSG:3857). It is a **new host**, so each row is `ask_first` (`configs/layers.yaml`): the row names the host before
+its switch is pressed, and the page asks the host nothing until the visitor turns a Meteosat row on, then for the rest
+of the visit (`web/src/layers/ask.ts`; enforced where the tiles' provider is made and in the cursor's reading). The
+CSP's `img-src` and `connect-src` gain `https://view.eumetsat.int`; About's privacy section says when it is asked.
+`web/e2e/landing.spec.ts` lists every host the landing page may contact, written out, and fails on any other; it
+also checks that the built CSP lets in every tile host in the registry. Read on 2026-11-22 with a generic
+User-Agent and no personal detail in any request.
+
+| Layer id | EUMETView layer and style | Frames | Credit on the site |
+|---|---|---|---|
+| `meteosat_0_infrared` | `mtg_fd:ir105_hrfi` (Meteosat-12, MTG-I1, FCI 10.5 µm, 1 km at nadir), style `mtg_fd_ir105_hrfi_grayscale` | every 10 min; the newest frame 20–30 min after its time (capabilities' `default` at 14:00, 16:17 and 16:28 UTC) | "EUMETSAT Meteosat product {year}, from EUMETView (view.eumetsat.int)", the year of the frame shown |
+| `meteosat_iodc_infrared` | `msg_iodc:ir108` (Meteosat-9, SEVIRI 10.8 µm, 45.5° E, 3 km), its only style (`raster`, the bytes as they are) | every 15 min; the newest 28–32 min after its time | as above |
+
+- **Terms.** EUMETSAT Data Policy, "Last amended on 25 November 2025" (the PDF posted in January 2026,
+  `www-cdn.eumetsat.int/files/2026-01/45173 - Data_Policy.pdf`), read with its table's two columns apart: "All
+  SEVIRI, FCI, IRS and LI Advanced Image Products" are **Core**; an Advanced Image Product includes "visualisations of
+  individual channels (e.g. used in Web Map Services)"; Article 5.1: Core data and products are open "on a Free and
+  Unrestricted basis under a CC-BY-4.0 licence, regardless of when and how these are made available"; Article 6.3:
+  the credit "[Contains modified] EUMETSAT [Meteosat/Metop] [data/product] [Year of publication or distribution]".
+  The pictures are shown as EUMETView draws them, so the credit does not say "modified". (The latency rule, Level 1
+  data under an hour old being "Recommended", is about numerical data, not these pictures.)
+- **Meteosat-12's key, in °C.** EUMETView's grey style maps the picture's 8-bit values linearly, 1 to `#fefefe` and
+  255 to `#010101` (its style definition, GetStyles), and its legend (GetLegendGraphic, a picture) prints −80 °C at the
+  white end and 30 °C at the black. Three other breakpoints fall on the same line: the colour styles' legends print
+  −73, −32 and −22 °C where their definitions break at values 17, 111 and 135 (the line gives −73.1, −32.4, −22.0).
+  `eoatlas-legends` derives the key from the style definition and refuses it if the style changes
+  (`EUMETView_MTG_IR105_Grayscale` in `legends.json`). The PNGs hold about every other grey, so a reading is given in
+  whole degrees; the ends read "≤ −80" and "≥ 30", because anything colder or warmer is drawn as the end (a desert
+  at midday is often warmer than 30 °C). A real tile's palette (`web/e2e/fixtures/meteosat-ir105-edge.png`, EUMETSAT
+  Meteosat product 2026, CC BY 4.0) holds only greys 1–254 as opaque colours, every one in the key; off the disc it
+  is transparent.
+- **Meteosat-9's picture has no key.** EUMETView gives `msg_iodc:ir108` only its default raster style, with no
+  legend and no stated scale, so the row says only that brighter is colder (a key of typical greys) and reads nothing
+  under the cursor.
+- **Not one picture with NASA's clouds.** EUMETView draws in its own tables, not GIBS's colour table, so Meteosat's
+  rows have their own keys and, like every overlay, replace the others while on.
+- **What the service answers.** A time between steps: the nearest frame, with `Warning: 99 Nearest value used`
+  (the page asks only whole steps; a frame missing from the archive would come back as its neighbour, and a browser
+  cannot read that header, so such a gap shows the nearest frame under the asked time). A time after the newest: HTTP
+  200 with an XML exception, which fails as a picture, so the frame is marked missing and the one before it shows.
+  Lags in the registry: 35 min (10-min frames) and 40 min (15-min frames).
+- **Live run** (2026-11-22, about 16:50 UTC, the built site against the real service): 16 to 75 tiles a view, none
+  failed, median 0.3–1.0 s; readings over Europe −18 °C and −43 °C for the 16:10 frame. Again with the CSP scoped to
+  `https://view.eumetsat.int/geoserver/`: 52 tiles, no CSP violation, one HTTP 503 from the service.

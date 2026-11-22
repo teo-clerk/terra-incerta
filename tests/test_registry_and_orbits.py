@@ -1,6 +1,7 @@
 """The layer registry's rules, SGP4 against Vallado's verification vectors, frames and the elements job."""
 
 import json
+import re
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
@@ -46,10 +47,14 @@ def test_every_tile_host_is_allowed_by_the_production_csp():
     from urllib.parse import urlsplit
 
     csp_source = (ROOT / "web" / "vite.config.ts").read_text(encoding="utf-8")
+    # A source is an origin, or a path under it ending in "/" (as the terrain bucket and EUMETView are scoped).
+    sources = re.findall(r'"(https://[^"\s]+)"', csp_source)
     for layer in load_registry(ROOT / "configs" / "layers.yaml").layers:
         if layer.tiles.url:
             parts = urlsplit(layer.tiles.url)
-            assert f'"{parts.scheme}://{parts.netloc}"' in csp_source, f"{layer.id}: {parts.netloc} not in the CSP"
+            origin, at = f"{parts.scheme}://{parts.netloc}", f"{parts.scheme}://{parts.netloc}{parts.path}"
+            allowed = any(s == origin or (s.endswith("/") and at.startswith(s)) for s in sources)
+            assert allowed, f"{layer.id}: {parts.netloc}{parts.path} not in the CSP"
 
 
 def test_every_host_the_page_fetches_from_is_allowed_by_the_production_csp():
@@ -231,6 +236,35 @@ def test_a_source_can_be_drawn_between_two_longitudes(band, ok):
     else:
         with pytest.raises(ValidationError, match="lon_band"):
             TileSource.model_validate(tiles)
+
+
+def test_a_new_host_is_asked_only_after_the_visitor_turns_its_layer_on():
+    """A layer whose tiles come from a host the page does not otherwise contact (EUMETView) says so, is never on by
+    default, and its parts are asked for with it, so no disc reaches the host by another switch."""
+    layer = Layer.model_validate({**CLOUDS, "ask_first": True})
+    assert compile_registry(Registry(layers=(layer,)), today=date(2026, 11, 22))["layers"][0]["ask_first"] is True
+    assert Layer.model_validate(CLOUDS).ask_first is False
+    with pytest.raises(ValidationError, match="never on by default"):
+        Layer.model_validate({**CLOUDS, "ask_first": True, "default_on": True})
+    with pytest.raises(ValidationError, match="can ask it first"):
+        Layer.model_validate({**CLOUDS, "ask_first": True, "data_date": "2021-12-31", "tiles": {"type": "tms-bundled"}})
+    with pytest.raises(ValidationError, match="asked for as"):
+        Registry(layers=(Layer.model_validate({**CLOUDS, "ask_first": True}),
+                         Layer.model_validate({**CLOUDS, "id": "clouds_west", "part_of": "clouds_east"})))
+
+
+#: Hosts the site's own tiles always come from (About's privacy section names them for opening the page).
+ALWAYS_ASKED = {"tiles.maps.eox.at", "wmts.terrascope.be", "tile.openstreetmap.org", "gibs.earthdata.nasa.gov"}
+
+
+def test_every_tile_host_is_one_the_site_always_uses_or_its_layer_asks_first():
+    """A row from any other host must wait for the visitor's press (fusion rule 3)."""
+    for layer in load_registry(ROOT / "configs" / "layers.yaml").layers:
+        if not layer.tiles.url:
+            continue
+        host = re.sub(r"\{[^}]+\}", "0", layer.tiles.url).split("/")[2]
+        assert host in ALWAYS_ASKED or layer.ask_first, (layer.id, host)
+        assert not (host in ALWAYS_ASKED and layer.ask_first), (layer.id, host)
 
 
 def test_a_band_is_only_for_tiles_the_globe_can_clip():

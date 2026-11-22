@@ -44,7 +44,8 @@ const isLayer = (l: unknown): boolean =>
   isObject(l) && [l.id, l.title, l.origin, l.producer, l.licence, l.attribution].every(isString) &&
   typeof l.opacity === "number" && LIGHTING.has(l.lighting as string) && CATEGORIES.has(l.category as string) &&
   isDated(l) && isTiles(l.tiles) && isLegendSpec(l.legend) && Array.isArray(l.made_by) && l.made_by.every(isNumber) &&
-  (l.resolution_m === null || isNumber(l.resolution_m)) && (l.part_of === undefined || l.part_of === null || isString(l.part_of));
+  (l.resolution_m === null || isNumber(l.resolution_m)) && (l.part_of === undefined || l.part_of === null || isString(l.part_of)) &&
+  (l.ask_first === undefined || typeof l.ask_first === "boolean");
 
 /** Every part names a layer in the file that is not itself a part, or it would never be listed or switched on. */
 function partsHaveWholes(layers: readonly { id: string; part_of?: string | null }[]): boolean {

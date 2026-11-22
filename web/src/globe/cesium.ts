@@ -16,6 +16,7 @@ import {
   UrlTemplateImageryProvider,
 } from "@cesium/engine";
 import "@cesium/engine/Source/Widget/CesiumWidget.css";
+import { mayAsk, withYear } from "../layers/ask";
 import { tileUrlFor } from "../layers/days";
 import { lightingFadeFor, NIGHT_LIGHTS_MIN_VIEW_KM, resolutionScaleFor, viewFade } from "./closeIn";
 import { skipTurnsAboutNoAxis } from "./cameraGuard";
@@ -188,6 +189,13 @@ const arrived = new WeakSet<ImageryProvider>();
  * and then lost a few tiles is only unlucky (globe/useImagery.ts). */
 export const anyTileArrived = (il: ImageryLayer): boolean => il.ready && arrived.has(il.imageryProvider);
 
+/** A layer from a new host asks it for nothing until the visitor has turned the layer on (layers/ask.ts): until then
+ * each request returns nothing, which Cesium takes as "try again later". */
+function askFirst(provider: UrlTemplateImageryProvider, layer: Layer): void {
+  const request = provider.requestImage.bind(provider);
+  provider.requestImage = (x, y, level, req) => (mayAsk(layer) ? request(x, y, level, req) : undefined);
+}
+
 /** Note each tile that arrives, without changing what the provider returns to Cesium. */
 function noteArrivals(provider: UrlTemplateImageryProvider): void {
   const request = provider.requestImage.bind(provider);
@@ -199,7 +207,7 @@ function noteArrivals(provider: UrlTemplateImageryProvider): void {
 }
 
 export function imageryLayerFor(layer: Layer, day: string): ImageryLayer | null {
-  const credit = new Credit(escapeHtml(layer.attribution), false);
+  const credit = new Credit(escapeHtml(withYear(layer.attribution, day)), false);
   const tiles = layer.tiles;
   const options = {
     alpha: layer.opacity,
@@ -223,6 +231,7 @@ export function imageryLayerFor(layer: Layer, day: string): ImageryLayer | null 
       tileHeight: tiles.tile_size,
       credit,
     });
+    if (layer.ask_first) askFirst(provider, layer);
     if (tiles.temporal === "subdaily") noteArrivals(provider);
     // A server whose tiles start at a deeper zoom (WorldCover: 6) is not asked for the coarse tiles above it, and the
     // layer is applied only to terrain tiles that fine (geographic level L matches Web Mercator zoom L + 1); otherwise

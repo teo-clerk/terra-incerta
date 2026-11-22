@@ -13,6 +13,7 @@ import { type Dispatch, type RefObject, type SetStateAction, useEffect, useMemo,
 import { drawnSwitches, endsHold, switchOf, withToggle } from "../layers/choice";
 import { dayShown, isoDay, shownAt, type Shown } from "../layers/days";
 import type { Layer } from "../lib/types";
+import { mayAsk } from "../layers/ask";
 import { anyTileArrived, imageryLayerFor, viewFade } from "./cesium";
 import { whenLoaded } from "./swap";
 
@@ -42,7 +43,7 @@ export interface ImageryState {
   setAlpha: (id: string, value: number) => void;
 }
 
-type Look = { enabled: Readonly<Record<string, boolean>>; opacity: Record<string, number>; heightKm: number };
+export type Look = { enabled: Readonly<Record<string, boolean>>; opacity: Record<string, number>; heightKm: number };
 type Pending = { il: ImageryLayer; day: string; cancel: () => void };
 /** ``missing`` holds the frames that failed and when (wall clock); ``blank`` is a frame layer with no frame recent enough. */
 type Entry = { layer: Layer; il: ImageryLayer; shown: Shown; pending: Pending | null; missing: ReadonlyMap<number, number>; blank: boolean };
@@ -60,10 +61,12 @@ interface SwapContext {
 }
 
 /** A part (one disc of a picture several satellites make) is drawn under its whole's switch and opacity. */
-function applyLook(il: ImageryLayer, layer: Layer, look: Look, blank = false): void {
+export function applyLook(il: ImageryLayer, layer: Layer, look: Look, blank = false): void {
   const fade = viewFade(layer.min_view_km, look.heightKm);
   const id = switchOf(layer);
-  il.show = !blank && (look.enabled[id] ?? false) && fade > 0;
+  // A layer from a new host turned on by anything but its switch (a hold, a story) stays hidden until the visitor
+  // presses it (layers/ask.ts): hidden, its tiles are not asked for or retried, and other layers' swaps never wait on it.
+  il.show = !blank && (look.enabled[id] ?? false) && fade > 0 && mayAsk(layer);
   il.alpha = (look.opacity[id] ?? layer.opacity) * fade;
 }
 

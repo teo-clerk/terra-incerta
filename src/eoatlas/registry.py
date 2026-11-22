@@ -160,6 +160,9 @@ class Layer(BaseModel):
     #: Drawn as part of another layer (one satellite's disc of a picture three satellites make between them):
     #: switched, faded and keyed with that whole, and not listed on its own.
     part_of: str | None = Field(None, pattern=ID_PATTERN)
+    #: Its tiles come from a host the page contacts for nothing else (a new host, fusion rule 3): the browser asks it
+    #: only after the visitor turns this layer on, with the host named beside the switch (as the Sentinel-2 press).
+    ask_first: bool = False
 
     @field_validator("made_by")
     @classmethod
@@ -193,6 +196,10 @@ class Layer(BaseModel):
             raise ValueError(f"{self.id}: an observation or retrieval states its resolution_m")
         if self.category == "overlay" and self.legend is None:
             raise ValueError(f"{self.id}: an overlay carries a legend")
+        if self.ask_first and self.default_on:
+            raise ValueError(f"{self.id}: a layer that asks a new host first is never on by default")
+        if self.ask_first and self.tiles.type not in CLIPPABLE:
+            raise ValueError(f"{self.id}: only tiles fetched from a host ({', '.join(CLIPPABLE)}) can ask it first")
         return self
 
     def is_stale(self, today: date) -> bool:
@@ -250,6 +257,7 @@ def _check_part(part: Layer, whole: Layer | None) -> None:
     _differs(part, whole, "dated by the same frame rule as", _frame_rule)
     _differs(part, whole, "fetched as", lambda layer: (layer.tiles.type, layer.tiles.min_zoom, layer.tiles.max_zoom, layer.tiles.tile_size))
     _differs(part, whole, "drawn as", lambda layer: (layer.opacity, layer.min_view_km, layer.lighting))
+    _differs(part, whole, "asked for as", lambda layer: layer.ask_first)
 
 
 def _check_bands(group: list[Layer]) -> None:

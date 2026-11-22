@@ -170,7 +170,7 @@ test("every layer shows its origin and day, and one tap deeper its producer, lic
   await expect(cards).toHaveCount(LAYER_COUNT + 2);
   for (const c of await cards.all()) {
     await expect(c.locator(".badge").first()).toBeVisible();
-    await expect(c.locator(".layer-line")).not.toBeEmpty();
+    await expect(c.locator(".layer-line").first()).not.toBeEmpty();
     await c.getByText("What it is, and how sure").click();
     await expect(c.getByText("Producer", { exact: true })).toBeVisible();
     await expect(c.getByText("Licence", { exact: true })).toBeVisible();

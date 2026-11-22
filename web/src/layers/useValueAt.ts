@@ -6,6 +6,7 @@
 import { useEffect, useMemo, useReducer } from "react";
 import { decodeRgba, TILE_FETCH } from "../globe/pixels";
 import type { Layer } from "../lib/types";
+import { mayAsk } from "./ask";
 import type { PaletteEntry } from "./legend";
 import { inBand, readingOf, tilePixel, valueTileUrl, type Reading, type TilePixel } from "./value";
 
@@ -55,7 +56,8 @@ export function useValueAt(layer: Layer | null, day: string | null, palette: Pal
   const target = useMemo<Target>(() => {
     if (!layer || !palette || lat === null || lon === null) return null;
     // A whole or part with no day or frame on show (none recent enough) draws nothing to read.
-    const sources = [{ layer, day }, ...parts].filter((s): s is { layer: Layer; day: string } => Boolean(s.day));
+    // A layer from a new host is read only once the visitor has turned it on (layers/ask.ts).
+    const sources = [{ layer, day }, ...parts].filter((s): s is { layer: Layer; day: string } => Boolean(s.day) && mayAsk(s.layer));
     if (!sources.length) return null;
     const drawn = sources.filter((s) => inBand(s.layer, lon));
     if (!drawn.length) return { kind: "undrawn" };
