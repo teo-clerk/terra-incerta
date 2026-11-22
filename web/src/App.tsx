@@ -1,6 +1,8 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { isElements, isRegistry, useJson } from "./lib/data";
+import { setConsoleMode, useConsoleMode } from "./ui/consoleMode";
 import { ErrorBoundary } from "./ui/ErrorBoundary";
+import { Icon } from "./ui/Icon";
 
 const GlobeView = lazy(() => import("./globe/GlobeView"));
 const Lab = lazy(() => import("./lab/Lab"));
@@ -25,6 +27,7 @@ export function App() {
   const [route, setRoute] = useState<Route>(currentRoute);
   const registry = useJson("layers.json", isRegistry);
   const elements = useJson("elements.json", isElements);
+  const consoleOn = useConsoleMode();
 
   useEffect(() => {
     const onHash = () => setRoute(currentRoute());
@@ -44,13 +47,22 @@ export function App() {
           <span className="brand-name">Terra Incerta</span>
           <span className="brand-sub">an observatory that says how sure it is</span>
         </a>
-        <nav aria-label="Sections">
-          {ROUTES.map((r) => (
-            <a key={r.hash} href={r.hash} aria-current={route === r.hash ? "page" : undefined}>
-              {r.label}
-            </a>
-          ))}
-        </nav>
+        <div className="topbar-end">
+          {route === "#/" && (
+            <button type="button" className="mode-toggle" aria-pressed={consoleOn} onClick={() => setConsoleMode(!consoleOn)}
+              title="Console mode: readouts and the sensor looks">
+              <Icon name="console" size={18} />
+              <span className="mode-label">Console</span>
+            </button>
+          )}
+          <nav aria-label="Sections">
+            {ROUTES.map((r) => (
+              <a key={r.hash} href={r.hash} aria-current={route === r.hash ? "page" : undefined}>
+                {r.label}
+              </a>
+            ))}
+          </nav>
+        </div>
       </header>
       <main className={route === "#/" ? "main main-globe" : "main main-page"}>
         <ErrorBoundary key={route}>

@@ -92,8 +92,8 @@
   :root { --glass: var(--surface); --glass-thick: var(--surface); --blur: none; }
 }
 
-/* Console mode: the heads-up display's readouts and inks. Phase 2 fills this block; until then it repeats calm mode,
-   and a test holds it to tokens that :root declares. */
+/* Console mode (the header's switch): readouts in a monospace, fetched the first time the mode is turned on, with the
+   platform's own monospace until it arrives. A test holds this block to tokens that :root declares. */
 [data-mode="console"] {
-  --font-data: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-data: "JetBrains Mono Variable", ui-monospace, "SFMono-Regular", "Cascadia Mono", Menlo, Consolas, monospace;
 }

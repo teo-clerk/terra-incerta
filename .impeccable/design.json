@@ -127,10 +127,10 @@
   ],
   "narrative": {
     "northStar": "The Calm Window",
-    "overview": "Terra Incerta is a window onto the Earth and everything that watches it. The globe is the content; the interface is a few pieces of dark glass that recede around it and step forward only when something is opened. Black space behind, white type, sentence case, one typeface, one blue. Nothing shouts: a mark is tapped, a card explains it in two plain sentences, and one step deeper it says how it works and how sure it is. That last line is the product's whole position: nothing is shown as more certain, recent or official than its evidence, so the interface may never be more confident-looking than the data.\n\nDepth comes from translucency and a hairline rim, not from decoration. Panels are the same dark glass at two thicknesses, with the same corner logic and the same inner rim. The look is Apple-like in discipline, and is the author's pinned direction of 2026-11-18 and 2026-11-21. It refuses the dashboard of labelled clutter and the neon console as a default; a console mode is reserved for later and is only a token seam today.\n\nText must stay readable over anything the globe can put behind it, snow, cloud and desert included. That single constraint explains the unusually dark glass tints, the white focus ring with a dark halo, and the rule that status is never colour alone.",
+    "overview": "Terra Incerta is a window onto the Earth and everything that watches it. The globe is the content; the interface is a few pieces of dark glass that recede around it and step forward only when something is opened. Black space behind, white type, sentence case, one typeface, one blue. Nothing shouts: a mark is tapped, a card explains it in two plain sentences, and one step deeper it says how it works and how sure it is. That last line is the product's whole position: nothing is shown as more certain, recent or official than its evidence, so the interface may never be more confident-looking than the data.\n\nDepth comes from translucency and a hairline rim, not from decoration. Panels are the same dark glass at two thicknesses, with the same corner logic and the same inner rim. The look is Apple-like in discipline, and is the author's pinned direction of 2026-11-18 and 2026-11-21. It refuses the dashboard of labelled clutter and the neon console as a default; console mode is the visitor's own choice, a switch in the header.\n\nText must stay readable over anything the globe can put behind it, snow, cloud and desert included. That single constraint explains the unusually dark glass tints, the white focus ring with a dark halo, and the rule that status is never colour alone.",
     "keyCharacteristics": [
       "Black space, dark translucent glass (80 % and 90 %) with a 1 px inner rim and a soft drop shadow.",
-      "Inter Variable only, in sentence case, at optical sizes; no monospace, no uppercase labels.",
+      "Inter Variable in sentence case, at optical sizes; no uppercase labels. Console mode alone sets its readouts in JetBrains Mono.",
       "One accent blue, split by job: fill (#0071e3) with white text, text (#7cc0ff) for links and the open state.",
       "Status green, amber and red always carry a word or a shape.",
       "Press feedback on the press itself: a 96-97 % scale in 100 ms.",
@@ -168,7 +168,7 @@
       "Don't use colour alone for status, and don't use --label-3 for body text or give a row or plate a fill the contrast test does not lay text on.",
       "Don't add a second accent hue, a gradient, a glow, or a hard offset shadow to chrome.",
       "Don't tint a badge behind its word, or lighten the glass tints below their tested values.",
-      "Don't introduce a monospace or display face; the console mode, when built, may change readouts, but today it only repeats the calm values.",
+      "Don't introduce a display face, or use the monospace outside console mode's readouts.",
       "Don't use glyph or emoji icons, or mix stroke weights.",
       "Don't put secondary or status text on a control's grey fill: on glass over white cloud only the primary label stays at 4.5:1 there."
     ]

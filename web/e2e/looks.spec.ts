@@ -1,34 +1,85 @@
 import { expect, test, type Page } from "@playwright/test";
 import { openGlobe, seriousProblems } from "./globe-helpers";
 
-// The sensor looks (phase 2 of the fusion): full-screen styles over the globe's picture, on the number keys. Each
-// says it is a styled picture, and under reduced motion it stands still.
+// Console mode and its sensor looks (phase 2 of the fusion): a header switch shows a heads-up display, and the looks
+// are full-screen styles over the globe's picture, on the number keys and in the display. Each says it is a styled
+// picture, and under reduced motion it stands still. Calm mode has none of it.
 
 type Rgb = [number, number, number];
-/** Points on the near side of the home view (ESRIN), day or night. */
-const POINTS: [number, number][] = [[12.67, 41.83], [20, 15], [5, 0], [35, 30], [0, 52], [25, -10]];
-const rows = (page: Page) => page.evaluate((points) =>
-  points.flatMap(([lon, lat]) => window.__eoatlas!.pixelRow(lon, lat, 48) ?? []), POINTS) as Promise<Rgb[]>;
+
+/** The whole canvas, rendered for the purpose and shrunk to 96 × 60: day or night, the near side always has colour
+ * somewhere (land and sea by day, city lights by night). pixelRow renders the frame; the drawing buffer is readable
+ * in the task that rendered it. */
+function frameIn(): Rgb[] {
+  window.__eoatlas!.pixelRow(12.67, 41.83, 1);
+  const source = document.querySelector<HTMLCanvasElement>(".globe canvas")!;
+  const small = document.createElement("canvas");
+  small.width = 96; small.height = 60;
+  const ctx = small.getContext("2d")!;
+  ctx.drawImage(source, 0, 0, 96, 60);
+  const d = ctx.getImageData(0, 0, 96, 60).data;
+  return Array.from({ length: 96 * 60 }, (_, i) => [d[i * 4], d[i * 4 + 1], d[i * 4 + 2]] as Rgb);
+}
+const frame = (page: Page) => page.evaluate(frameIn);
+const lit = (pixels: Rgb[]) => pixels.filter((p) => Math.max(...p) > 24).length;
+
+/** Full-resolution rows at points on the near side of the home view: fine grain survives here, not in the shrunk frame. */
+function rowsIn(): string {
+  const points = [[12.67, 41.83], [20, 15], [35, 30]];
+  return JSON.stringify(points.map(([lon, lat]) => window.__eoatlas!.pixelRow(lon, lat, 48)));
+}
 const spread = ([r, g, b]: Rgb) => Math.max(r, g, b) - Math.min(r, g, b);
 const plate = (page: Page) => page.locator(".look-plate");
+const modeSwitch = (page: Page) => page.getByRole("button", { name: "Console", exact: true });
+const hud = (page: Page) => page.getByRole("region", { name: "Console" });
 
-/** Pauses the clock and waits until two reads of the picture agree, so the tiles have loaded. */
+async function consoleOn(page: Page) {
+  await modeSwitch(page).click();
+  await expect(modeSwitch(page)).toHaveAttribute("aria-pressed", "true");
+}
+
+/** Lets the page run ``n`` animation frames: a media change is heard, and React's effects run, between frames. */
+const frames = (page: Page, n: number) => page.evaluate((count) => new Promise<void>((done) => {
+  let left = count;
+  const step = () => (--left <= 0 ? done() : requestAnimationFrame(step));
+  requestAnimationFrame(step);
+}), n);
+
+/** The looks' stages Cesium has switched on. */
+const stages = (page: Page) => page.evaluate(() => window.__eoatlas!.lookStages());
+
+/** Whether two frames drawn ``gapMs`` apart within one task agree. No tile can arrive inside a task, so only the look
+ * itself (its time) can make them differ. */
+const sameAcross = (page: Page, gapMs: number) => page.evaluate(`(() => {
+  const read = ${rowsIn.toString()};
+  read();
+  const first = read();
+  const until = performance.now() + ${gapMs};
+  while (performance.now() < until) { /* hold the task, so nothing else runs */ }
+  return read() === first;
+})()`) as Promise<boolean>;
+
+/** Pauses the clock and waits until the Earth is drawn (a fifth of the shrunk frame lit) and two reads agree, so most
+ * tiles have loaded. Two reads of a globe with nothing loaded yet would agree too. */
 async function stillGlobe(page: Page) {
   await page.getByRole("button", { name: "Pause the clock" }).click();
   let last = "";
   await expect.poll(async () => {
-    const now = JSON.stringify(await rows(page));
-    const same = now === last;
+    const pixels = await frame(page);
+    const now = JSON.stringify(pixels);
+    const same = now === last && lit(pixels) > (96 * 60) / 5;
     last = now;
     return same;
-  }, { intervals: [1000, 1000, 2000], timeout: 45_000 }).toBe(true);
+  }, { intervals: [1000, 1000, 2000], timeout: 60_000 }).toBe(true);
 }
 
 test("a number key turns a look on, its plate says it is a styled picture, and 0 turns it off", async ({ page }) => {
+  test.setTimeout(150_000);
   await openGlobe(page);
+  await consoleOn(page);
   await stillGlobe(page);
-  const before = await rows(page);
-  expect(before.length).toBeGreaterThan(100);
+  const before = await frame(page);
+  expect(before.length).toBe(96 * 60);
   expect(before.some((p) => spread(p) > 12)).toBe(true);
 
   await page.getByRole("application").focus();
@@ -36,30 +87,85 @@ test("a number key turns a look on, its plate says it is a styled picture, and 0
   await expect(plate(page)).toHaveText(/^Styled picture: a thermal camera's look, its colours made from brightness, not temperature\. Press 0/);
   // No key is drawn on the landing globe, so the plate does not talk about one.
   await expect(plate(page)).not.toContainText("keys");
+  expect(await stages(page)).toEqual(["look_thermal"]);
   // The thermal look is grey: every channel equal (to rounding).
-  expect((await rows(page)).every((p) => spread(p) <= 2)).toBe(true);
+  expect((await frame(page)).every((p) => spread(p) <= 2)).toBe(true);
 
   await page.keyboard.press("3");
   await expect(plate(page)).toContainText("cathode-ray");
+  expect(await stages(page)).toEqual(["look_crt"]);
   await page.keyboard.press("0");
   await expect(plate(page)).toHaveCount(0);
-  expect(await rows(page)).toEqual(before);
+  expect(await stages(page)).toEqual([]);
+  // Colour is back (tiles may still be arriving, so the picture is not compared pixel for pixel with the one before).
+  expect((await frame(page)).some((p) => spread(p) > 12)).toBe(true);
   expect(seriousProblems()).toEqual([]);
 });
 
 test("under reduced motion a look stands still; with motion allowed its grain moves", async ({ page }) => {
+  // Each check renders several frames in a software renderer and holds the page's thread while it does.
+  test.setTimeout(180_000);
   await openGlobe(page);
   await stillGlobe(page);
+  await consoleOn(page);
   await page.getByRole("application").focus();
   await page.keyboard.press("2");
   await expect(plate(page)).toContainText("night-vision");
-  const first = await rows(page);
-  await page.waitForTimeout(800);
-  expect(await rows(page)).toEqual(first);
+  expect(await sameAcross(page, 600)).toBe(true);
 
+  // With motion allowed (once the page has heard the change), the grain moves between the same two frames. A check
+  // holds the page's thread, so the page is first given frames to hear the change.
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.waitForTimeout(300);
-  const moving = await rows(page);
-  await page.waitForTimeout(800);
-  expect(await rows(page)).not.toEqual(moving);
+  await frames(page, 4);
+  await expect.poll(() => sameAcross(page, 600), { timeout: 60_000, intervals: [500] }).toBe(false);
+});
+
+test("console mode: the header switch shows the readouts and the looks, calm mode ignores the keys, and it is remembered", async ({ page }) => {
+  const fonts: string[] = [];
+  page.on("request", (r) => { if (/jetbrains-mono/i.test(r.url())) fonts.push(r.url()); });
+  await openGlobe(page);
+  await expect(modeSwitch(page)).toHaveAttribute("aria-pressed", "false");
+  await page.getByRole("application").focus();
+  await page.keyboard.press("1");
+  await expect(plate(page)).toHaveCount(0);
+  await expect(hud(page)).toHaveCount(0);
+  expect(fonts).toEqual([]);
+
+  await consoleOn(page);
+  await expect(page.locator("html")).toHaveAttribute("data-mode", "console");
+  await expect(hud(page).locator("dd").nth(0)).toHaveText(/^\d+\.\d\d° [NS] {2}\d+\.\d\d° [EW]$/);
+  await expect(hud(page).locator("dd").nth(1)).toHaveText(/ km$/);
+  await expect(hud(page).locator("dd").nth(2)).toHaveText(/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d UTC$/);
+  // The console's monospace is fetched only now.
+  await expect.poll(() => fonts.length).toBeGreaterThan(0);
+
+  await page.getByRole("application").focus();
+  await page.keyboard.press("2");
+  await expect(hud(page).getByRole("radio", { name: "Night vision" })).toBeChecked();
+  await expect(plate(page)).toContainText("night-vision");
+  await hud(page).getByRole("radio", { name: "Noir" }).check();
+  await expect(plate(page)).toContainText("black and white");
+  expect(await stages(page)).toEqual(["look_noir"]);
+
+  // Leaving turns the look off, and the keys go back to doing nothing.
+  await modeSwitch(page).click();
+  await expect(modeSwitch(page)).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator("html")).not.toHaveAttribute("data-mode", "console");
+  await expect(hud(page)).toHaveCount(0);
+  await expect(plate(page)).toHaveCount(0);
+  expect(await stages(page)).toEqual([]);
+  await consoleOn(page);
+  await expect(hud(page).getByRole("radio", { name: "None" })).toBeChecked();
+  await expect(plate(page)).toHaveCount(0);
+
+  await page.reload();
+  await expect(modeSwitch(page)).toHaveAttribute("aria-pressed", "true");
+  await expect(hud(page)).toBeVisible();
+  await modeSwitch(page).click();
+  await page.reload();
+  await expect(modeSwitch(page)).toHaveAttribute("aria-pressed", "false");
+  await expect(hud(page)).toHaveCount(0);
+  // The switch belongs to the globe page only.
+  await page.goto("/#/about");
+  await expect(modeSwitch(page)).toHaveCount(0);
 });

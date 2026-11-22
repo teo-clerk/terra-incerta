@@ -13,7 +13,18 @@
 .brand-mark { flex: none; }
 .brand-name { flex: none; font-weight: 650; font-size: 17px; line-height: 22px; letter-spacing: -0.015em; }
 .brand-sub { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--label-2); font-size: 13px; line-height: 18px; }
+.topbar-end { display: flex; flex: none; align-items: center; gap: var(--s2); }
 nav { display: flex; flex: none; gap: 2px; }
+/* Console mode's switch: a pill like the navigation's, filled blue while on (a shape and a colour, not a colour alone). */
+.mode-toggle {
+  display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px 0 9px; border: 0; border-radius: var(--radius-pill);
+  font-weight: 560; font-size: 14px; line-height: 18px; color: var(--label-2); background: transparent;
+  transition: color 160ms var(--ease-out), background-color 160ms var(--ease-out), transform var(--press) var(--ease-out);
+}
+.mode-toggle:hover { color: var(--label); background: var(--fill); }
+.mode-toggle:active { transform: scale(0.96); }
+.mode-toggle[aria-pressed="true"] { color: var(--on-accent); background: var(--accent); }
+.mode-toggle[aria-pressed="true"]:hover { background: var(--accent-hover); }
 nav a {
   color: var(--label-2); text-decoration: none; padding: 6px 12px; border-radius: var(--radius-pill); white-space: nowrap;
   font-weight: 560; font-size: 14px; line-height: 18px; transition: color 160ms var(--ease-out), background-color 160ms var(--ease-out);

@@ -532,5 +532,10 @@ included. ISTAT did not give a separate "land only" figure on the pages read.
   `scripts/build-milky-way.mjs`). The glow stays at J2000; the stars are moved to the date (`sky/precession.ts`), and
   the 0.36° between the two is inside the glow's 0.4° blur. Credit on the site: "Milky Way: ESO/S. Brunier (CC BY
   4.0; stars removed, blurred and reprojected)."
+- **JetBrains Mono**, console mode's readouts, from the npm package `@fontsource-variable/jetbrains-mono` 5.3.0,
+  bundled and served from the site itself, fetched only the first time console mode is turned on. Licence: SIL Open
+  Font License 1.1, "Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)"
+  (read in the package's LICENSE file, 2026-11-22). About credits it. Font files are never inlined as data: URIs (the
+  page's `font-src 'self'` would block them; `vite.config.ts` keeps fonts as files).
 - **Sensor looks** (thermal, night vision, CRT, noir) are styled pictures made from the globe's own colours. They
   measure nothing, show no figures, and the caption says so while one is on.

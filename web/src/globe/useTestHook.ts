@@ -40,6 +40,8 @@ declare global {
       pixelAt: (lon: number, lat: number) => [number, number, number] | null;
       /** The colours of ``n`` drawing-buffer pixels running east (rightwards) from a point; null off the canvas. */
       pixelRow: (lon: number, lat: number, n: number) => [number, number, number][] | null;
+      /** The names of the sensor looks' post-process stages that are switched on (looks/useLooks.ts). */
+      lookStages: () => string[];
     };
   }
 }
@@ -119,6 +121,11 @@ export function useTestHook(viewer: CesiumWidget | null, layers: Layers, refresh
         return { bytes: progress.bytes, requests: progress.requests, budget: progress.budget, tiles: stats(), state: state.kind };
       },
       pixelAt: (lon, lat) => window.__eoatlas?.pixelRow(lon, lat, 1)?.[0] ?? null,
+      lookStages: () => {
+        const stages = viewer.scene.postProcessStages;
+        return Array.from({ length: stages.length }, (_, i) => stages.get(i))
+          .filter((s) => s.enabled && s.name.startsWith("look_")).map((s) => s.name);
+      },
       pixelRow: (lon, lat, n) => {
         const at = SceneTransforms.worldToWindowCoordinates(viewer.scene, Cartesian3.fromDegrees(lon, lat, 0));
         if (!at) return null;

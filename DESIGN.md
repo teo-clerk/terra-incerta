@@ -159,21 +159,21 @@ components:
 
 Terra Incerta is a window onto the Earth and everything that watches it. The globe is the content; the interface is a few pieces of dark glass that recede around it and step forward only when something is opened. Black space behind, white type, sentence case, one typeface, one blue. Nothing shouts: a mark is tapped, a card explains it in two plain sentences, and one step deeper it says how it works and how sure it is. That last line is the product's whole position: nothing is shown as more certain, recent or official than its evidence, so the interface may never be more confident-looking than the data.
 
-Depth comes from translucency and a hairline rim, not from decoration. Panels are the same dark glass at two thicknesses, with the same corner logic and the same inner rim, so a search pill, a tab bar, a card and a drawer read as one family. The look is Apple-like in discipline (restraint, spring-soft presses, optical type), and is the author's pinned direction of 2026-11-18 and 2026-11-21. It refuses the dashboard of labelled clutter and the neon console as a default; a console mode is reserved for later and is only a token seam today.
+Depth comes from translucency and a hairline rim, not from decoration. Panels are the same dark glass at two thicknesses, with the same corner logic and the same inner rim, so a search pill, a tab bar, a card and a drawer read as one family. The look is Apple-like in discipline (restraint, spring-soft presses, optical type), and is the author's pinned direction of 2026-11-18 and 2026-11-21. It refuses the dashboard of labelled clutter and the neon console as a default; console mode is the visitor's own choice, a switch in the header.
 
 Text must stay readable over anything the globe can put behind it, snow, cloud and desert included. That single constraint explains the unusually dark glass tints, the white focus ring with a dark halo, and the rule that status is never colour alone.
 
 **Key Characteristics:**
 - Black space, dark translucent glass (80 % and 90 %) with a 1 px inner rim and a soft drop shadow.
-- Inter Variable only, in sentence case, at optical sizes; no monospace, no uppercase labels.
+- Inter Variable in sentence case, at optical sizes; no uppercase labels. Console mode alone sets its readouts in JetBrains Mono.
 - One accent blue, split by job: fill (#0071e3) with white text, text (#7cc0ff) for links and the open state.
 - Status green, amber and red always carry a word or a shape.
 - Press feedback on the press itself: a 96-97 % scale in 100 ms.
 - Three concentric corner radii (22, 14, 10) plus pills.
 
-### Coming next
+### Console mode
 
-This is the calm shell as built in phase 1 of docs/plans/2026-11-fusion.md. Console mode (monospace readouts, a heads-up display, the Looks menu) and the real star sky arrive with phase 2; their tokens already have a `[data-mode="console"]` block that repeats the calm values.
+A switch in the header ("Console", `aria-pressed`, remembered in this browser) sets `data-mode="console"` on the root. The console token block changes one thing: `--font-data` becomes JetBrains Mono Variable (fetched the first time the mode is turned on, the platform's monospace until then). A heads-up display joins the globe at the top right, the same Smoked Glass as the plates: the view's centre, the camera's height and the clock in UTC as monospace readouts with Inter labels, and the sensor looks as a radio group, each row with its number key in a hairline keycap. On a phone it runs across under the clock's row, its looks as chips with the chosen one filled blue. Between 761 and 1120 px it gives way to an open card. A look's plate always begins "Styled picture:". The real star sky arrives later in phase 2 (docs/plans/2026-11-fusion-phase2.md).
 
 ## Colors
 
@@ -224,7 +224,7 @@ The globe's canvas draws the same colours as solid hex twins (web/src/globe/ink.
 ### Named Rules
 **The Sentence Case Rule.** Every label, tab, button and heading is sentence case. No uppercase, no letter-spaced small caps.
 **The Subtitle Rule.** A card's kind ("Camera satellite") is a quiet line beneath the title in secondary white. Nothing sits above a heading as a kicker or eyebrow.
-**The Weight Does the Work Rule.** Hierarchy is size and weight in one face; do not add a second family for emphasis or for numbers.
+**The Weight Does the Work Rule.** Hierarchy is size and weight in one face; do not add a second family for emphasis or for numbers. Console mode's monospace readouts are the one exception, and only there.
 
 ## Layout
 
@@ -315,6 +315,6 @@ A badge is a 7 px square mark plus a word in 12px/600, with no tinted capsule be
 - **Don't** use colour alone for status, and don't use --label-3 for body text or give a row or plate a fill the contrast test does not lay text on.
 - **Don't** add a second accent hue, a gradient, a glow, or a hard offset shadow to chrome.
 - **Don't** tint a badge behind its word, or lighten the glass tints below their tested values.
-- **Don't** introduce a monospace or display face; the console mode, when built, may change readouts, but today it only repeats the calm values.
+- **Don't** introduce a display face, or use the monospace outside console mode's readouts.
 - **Don't** use glyph or emoji icons, or mix stroke weights.
 - **Don't** put secondary or status text on a control's grey fill: on glass over white cloud only the primary label stays at 4.5:1 there.

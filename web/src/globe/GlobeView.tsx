@@ -59,6 +59,8 @@ import { useTestHook } from "./useTestHook";
 import { useExit } from "../ui/exit";
 import { lookById, lookForKey, type LookId } from "../looks/looks";
 import { useLooks } from "../looks/useLooks";
+import { useConsoleMode } from "../ui/consoleMode";
+import { ConsoleHud } from "./ConsoleHud";
 
 type Props = { registry: Loaded<LayerRegistry>; elements: Loaded<ElementsFile> };
 type ChooserState = { hits: ScreenPoint[]; x: number; y: number };
@@ -93,9 +95,12 @@ export default function GlobeView({ registry, elements }: Props) {
   const viewer = useViewer(container, credits);
   const fontsReady = useFontsReady();
   const reduceMotion = usePrefersReducedMotion();
-  // The sensor look over the picture (looks/looks.ts), none to start with.
+  // Console mode (header switch): the heads-up display and the sensor looks over the picture (looks/looks.ts). Leaving
+  // it turns the look off; the reset happens during render, so no frame is drawn with a look in calm mode.
+  const consoleOn = useConsoleMode();
   const [look, setLook] = useState<LookId | null>(null);
-  useLooks(viewer, look, reduceMotion);
+  if (!consoleOn && look !== null) setLook(null);
+  useLooks(viewer, consoleOn ? look : null, reduceMotion);
   const [clockDate, refreshClock] = useClockDate(viewer);
   const heightKm = useCameraHeight(viewer);
   const homeKm = useHomeFraming(viewer);
@@ -484,7 +489,7 @@ export default function GlobeView({ registry, elements }: Props) {
   const handleGlobeKey = (event: KeyboardEvent) => {
     // Ctrl/Cmd with + or − is the browser's own page zoom: leave it alone.
     if (event.ctrlKey || event.metaKey || event.altKey) return;
-    const asked = lookForKey(event.key);
+    const asked = consoleOn ? lookForKey(event.key) : undefined;
     if (asked !== undefined) { setLook(asked); return; }
     if (event.key === "+" || event.key === "=") zoom(1);
     else if (event.key === "-" || event.key === "_") zoom(-1);
@@ -503,8 +508,9 @@ export default function GlobeView({ registry, elements }: Props) {
   return (
     <div className={`globe-wrap front-${front}${hasCard ? " has-card" : ""}${drawer ? " has-drawer" : ""}${cardLeaving ? " card-leaving" : ""}${drawerLeaving ? " drawer-leaving" : ""}`}>
       <div ref={container} className="globe" role="application" tabIndex={0} onKeyDown={handleGlobeKey}
-        aria-label="Globe lit by the real sun. Click a satellite, an event or a place to open its card, or use the Layers, Events, Satellites and Places lists. Plus and minus keys zoom." />
+        aria-label={`Globe lit by the real sun. Click a satellite, an event or a place to open its card, or use the Layers, Events, Satellites and Places lists. Plus and minus keys zoom.${consoleOn ? " Number keys 1 to 4 choose a sensor look, 0 the plain picture." : ""}`} />
       <SplitHandle viewer={viewer} view={pair} onLeave={focusGlobe} />
+      {consoleOn && <ConsoleHud viewer={viewer} at={clockDate} look={look} onLook={setLook} />}
       <div className="hud-top">
         <SearchBox index={places.index} failed={places.failed} onPick={handlePick} />
         <nav className="hud-tabs" aria-label="Explore">

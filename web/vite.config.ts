@@ -94,7 +94,12 @@ export default defineConfig(({ mode }) => ({
   base: process.env.EOATLAS_BASE ?? "./",
   plugins: [react(), contentSecurityPolicy(process.env.VITE_API_URL), publishing(SITE_URL)],
   define: { CESIUM_BASE_URL: JSON.stringify("cesium/"), EOATLAS_REPO_URL: JSON.stringify(REPO_URL) },
-  build: { chunkSizeWarningLimit: 6000, sourcemap: mode !== "production" },
+  build: {
+    chunkSizeWarningLimit: 6000,
+    sourcemap: mode !== "production",
+    // Fonts are always files: a small subset inlined as a data: URI would be blocked by the page's font-src 'self'.
+    assetsInlineLimit: (file: string) => (/\.(woff2?|ttf|otf)$/i.test(file) ? false : undefined),
+  },
   // satellite.js ships an optional WebAssembly build whose worker uses top-level await; we use the JS build.
   worker: { format: "es" },
   test: { environment: "node", include: ["src/**/*.test.ts"] },

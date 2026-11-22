@@ -24,7 +24,7 @@ describe("the plate while a look is on", () => {
   it("names the look and how to turn it off, and says the keys no longer apply only when a key is drawn", () => {
     const thermal = lookById("thermal")!;
     const plain = lookPlate(thermal, false);
-    expect(plain).toBe(`${thermal.caption}. Press 0 on the globe to turn it off.`);
+    expect(plain).toBe(`${thermal.caption}. Press 0 on the globe, or choose None, to turn it off.`);
     expect(plain).not.toMatch(/key/i);
     expect(lookPlate(thermal, true)).toMatch(/colours are changed, so the keys below describe the picture without it/);
   });

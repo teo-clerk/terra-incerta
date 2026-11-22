@@ -1,7 +1,7 @@
 // The page's icons: one 24-unit grid, one light stroke (1.75), round caps and joins.
 
 type Name = "arrow" | "locate" | "play" | "pause" | "close" | "camera" | "chevron" | "now" | "satellite" | "plus" | "minus"
-  | "back" | "search" | "layers" | "pin" | "eye" | "follow" | "pulse";
+  | "back" | "search" | "layers" | "pin" | "eye" | "follow" | "pulse" | "console";
 
 const PATHS: Record<Name, string> = {
   arrow: "M4 12h14M12 5l7 7-7 7",
@@ -22,6 +22,8 @@ const PATHS: Record<Name, string> = {
   eye: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6",
   follow: "M12 3v4M12 17v4M3 12h4M17 12h4M12 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6",
   pulse: "M2 12h5l2.5-6 5 12 2.5-6h5",
+  // A viewfinder's corners round a readout line: console mode.
+  console: "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5M8.5 12h7",
 };
 
 const FILLED: ReadonlySet<Name> = new Set(["play"]);
