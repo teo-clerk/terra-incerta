@@ -1,7 +1,7 @@
 // Whichever card is open: a satellite's, a live event's or a point's. Each is keyed by what it shows, so moving from one place
 // to another starts a fresh card (no photo or open section carried over from the last one).
 
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { EventCard } from "../events/EventCard";
 import { EventPicture } from "../events/EventPicture";
 import type { EarthEvent } from "../events/types";
@@ -86,12 +86,14 @@ type PointSlot = Common & {
   onSceneMoment: () => void;
   onSceneMode: (mode: Mode) => void;
   onSatellite: (norad: number) => void;
+  /** "What is watching this place?" (watching/WatchingSection.tsx), after the next passes. */
+  watching?: ReactNode;
 };
 
-export function PointSlot({ place, elevation, overlay, now, rows, fleet, places, scene, sceneAsked, onSceneAsk, onSceneFly, onSceneMoment, onSceneMode, onSatellite, onBack, onClose }: PointSlot) {
+export function PointSlot({ place, elevation, overlay, now, rows, fleet, places, scene, sceneAsked, onSceneAsk, onSceneFly, onSceneMoment, onSceneMode, onSatellite, watching, onBack, onClose }: PointSlot) {
   const described = useMemo(() => describePoint(places, place.lat, place.lon), [places, place.lat, place.lon]);
   return (
     <PointCard key={`${place.lat},${place.lon}`} place={place} sight={place.sight ? sightById(place.sight) ?? null : null} title={place.name} sub={described.sub} elevation={elevation} overlay={overlay} rows={rows} issued={fleet.issued}
-      now={now} scene={scene} sceneAsked={sceneAsked} onSceneAsk={onSceneAsk} onSceneFly={onSceneFly} onSceneMoment={onSceneMoment} onSceneMode={onSceneMode} onSatellite={onSatellite} onBack={onBack} onClose={onClose} />
+      now={now} scene={scene} sceneAsked={sceneAsked} onSceneAsk={onSceneAsk} onSceneFly={onSceneFly} onSceneMoment={onSceneMoment} onSceneMode={onSceneMode} onSatellite={onSatellite} watching={watching} onBack={onBack} onClose={onClose} />
   );
 }

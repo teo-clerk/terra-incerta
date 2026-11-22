@@ -41,6 +41,7 @@ import { ObjectCard } from "../catalogue/ObjectCard";
 import { useCatalogue } from "../catalogue/useCatalogue";
 import { inkAt } from "../catalogue/tally";
 import { whereIs } from "../catalogue/where";
+import { WatchingSection } from "../watching/WatchingSection";
 import { EventSlot, PointSlot, SatelliteSlot } from "./CardSlot";
 import { cameraHeightKm, HOME, tiltView, zoomStep } from "./cesium";
 import { heightToFit } from "./framing";
@@ -656,7 +657,8 @@ export default function GlobeView({ registry, elements }: Props) {
       {current?.kind === "point" && (
         <PointSlot {...common} place={place} elevation={elevation} overlay={key?.here ?? null} scene={sceneView} sceneAsked={sceneAsked}
           onSceneAsk={askScene} onSceneFly={() => sceneFound && seeScene(sceneFound)}
-          onSceneMoment={() => sceneFound && holdAt(sceneFound.scene.taken.getTime(), [])} onSceneMode={setSceneMode} onSatellite={(n) => openSatellite(n, true)} />
+          onSceneMoment={() => sceneFound && holdAt(sceneFound.scene.taken.getTime(), [])} onSceneMode={setSceneMode} onSatellite={(n) => openSatellite(n, true)}
+          watching={<WatchingSection latDeg={place.lat} lonDeg={place.lon} at={clockDate} view={catalogue} onOpen={(feed, norad) => openObject(feed, norad, true)} />} />
       )}
       <div className="hud-foot">
         {offered && <Invitation story={offered} firstVisit={firstVisit} now={Date.now()} onTake={() => takeStory(offered)} onDismiss={() => dismissStory(offered)} />}

@@ -1,7 +1,7 @@
 // A point on Earth's card: which satellite images it next, its latest real Sentinel-2 picture (streamed onto the globe
 // only on request), and every section the observatory cannot support yet, said as plainly as a cancelled departure.
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { apiAvailable, fetchDossier } from "../lib/api";
 import type { DossierSection } from "../lib/types";
 import type { Departure } from "../fieldguide/departures";
@@ -75,6 +75,8 @@ type Props = {
   onSceneMoment: () => void;
   onSceneMode: (mode: Mode) => void;
   onSatellite: (norad: number) => void;
+  /** "What is watching this place?" (watching/WatchingSection.tsx), after the next passes. */
+  watching?: ReactNode;
   onBack: (() => void) | null;
   onClose: () => void;
 };
@@ -132,7 +134,7 @@ function Height({ elevation }: { elevation: Elevation }) {
 }
 
 /** A point on Earth: who photographs it next, its latest real picture on request, and what cannot be said yet. */
-export function PointCard({ place, sight, title, sub, elevation, overlay, rows, issued, now, scene, sceneAsked, onSceneAsk, onSceneFly, onSceneMoment, onSceneMode, onSatellite, onBack, onClose }: Props) {
+export function PointCard({ place, sight, title, sub, elevation, overlay, rows, issued, now, scene, sceneAsked, onSceneAsk, onSceneFly, onSceneMoment, onSceneMode, onSatellite, watching, onBack, onClose }: Props) {
   const online = apiAvailable();
   const coords = `${hemi(place.lat, "N", "S")} · ${hemi(place.lon, "E", "W")}`;
   return (
@@ -151,6 +153,7 @@ export function PointCard({ place, sight, title, sub, elevation, overlay, rows, 
       </PictureRegion>
       <h3 className="sheet-h">Who photographs it next</h3>
       <NextPasses rows={rows} now={now} issued={issued} onSatellite={onSatellite} label="Next images of this place by each satellite" />
+      {watching}
       <Deeper title="What this observatory cannot say yet">
         <NotYet place={place} online={online} />
       </Deeper>

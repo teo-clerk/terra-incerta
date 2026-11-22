@@ -24,14 +24,16 @@ export interface CatalogueView {
   retry: (feed: FeedName) => void;
   layers: readonly CatalogueLayer[];
   find: (feed: FeedName, norad: number) => CatalogueObject | null;
+  /** Asks for the catalogue file without drawing a class (the point card's "What is watching this place?"). */
+  need: () => void;
 }
 
 const OFF: Record<FeedName, FeedLoad> = { catalogue: { state: "off" }, starlink: { state: "off" } };
 
-/** Which files the switches and the open card need. */
-export function feedsNeeded(shown: ReadonlySet<CatalogueKey>, linked: FeedName | null): Set<FeedName> {
+/** Which files the switches, the open card and anything that asked need. */
+export function feedsNeeded(shown: ReadonlySet<CatalogueKey>, linked: FeedName | null, asked = false): Set<FeedName> {
   const out = new Set<FeedName>();
-  if ([...shown].some((k) => k !== "starlink")) out.add("catalogue");
+  if (asked || [...shown].some((k) => k !== "starlink")) out.add("catalogue");
   if (shown.has("starlink")) out.add("starlink");
   if (linked) out.add(linked);
   return out;
@@ -62,7 +64,9 @@ export function useCatalogue(viewer: CesiumWidget | null, fleet: ReadonlySet<num
   const [feeds, setFeeds] = useState<Record<FeedName, FeedLoad>>(OFF);
   const aborts = useRef(new Map<FeedName, AbortController>());
   const linked = selected?.feed ?? null;
-  const needed = useMemo(() => feedsNeeded(shown, linked), [shown, linked]);
+  const [asked, setAsked] = useState(false);
+  const need = useCallback(() => setAsked(true), []);
+  const needed = useMemo(() => feedsNeeded(shown, linked, asked), [shown, linked, asked]);
 
   useEffect(() => {
     if (!fleet) return;
@@ -110,5 +114,5 @@ export function useCatalogue(viewer: CesiumWidget | null, fleet: ReadonlySet<num
     starlink: new Map(starlinkReady?.objects.map((o) => [o.norad, o]) ?? []),
   }), [catalogueReady, starlinkReady]);
   const find = useCallback((feed: FeedName, norad: number) => indexes[feed].get(norad) ?? null, [indexes]);
-  return useMemo(() => ({ shown, toggle, feeds, retry, layers: layerList, find }), [shown, toggle, feeds, retry, layerList, find]);
+  return useMemo(() => ({ shown, toggle, feeds, retry, layers: layerList, find, need }), [shown, toggle, feeds, retry, layerList, find, need]);
 }

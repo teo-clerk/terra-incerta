@@ -8,4 +8,9 @@ describe("which catalogue files are needed", () => {
     expect([...feedsNeeded(new Set(), "catalogue")]).toEqual(["catalogue"]);
     expect([...feedsNeeded(new Set(["starlink"]), null)]).toEqual(["starlink"]);
   });
+
+  it("the catalogue when something on the page asks for it (what is watching a place), with no class on", () => {
+    expect([...feedsNeeded(new Set(), null, true)]).toEqual(["catalogue"]);
+    expect([...feedsNeeded(new Set(), null, false)]).toEqual([]);
+  });
 });

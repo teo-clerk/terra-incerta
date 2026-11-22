@@ -132,3 +132,15 @@ button.pass-name:hover { color: var(--accent-text); text-decoration: underline; 
 .overlay-here { display: grid; gap: 2px; margin: 0 0 var(--s3); padding: 10px 12px; background: var(--surface-2); border-radius: var(--radius-row); }
 .overlay-what { font-size: 12px; line-height: 16px; color: var(--label-2); }
 .overlay-value { font-weight: 600; color: var(--label); font-variant-numeric: tabular-nums; }
+
+/* ---------------------------------------------------------------- point card: what is watching this place (watching/) */
+.watch-h { font-size: 15px; line-height: 20px; font-weight: 650; letter-spacing: -0.01em; color: var(--label); margin: var(--s3) 0 4px; }
+.watch-h:first-of-type { margin-top: var(--s2); }
+.sky-plot { display: block; width: min(220px, 100%); height: auto; margin: var(--s2) auto; }
+.sky-ring { fill: none; stroke: var(--separator); stroke-width: 1; }
+.sky-label { fill: var(--label-2); font: 600 11px var(--font-text); text-anchor: middle; }
+.sky-mark { fill: none; stroke: var(--label); stroke-width: 1.4; }
+.sky-mark.galileo { fill: var(--accent-text); stroke: var(--accent-text); }
+.sky-legend { list-style: none; margin: 0 0 var(--s2); padding: 0; display: grid; gap: 2px; font-size: 13px; color: var(--label-2); }
+.sky-legend li { display: flex; align-items: center; gap: 8px; }
+.tonight-list { margin-top: var(--s2); }
