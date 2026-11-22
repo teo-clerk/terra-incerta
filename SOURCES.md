@@ -509,3 +509,28 @@ included. ISTAT did not give a separate "land only" figure on the pages read.
   not be sold on its own, and the name "Inter" stays the authors'. About credits it.
 - **No sky photograph.** Cesium's stock star map, sun and moon are no longer drawn (the landing globe hangs in plain
   black); the real star sky planned for phase 2 will be listed here with its catalogue's terms.
+
+## Addendum, 2026-11-22 (phase 2: ways of looking)
+
+- **Stars: Yale Bright Star Catalogue**, 5th Revised Edition (Hoffleit & Warren 1991), CDS catalogue V/50
+  (`https://cdsarc.cds.unistra.fr/ftp/V/50/catalog.gz`). The site serves God's Eye View's pack of it,
+  `web/public/data/sky/bright_stars.json`: 9,096 stars (14 without a J2000 position dropped), J2000 RA/Dec to
+  0.001°, V magnitude and B−V to 0.01, sha256 `8133cc27…b0` here; God's Eye View records the source file's sha256
+  `3dc44b1e…7bed`, fetched 2026-10-19. Terms read at the source on 2026-11-22, the CDS General Terms (last updated
+  7 January 2026): "Datasets containing only Public Information are distributed under an Open Licence or ODbL … or
+  CC-BY", and datasets "must be cited in any work or product that uses them by including — if available — the DOI …
+  as well as the source by mentioning the CDS service that supplied them", for example "CDS/VizieR". The same
+  text's ban on commercial use without consent concerns the CDS logos. Credit on the site: "Stars: Yale Bright Star
+  Catalogue, 5th Revised Ed. (Hoffleit & Warren 1991), CDS/VizieR V/50." The unit test checks that Sirius
+  (101.287°, −16.716°, V −1.46) is the brightest entry.
+- **Milky Way: ESO/S. Brunier**, the panorama eso0932a (`https://www.eso.org/public/images/eso0932a/`, 6000 × 3000).
+  Licence read at the source on 2026-11-22: ESO's images are under CC BY 4.0 unless noted, photographer credits
+  included, and the credit must be shown "in a clear and readable manner … with the wording unaltered". The site
+  serves God's Eye View's six cube faces made from it (`milkyway_{px,nx,py,ny,pz,nz}.webp`, 1024² each, 61 kB in
+  all). Changes, as CC BY 4.0 asks: resampled, stars removed, two images of Jupiter painted over, blurred (0.4°, 2°
+  in the faint glow), reprojected to ICRF cube faces, black level at the median sky (God's Eye View's processing,
+  `scripts/build-milky-way.mjs`). The glow stays at J2000; the stars are moved to the date (`sky/precession.ts`), and
+  the 0.36° between the two is inside the glow's 0.4° blur. Credit on the site: "Milky Way: ESO/S. Brunier (CC BY
+  4.0; stars removed, blurred and reprojected)."
+- **Sensor looks** (thermal, night vision, CRT, noir) are styled pictures made from the globe's own colours. They
+  measure nothing, show no figures, and the caption says so while one is on.
