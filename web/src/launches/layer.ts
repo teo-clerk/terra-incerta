@@ -1,3 +1,4 @@
+// Idea from God's Eye View: src/layers/launches/
 // Launches on the globe (fusion phase 4, stage 1): one mark per pad, an upward chevron in the launch ink (shape, not
 // colour alone), drawn while one of its launches falls in the clock's span (a day before to two weeks after) and the
 // event marks are revealed. The selected launch names its pad.

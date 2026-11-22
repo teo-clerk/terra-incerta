@@ -35,6 +35,8 @@ export const FAMILY_INK = {
   perimeter: "#ffc46b",
   /** FIRMS's fires: hot dots, sized by strength (the EONET wildfire keeps its flame). */
   detection: "#ff6a4d",
+  /** A cyclone's mark (a two-armed spiral), its track and its forecast; its cone is a pale wash of the same ink. */
+  cyclone: "#6fd3ff",
 } as const;
 
 /** The satellite catalogue's classes (catalogue/tally.ts), each its own data ink: none of them the curated fleet's

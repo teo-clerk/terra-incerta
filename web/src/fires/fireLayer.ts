@@ -1,3 +1,4 @@
+// Idea from God's Eye View: src/layers/firms/
 // FIRMS's fires on the globe (fusion phase 4, stage 3): one point per fire in a static PointPrimitiveCollection, sized
 // by its summed strength, drawn while the clock is between its first detection and a day after its last and the event
 // marks are revealed. Fires do not move, so nothing is rewritten each frame: shows are reset once a clock minute.

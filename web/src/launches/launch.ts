@@ -2,6 +2,7 @@
 // src/eoatlas/feeds/launches.py from Launch Library 2) and checked again here, its time said only as precisely as it
 // is known ("sometime in December" is not a countdown), and its status in words.
 
+import { isHttpsOrNull as isHttps } from "../feeds/links";
 import { formatDate } from "../lib/format";
 
 export type Precision = "SEC" | "MIN" | "HR" | "DAY" | "W" | "M" | "Q1" | "Q2" | "Q3" | "Q4" | "H1" | "H2" | "Y" | "NET";
@@ -53,18 +54,6 @@ const ORDINALS = ["first", "second", "third", "fourth"];
 const isText = (v: unknown): v is string => typeof v === "string" && v.length > 0 && v.length <= MAX_TEXT;
 const isTextOrNull = (v: unknown): boolean => v === null || isText(v);
 const isInstant = (v: unknown): v is string => typeof v === "string" && INSTANT.test(v) && Number.isFinite(Date.parse(v));
-/** An https link with a host and no credentials, as the job keeps them (src/eoatlas/feeds/outside.py): checked again
- * here, since this is the last step before an href. */
-function isHttps(v: unknown): boolean {
-  if (v === null) return true;
-  if (!isText(v) || /[\u0000-\u001f\u007f]/.test(v)) return false;
-  try {
-    const u = new URL(v);
-    return u.protocol === "https:" && u.hostname !== "" && u.username === "" && u.password === "";
-  } catch {
-    return false;
-  }
-}
 
 function isLaunchRecord(v: unknown): v is LaunchRecord {
   if (typeof v !== "object" || v === null) return false;

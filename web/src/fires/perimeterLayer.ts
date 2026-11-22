@@ -1,3 +1,4 @@
+// Idea from God's Eye View: src/layers/perimeters/
 // Mapped fire perimeters on the globe (fusion phase 4, stage 2): each outline drawn on the ground in the perimeter
 // ink while the clock is within two days of the file's time and the event marks are revealed. A perimeter that matches
 // an EONET wildfire is drawn under that wildfire's own mark; one that matches none gets a hollow flame of its own (a

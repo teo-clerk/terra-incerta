@@ -1,10 +1,11 @@
-// The phase 4 families on the globe page, gathered (fusion phase 4): launches, mapped perimeters and FIRMS's fires so far. GlobeView
+// The phase 4 families on the globe page, gathered (fusion phase 4): launches, mapped perimeters, FIRMS's fires and cyclone forecasts. GlobeView
 // asks this one hook for the Events drawer's extra sections, the card of a selected family record, the layers the
 // click test asks, where a linked record is, and the evidence a matched event's card gains.
 
 import { createElement, Fragment, useCallback, useMemo, type ReactNode } from "react";
 import type { CesiumWidget } from "@cesium/engine";
 import type { EarthEvent } from "../events/types";
+import { useCyclones } from "../cyclones/useCyclones";
 import { useFires } from "../fires/useFires";
 import { usePerimeters } from "../fires/usePerimeters";
 import type { Nearable, ScreenPoint } from "../globe/picking";
@@ -57,22 +58,35 @@ export function useFamilies(viewer: CesiumWidget | null, o: Options): FamiliesVi
     ...common, selected: selectedOf(current, "fire"), wildfireOpen: openEvent?.kind === "fire", events, nameOf, onGround: openGround,
     onOpen: useCallback((f) => open("fire", f.id, f), [open]),
   });
-  const layers = useMemo(() => [...launches.layers, ...perimeters.layers, ...fires.layers], [launches.layers, perimeters.layers, fires.layers]);
+  const cyclones = useCyclones(viewer, {
+    ...common, selected: selectedOf(current, "cyclone"), stormOpen: openEvent?.kind === "storm", events,
+    onOpen: useCallback((c) => open("cyclone", c.id, c.track.at(-1) ?? c), [open]),
+  });
+  const layers = useMemo(() => [...launches.layers, ...perimeters.layers, ...fires.layers, ...cyclones.layers],
+    [launches.layers, perimeters.layers, fires.layers, cyclones.layers]);
   const { openHit: openLaunch, launchOf } = launches;
   const { openHit: openPerimeter, perimeterOf, evidenceFor: perimeterEvidence } = perimeters;
   const { openHit: openFire, fireOf, evidenceFor: fireEvidence } = fires;
+  const { openHit: openCyclone, cycloneOf, evidenceFor: cycloneEvidence } = cyclones;
   const openHit = useCallback((hit: ScreenPoint) => {
     if (hit.kind === "launch") { openLaunch(hit.id); return true; }
     if (hit.kind === "perimeter") { openPerimeter(hit.id); return true; }
     if (hit.kind === "fire") { openFire(hit.id); return true; }
+    if (hit.kind === "cyclone") { openCyclone(hit.id); return true; }
     return false;
-  }, [openLaunch, openPerimeter, openFire]);
-  const placeOf = useCallback((family: FamilyName, id: string) => (family === "launch" ? launchOf(id) : family === "perimeter" ? perimeterOf(id) : fireOf(id)),
-    [launchOf, perimeterOf, fireOf]);
+  }, [openLaunch, openPerimeter, openFire, openCyclone]);
+  const placeOf = useCallback((family: FamilyName, id: string) => {
+    if (family === "launch") return launchOf(id);
+    if (family === "perimeter") return perimeterOf(id);
+    if (family === "fire") return fireOf(id);
+    const c = cycloneOf(id);
+    return c ? c.track.at(-1) ?? c : c;
+  }, [launchOf, perimeterOf, fireOf, cycloneOf]);
   const evidenceFor = useCallback((event: EarthEvent, measured: { burnedKm2: number; boxKm2: number } | null) =>
-    createElement(Fragment, null, perimeterEvidence(event.id, measured), fireEvidence(event.id)), [perimeterEvidence, fireEvidence]);
-  const sections = createElement(Fragment, null, launches.drawer, perimeters.drawer, fires.drawer);
-  const cards = { launch: launches.card, perimeter: perimeters.card, fire: fires.card };
+    createElement(Fragment, null, perimeterEvidence(event.id, measured), fireEvidence(event.id), cycloneEvidence(event.id)),
+  [perimeterEvidence, fireEvidence, cycloneEvidence]);
+  const sections = createElement(Fragment, null, launches.drawer, perimeters.drawer, fires.drawer, cyclones.drawer);
+  const cards = { launch: launches.card, perimeter: perimeters.card, fire: fires.card, cyclone: cyclones.card };
   const card = current?.kind === "family" ? cards[current.family] : null;
   return { drawer: sections, card, layers, openHit, placeOf, evidenceFor };
 }
