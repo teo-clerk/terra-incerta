@@ -4,16 +4,16 @@
 
 import { PostProcessStage, type CesiumWidget } from "@cesium/engine";
 import { useEffect, useRef } from "react";
-import type { LookId } from "./looks";
+import type { StyledLookId } from "./looks";
 import { CRT } from "./shaders/crt";
 import { NIGHT_VISION } from "./shaders/nightVision";
 import { NOIR } from "./shaders/noir";
 import { THERMAL } from "./shaders/thermal";
 
-const SHADERS: Record<LookId, string> = { thermal: THERMAL, nightVision: NIGHT_VISION, crt: CRT, noir: NOIR };
+const SHADERS: Record<StyledLookId, string> = { thermal: THERMAL, nightVision: NIGHT_VISION, crt: CRT, noir: NOIR };
 
-export function useLooks(viewer: CesiumWidget | null, look: LookId | null, reduceMotion: boolean): void {
-  const stages = useRef(new Map<LookId, PostProcessStage>());
+export function useLooks(viewer: CesiumWidget | null, look: StyledLookId | null, reduceMotion: boolean): void {
+  const stages = useRef(new Map<StyledLookId, PostProcessStage>());
   const time = useRef(0);
   const motion = useRef(reduceMotion ? 0 : 1);
   useEffect(() => { motion.current = reduceMotion ? 0 : 1; }, [reduceMotion]);

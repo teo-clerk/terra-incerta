@@ -2,10 +2,12 @@
 // the clock's day: when it changes, the new day is added above the old one and the old one is removed only once
 // the globe has queued and then finished loading the new tiles, so the picture never goes blank between days and
 // its label changes when the picture does. A day whose tiles fail is dropped: the old day stays, labelled as itself.
+// The console's measured look can hold one layer on (layers/choice.ts): it is drawn and listed as on while the
+// visitor's own switches wait underneath, and switching on another of its group ends the hold.
 
 import type { CesiumWidget, ImageryLayer, ImageryProvider } from "@cesium/engine";
-import { useEffect, useRef, useState } from "react";
-import { withToggle } from "../layers/choice";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { drawnSwitches, endsHold, withToggle } from "../layers/choice";
 import { dayShown, type Shown } from "../layers/days";
 import type { Layer } from "../lib/types";
 import { imageryLayerFor, viewFade } from "./cesium";
@@ -17,7 +19,8 @@ const FAILING_AFTER_ERRORS = 5;
 const SWAP_TIMEOUT_MS = 10_000;
 
 export interface ImageryState {
-  enabled: Record<string, boolean>;
+  /** The switches as drawn: the visitor's, with a held layer on. */
+  enabled: Readonly<Record<string, boolean>>;
   opacity: Record<string, number>;
   failing: Record<string, boolean>;
   /** The day each layer is showing now. */
@@ -28,7 +31,7 @@ export interface ImageryState {
   setAlpha: (id: string, value: number) => void;
 }
 
-type Look = { enabled: Record<string, boolean>; opacity: Record<string, number>; heightKm: number };
+type Look = { enabled: Readonly<Record<string, boolean>>; opacity: Record<string, number>; heightKm: number };
 type Entry = { layer: Layer; il: ImageryLayer; shown: Shown; pending: { il: ImageryLayer; day: string; cancel: () => void } | null };
 
 function applyLook(il: ImageryLayer, layer: Layer, look: Look): void {
@@ -49,8 +52,12 @@ function watchErrors(il: ImageryLayer, onFailing: () => void): () => void {
   return () => removers.forEach((r) => r());
 }
 
-export function useImagery(viewer: CesiumWidget | null, layers: Layer[] | null, heightKm: number, clockDay: string): ImageryState {
-  const [enabled, setEnabled] = useState<Record<string, boolean>>({});
+/** ``held`` is a layer the console holds on (or null); ``onHoldEnds`` is told when the visitor switches on another of
+ * its group, which ends the hold. */
+export function useImagery(viewer: CesiumWidget | null, layers: Layer[] | null, heightKm: number, clockDay: string,
+  held: string | null = null, onHoldEnds: () => void = () => {}): ImageryState {
+  const [chosen, setEnabled] = useState<Record<string, boolean>>({});
+  const enabled = useMemo(() => (layers ? drawnSwitches(layers, chosen, held) : chosen), [layers, chosen, held]);
   const [opacity, setOpacity] = useState<Record<string, number>>({});
   const [failing, setFailing] = useState<Record<string, boolean>>({});
   const [shown, setShown] = useState<Record<string, Shown>>({});
@@ -169,7 +176,10 @@ export function useImagery(viewer: CesiumWidget | null, layers: Layer[] | null, 
     failing,
     shown,
     loading,
-    toggle: (id, on) => setEnabled((prev) => (layers ? withToggle(layers, prev, id, on) : { ...prev, [id]: on })),
+    toggle: (id, on) => {
+      if (layers && endsHold(layers, held, id, on)) onHoldEnds();
+      setEnabled((prev) => (layers ? withToggle(layers, prev, id, on) : { ...prev, [id]: on }));
+    },
     setAlpha: (id, value) => setOpacity((prev) => ({ ...prev, [id]: value })),
   };
 }

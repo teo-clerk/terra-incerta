@@ -1,5 +1,7 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import type { PaletteEntry } from "./legend";
+import type { Layer, LegendsFile } from "../lib/types";
+import { paletteOf, type PaletteEntry } from "./legend";
 import { readingOf, tileBox, tilePixel, valueTileUrl } from "./value";
 
 const SST: PaletteEntry[] = [
@@ -64,5 +66,26 @@ describe("reading a pixel against the key", () => {
   });
   it("says which map a colour belongs to when a layer has two (rain and snow)", () => {
     expect(readingOf([177, 250, 238, 255], RAIN, GAPS)).toEqual({ kind: "value", text: "Snow Rate 0.1–0.11 mm/hr" });
+  });
+});
+
+describe("the measured thermal look's numbers", () => {
+  // The published file: VIIRS band I5's 255 colours, 180 to 340 K, each a 0.6 to 0.7 K bin open on the left.
+  const legends = JSON.parse(readFileSync("public/data/legends.json", "utf8")) as LegendsFile;
+  const registry = JSON.parse(readFileSync("public/data/layers.json", "utf8")) as { layers: Layer[] };
+  const spec = registry.layers.find((l) => l.id === "viirs_brightness_temperature")!.legend!;
+  const gaps = spec.gaps!;
+  const palette = paletteOf(spec, legends)!;
+
+  it("reads a pixel in kelvin, from the colormap's own bins, every colour once", () => {
+    expect(palette).toHaveLength(255);
+    expect(new Set(palette.map((p) => p.rgb.join())).size).toBe(255);
+    expect(readingOf([0, 0, 22, 255], palette, gaps)).toEqual({ kind: "value", text: "180.0–180.6 K" });
+    expect(readingOf([255, 255, 255, 255], palette, gaps)).toEqual({ kind: "value", text: "339.3–340.0 K" });
+  });
+
+  it("abstains where there was no daytime pass, and on a colour that is not in the key", () => {
+    expect(readingOf([0, 0, 0, 0], palette, gaps)).toEqual({ kind: "gap", text: gaps });
+    expect(readingOf([1, 2, 28, 255], palette, gaps).kind).toBe("unmatched");
   });
 });

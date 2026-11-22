@@ -190,6 +190,32 @@ layers:
       max_zoom: 14
     opacity: 0.75
 
+  - id: viirs_brightness_temperature
+    title: Heat in thermal infrared (NASA VIIRS brightness temperature, 375 m)
+    origin: official
+    kind: observation
+    category: overlay
+    producer: NASA EOSDIS GIBS, from band I5 of the VIIRS instrument on NOAA-20 (LANCE near-real-time imagery, VJ102IMG)
+    licence: NASA open data (full and open sharing; acknowledgement requested)
+    licence_url: https://nasa-gibs.github.io/gibs-api-docs/#data-use-guidance-and-acknowledgements
+    attribution: "We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS). VIIRS NOAA-20 Brightness Temperature (Band I5, Day)."
+    description: >-
+      What VIIRS receives at 11.45 µm, the thermal infrared every warm surface gives off, written as a temperature:
+      the temperature a perfect emitter would need to give off as much, in kelvin (273 K is 0 °C). From the day's
+      daytime passes, the same passes as the day's true-colour picture, 375 m per pixel. Where the sky is clear it is
+      close to the ground's temperature; where it is cloudy it is the cloud tops', cold and dark.
+    caveat: "Not the air's temperature, nor exactly the ground's: it is whatever the sensor sees, cloud tops where it is cloudy, and surfaces and moist air make it read colder than the ground is."
+    tiles:
+      type: xyz
+      url: "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_NOAA20_Brightness_Temp_BandI5_Day/default/{date}/GoogleMapsCompatible_Level9/{z}/{y}/{x}.png"
+      max_zoom: 9
+      temporal: daily
+      lag_days: 1
+    resolution_m: 375
+    made_by: [43013]
+    legend: {type: colormap, colormap: VIIRS_Brightness_Temp_BandI5, gaps: "No daytime pass here that day: the polar night, or passes that have not arrived yet."}
+    opacity: 0.9
+
   - id: viirs_fires
     title: Fires and hot spots (NASA VIIRS, 375 m)
     origin: official

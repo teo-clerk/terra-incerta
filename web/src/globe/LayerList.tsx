@@ -18,6 +18,8 @@ type Props = {
   loading: Record<string, string>;
   /** Satellite names by NORAD number, for the "made by" links. */
   satelliteNames: Record<number, string>;
+  /** A layer the console's measured look holds on: its switch shows on and is locked, with a note. */
+  held?: string | null;
   onToggle: (id: string, on: boolean) => void;
   onOpacity: (id: string, value: number) => void;
   onSatellite: (norad: number) => void;
@@ -53,11 +55,14 @@ type CardProps = {
   layer: Layer; on: boolean; alpha: number; isFailing: boolean; date: string; names: Record<number, string>;
   /** The group note's id, for switches that are one at a time. */
   describedBy?: string;
+  /** Held on by the console's measured look: the switch is locked, and says why. */
+  isHeld?: boolean;
   onToggle: (on: boolean) => void; onOpacity: (v: number) => void; onSatellite: (n: number) => void;
 };
 
-function LayerCard({ layer, on, alpha, isFailing, date, names, describedBy, onToggle, onOpacity, onSatellite }: CardProps) {
+function LayerCard({ layer, on, alpha, isFailing, date, names, describedBy, isHeld = false, onToggle, onOpacity, onSatellite }: CardProps) {
   const inputId = `layer-${layer.id}`;
+  const heldId = `${inputId}-held`;
   const licenceHref = safeHref(layer.licence_url);
   const { stale } = layerAge(layer);
   // Drawn by the page from a bundled file, not tiles: no opacity, and a failure means the file, not a provider.
@@ -69,12 +74,14 @@ function LayerCard({ layer, on, alpha, isFailing, date, names, describedBy, onTo
   return (
     <li className={on ? "layer-card on" : "layer-card"}>
       <div className="layer-title">
-        <input id={inputId} type="checkbox" className="switch" checked={on} aria-describedby={describedBy} onChange={(e) => onToggle(e.target.checked)} />
+        <input id={inputId} type="checkbox" className="switch" checked={on} disabled={isHeld}
+          aria-describedby={[isHeld ? heldId : null, describedBy].filter(Boolean).join(" ") || undefined} onChange={(e) => onToggle(e.target.checked)} />
         <label htmlFor={inputId}>{layer.title}</label>
         <OriginBadge origin={layer.origin} />
         {stale && <span className="badge badge-stale">Stale</span>}
       </div>
       <p className="layer-line">{summary}</p>
+      {isHeld && <p className="layer-line" id={heldId}>On while the console's look is “Thermal, measured”; choose None there to give it back.</p>}
       {on && layer.caveat && <p className="caveat">{layer.caveat}</p>}
       {on && isFailing && <p className="caveat" role="status">{drawn ? "This page could not load its map file, so the names and borders are missing." : "Tiles are failing to load from this provider: what you see may be incomplete."}</p>}
       <details className="deeper">
@@ -100,7 +107,7 @@ function LayerCard({ layer, on, alpha, isFailing, date, names, describedBy, onTo
   );
 }
 
-export function LayerList({ layers, enabled, opacity, failing, shown, loading, satelliteNames, onToggle, onOpacity, onSatellite, children }: Props) {
+export function LayerList({ layers, enabled, opacity, failing, shown, loading, satelliteNames, held = null, onToggle, onOpacity, onSatellite, children }: Props) {
   return (
     <div className="layer-groups">
       {GROUPS.map((g) => {
@@ -116,7 +123,7 @@ export function LayerList({ layers, enabled, opacity, failing, shown, loading, s
               {inGroup.map((layer) => (
                 <LayerCard key={layer.id} layer={layer} on={enabled[layer.id] ?? false} alpha={opacity[layer.id] ?? layer.opacity}
                   isFailing={failing[layer.id] ?? false} date={dateText(layer, shown[layer.id], loading[layer.id])} names={satelliteNames}
-                  describedBy={exclusiveGroup(layer) ? `layers-${g.category}-note` : undefined}
+                  describedBy={exclusiveGroup(layer) ? `layers-${g.category}-note` : undefined} isHeld={layer.id === held}
                   onToggle={(on) => onToggle(layer.id, on)} onOpacity={(v) => onOpacity(layer.id, v)} onSatellite={onSatellite} />
               ))}
             </ul>

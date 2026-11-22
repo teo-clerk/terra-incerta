@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { exclusiveGroup, keyLayerOf, withToggle } from "./choice";
+import { drawnSwitches, endsHold, exclusiveGroup, keyLayerOf, withToggle } from "./choice";
 
 const L = (id: string, category: "base" | "overlay" | "map" | "night", temporal: "static" | "daily" = "static") =>
   ({ id, category, tiles: { temporal } });
@@ -36,5 +36,21 @@ describe("the key shown on the globe", () => {
     expect(keyLayerOf(keyed, { false: true, sst: false })?.id).toBe("false");
     expect(keyLayerOf(keyed, { true: true, names: true })).toBeNull();
     expect(keyLayerOf(keyed, { false: true }, (l) => l.id !== "false")).toBeNull();
+  });
+});
+
+describe("a layer held on by the console's measured look", () => {
+  const chosen = { s2: true, true: true, false: false, sst: true, fires: false, names: true };
+  it("is drawn on, with its group's others off, while the visitor's own switches stay as they were", () => {
+    expect(drawnSwitches(LAYERS, chosen, "fires")).toEqual({ ...chosen, sst: false, fires: true });
+    expect(drawnSwitches(LAYERS, chosen, null)).toBe(chosen);
+    expect(chosen.sst).toBe(true);
+  });
+  it("gives way when another of its group is switched on, and only then", () => {
+    expect(endsHold(LAYERS, "fires", "sst", true)).toBe(true);
+    expect(endsHold(LAYERS, "fires", "sst", false)).toBe(false);
+    expect(endsHold(LAYERS, "fires", "fires", true)).toBe(false);
+    expect(endsHold(LAYERS, "fires", "false", true)).toBe(false);
+    expect(endsHold(LAYERS, null, "sst", true)).toBe(false);
   });
 });

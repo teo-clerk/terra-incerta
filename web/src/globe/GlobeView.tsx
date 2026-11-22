@@ -57,7 +57,7 @@ import { useRideAlong } from "./useRideAlong";
 import { reveal, type Drawer } from "./reveal";
 import { useTestHook } from "./useTestHook";
 import { useExit } from "../ui/exit";
-import { lookById, lookForKey, type LookId } from "../looks/looks";
+import { lookById, lookForKey, lookPlate, measuredPlate, type LookId } from "../looks/looks";
 import { useLooks } from "../looks/useLooks";
 import { useConsoleMode } from "../ui/consoleMode";
 import { ConsoleHud } from "./ConsoleHud";
@@ -97,12 +97,14 @@ export default function GlobeView({ registry, elements }: Props) {
   const viewer = useViewer(container, credits);
   const fontsReady = useFontsReady();
   const reduceMotion = usePrefersReducedMotion();
-  // Console mode (header switch): the heads-up display and the sensor looks over the picture (looks/looks.ts). Leaving
-  // it turns the look off; the reset happens during render, so no frame is drawn with a look in calm mode.
+  // Console mode (header switch): the heads-up display and the looks (looks/looks.ts). Leaving it turns the look off;
+  // the reset happens during render, so no frame is drawn with a look in calm mode. A styled look is a post-process
+  // over the picture; the measured one holds its registry layer on (below, where the registry is read).
   const consoleOn = useConsoleMode();
   const [look, setLook] = useState<LookId | null>(null);
   if (!consoleOn && look !== null) setLook(null);
-  useLooks(viewer, consoleOn ? look : null, reduceMotion);
+  const lookDef = consoleOn && look ? lookById(look) ?? null : null;
+  useLooks(viewer, lookDef?.kind === "styled" ? lookDef.id : null, reduceMotion);
   // The real star sky: the visitor's own switch in the Layers list, and always on in console mode.
   const [skyChoice, setSkyChoice] = useState(false);
   const skyOn = consoleOn || skyChoice;
@@ -114,7 +116,13 @@ export default function GlobeView({ registry, elements }: Props) {
   const tilted = useCameraPitch(viewer) > TILTED_ABOVE_DEG;
   const layers = registry.status === "ready" ? registry.data.layers : null;
   const clockDay = useSettledDay(clockDate);
-  const imagery = useImagery(viewer, layers, heightKm, clockDay);
+  // A measured look whose layer the registry lacks is not offered.
+  const lookOffered = (id: LookId) => {
+    const l = lookById(id);
+    return l?.kind !== "measured" || (layers?.some((x) => x.id === l.layer) ?? false);
+  };
+  const heldLayer = lookDef?.kind === "measured" && lookOffered(lookDef.id) ? lookDef.layer : null;
+  const imagery = useImagery(viewer, layers, heightKm, clockDay, heldLayer, () => setLook(null));
   const places = usePlaceIndex();
   const fleet = useFleet(elements);
   const live = useEvents();
@@ -496,7 +504,7 @@ export default function GlobeView({ registry, elements }: Props) {
     // Ctrl/Cmd with + or − is the browser's own page zoom: leave it alone.
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     const asked = consoleOn ? lookForKey(event.key) : undefined;
-    if (asked !== undefined) { setLook(asked); return; }
+    if (asked !== undefined) { if (asked === null || lookOffered(asked)) setLook(asked); return; }
     if (event.key === "+" || event.key === "=") zoom(1);
     else if (event.key === "-" || event.key === "_") zoom(-1);
   };
@@ -509,14 +517,19 @@ export default function GlobeView({ registry, elements }: Props) {
   const centreInDark = centre ? solarElevationDeg(clockDate, centre.lat, centre.lon) < 0 : false;
   const showing = layers ? nowShowing(layers, imagery.enabled, heightKm, centreInDark) : null;
   const offered = story && !hasCard && !drawer && !failure ? story : null;
+  const keyed = Boolean(key) || (pair.state.kind === "ready" && pair.shown) || (scene.state.kind === "ready" && !scene.hidden);
+  // A styled look says whether the keys below still apply; the measured one says what measured it, and when.
+  const lookText = !lookDef ? null
+    : lookDef.kind === "styled" ? lookPlate(lookDef, keyed || revealed.satelliteDetail)
+      : heldLayer ? measuredPlate(lookDef, imagery.shown[heldLayer]?.day ?? null, imagery.failing[heldLayer] ?? false) : null;
   const common = { now: clockDate, rows, fleet, places: places.index, onBack: canBack ? back : null, onClose: leaveCard };
 
   return (
     <div className={`globe-wrap front-${front}${hasCard ? " has-card" : ""}${drawer ? " has-drawer" : ""}${cardLeaving ? " card-leaving" : ""}${drawerLeaving ? " drawer-leaving" : ""}`}>
       <div ref={container} className="globe" role="application" tabIndex={0} onKeyDown={handleGlobeKey}
-        aria-label={`Globe lit by the real sun. Click a satellite, an event or a place to open its card, or use the Layers, Events, Satellites and Places lists. Plus and minus keys zoom.${consoleOn ? " Number keys 1 to 4 choose a sensor look, 0 the plain picture." : ""}`} />
+        aria-label={`Globe lit by the real sun. Click a satellite, an event or a place to open its card, or use the Layers, Events, Satellites and Places lists. Plus and minus keys zoom.${consoleOn ? " Number keys 1 to 4 choose a styled look, 5 the measured thermal view, 0 the plain picture." : ""}`} />
       <SplitHandle viewer={viewer} view={pair} onLeave={focusGlobe} />
-      {consoleOn && <ConsoleHud viewer={viewer} at={clockDate} look={look} onLook={setLook} />}
+      {consoleOn && <ConsoleHud viewer={viewer} at={clockDate} look={look} offered={lookOffered} onLook={setLook} />}
       <div className="hud-top">
         <SearchBox index={places.index} failed={places.failed} onPick={handlePick} />
         <nav className="hud-tabs" aria-label="Explore">
@@ -532,7 +545,7 @@ export default function GlobeView({ registry, elements }: Props) {
         {drawer && (
           <section id="drawer" className="drawer" aria-label={TABS.find((t) => t.id === drawer)?.label}>
             {drawer === "layers" && layers && (
-              <LayerList layers={layers} enabled={imagery.enabled} opacity={imagery.opacity}
+              <LayerList layers={layers} enabled={imagery.enabled} opacity={imagery.opacity} held={heldLayer}
                 failing={namesFailed ? { ...imagery.failing, [NAMES_LAYER]: true } : imagery.failing}
                 shown={imagery.shown} loading={imagery.loading} satelliteNames={satelliteNames}
                 onToggle={imagery.toggle} onOpacity={imagery.setAlpha} onSatellite={(n) => openSatellite(n, true)}>
@@ -576,8 +589,7 @@ export default function GlobeView({ registry, elements }: Props) {
         <div className="hud-corner">
           <NowShowing layer={showing} shown={showing ? imagery.shown[showing.id] ?? null : null}
             loading={showing ? imagery.loading[showing.id] ?? null : null} paint={revealed.satelliteDetail} onOpenLayers={() => showDrawer("layers")}
-            look={look ? lookById(look) ?? null : null}
-            keyed={Boolean(key) || (pair.state.kind === "ready" && pair.shown) || (scene.state.kind === "ready" && !scene.hidden)}>
+            lookText={lookText}>
             <PairKey viewer={viewer} view={pair} active={!drawer} />
             <SceneKey viewer={viewer} view={scene} active={!drawer} />
             {key && (

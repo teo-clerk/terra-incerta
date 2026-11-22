@@ -1,5 +1,5 @@
 {
- "compiled": "2026-11-16T22:15:05+00:00",
+ "compiled": "2026-11-22T04:46:15+00:00",
  "layers": [
   {
    "id": "natural_earth",
@@ -37,7 +37,7 @@
    "licence_url": null,
    "caveat": null,
    "stale": false,
-   "age_days": 5433
+   "age_days": 5439
   },
   {
    "id": "s2_cloudless_2016",
@@ -77,7 +77,7 @@
    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
    "caveat": "This view is from 2016. Anything built or burnt since then is not in it.",
    "stale": false,
-   "age_days": 3607
+   "age_days": 3613
   },
   {
    "id": "s2_cloudless_2017",
@@ -118,7 +118,7 @@
    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
    "caveat": "Europe only: white beyond it is missing data, not snow.",
    "stale": false,
-   "age_days": 3242
+   "age_days": 3248
   },
   {
    "id": "viirs_true_colour",
@@ -265,7 +265,7 @@
    "licence_url": "https://nasa-gibs.github.io/gibs-api-docs/#data-use-guidance-and-acknowledgements",
    "caveat": "These lights are from 2016, not tonight.",
    "stale": false,
-   "age_days": 3607
+   "age_days": 3613
   },
   {
    "id": "worldcover_2021",
@@ -358,7 +358,53 @@
    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
    "caveat": null,
    "stale": false,
-   "age_days": 1781
+   "age_days": 1787
+  },
+  {
+   "id": "viirs_brightness_temperature",
+   "title": "Heat in thermal infrared (NASA VIIRS brightness temperature, 375 m)",
+   "origin": "official",
+   "kind": "observation",
+   "category": "overlay",
+   "producer": "NASA EOSDIS GIBS, from band I5 of the VIIRS instrument on NOAA-20 (LANCE near-real-time imagery, VJ102IMG)",
+   "licence": "NASA open data (full and open sharing; acknowledgement requested)",
+   "attribution": "We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS). VIIRS NOAA-20 Brightness Temperature (Band I5, Day).",
+   "data_date": null,
+   "refresh_interval_days": null,
+   "description": "What VIIRS receives at 11.45 \u00b5m, the thermal infrared every warm surface gives off, written as a temperature: the temperature a perfect emitter would need to give off as much, in kelvin (273 K is 0 \u00b0C). From the day's daytime passes, the same passes as the day's true-colour picture, 375 m per pixel. Where the sky is clear it is close to the ground's temperature; where it is cloudy it is the cloud tops', cold and dark.",
+   "tiles": {
+    "type": "xyz",
+    "url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_NOAA20_Brightness_Temp_BandI5_Day/default/{date}/GoogleMapsCompatible_Level9/{z}/{y}/{x}.png",
+    "max_zoom": 9,
+    "min_zoom": 0,
+    "tile_size": 256,
+    "temporal": "daily",
+    "lag_days": 1
+   },
+   "legend": {
+    "type": "colormap",
+    "colormap": "VIIRS_Brightness_Temp_BandI5",
+    "classes": [],
+    "gaps": "No daytime pass here that day: the polar night, or passes that have not arrived yet.",
+    "typical": false
+   },
+   "made_by": [
+    43013
+   ],
+   "resolution_m": 375.0,
+   "sensitive": false,
+   "trust_panel": null,
+   "issue_time": null,
+   "valid_time": null,
+   "default_on": false,
+   "live": false,
+   "lighting": "any",
+   "min_view_km": null,
+   "opacity": 0.9,
+   "licence_url": "https://nasa-gibs.github.io/gibs-api-docs/#data-use-guidance-and-acknowledgements",
+   "caveat": "Not the air's temperature, nor exactly the ground's: it is whatever the sensor sees, cloud tops where it is cloudy, and surfaces and moist air make it read colder than the ground is.",
+   "stale": false,
+   "age_days": null
   },
   {
    "id": "viirs_fires",
@@ -722,7 +768,7 @@
    "licence_url": "https://www.openstreetmap.org/copyright",
    "caveat": null,
    "stale": false,
-   "age_days": 3
+   "age_days": 9
   },
   {
    "id": "natural_earth_names",
@@ -760,7 +806,7 @@
    "licence_url": "https://www.naturalearthdata.com/about/terms-of-use/",
    "caveat": null,
    "stale": false,
-   "age_days": 3
+   "age_days": 9
   }
  ]
 }

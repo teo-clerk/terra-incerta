@@ -1,5 +1,5 @@
 // Console mode's heads-up display: where the view is centred, how high the camera is, the clock to the second, and the
-// sensor looks to choose from (also on the number keys while the globe has the focus).
+// looks to choose from (also on the number keys while the globe has the focus): the styled ones, then the measured.
 
 import { Cartesian2, Cartographic, type CesiumWidget } from "@cesium/engine";
 import { useEffect, useState } from "react";
@@ -10,6 +10,8 @@ type Props = {
   viewer: CesiumWidget | null;
   at: Date;
   look: LookId | null;
+  /** Whether a look can be chosen (a measured look needs its layer in the registry). */
+  offered: (look: LookId) => boolean;
   onLook: (look: LookId | null) => void;
 };
 
@@ -43,7 +45,7 @@ function useView(viewer: CesiumWidget | null): View | null {
   return view;
 }
 
-export function ConsoleHud({ viewer, at, look, onLook }: Props) {
+export function ConsoleHud({ viewer, at, look, offered, onLook }: Props) {
   const view = useView(viewer);
   return (
     <section className="console-hud" aria-label="Console">
@@ -56,7 +58,7 @@ export function ConsoleHud({ viewer, at, look, onLook }: Props) {
         <legend>Look</legend>
         {CHOICES.map((c) => (
           <label key={c.key} className="hud-look">
-            <input type="radio" name="console-look" checked={look === c.id} onChange={() => onLook(c.id)} />
+            <input type="radio" name="console-look" checked={look === c.id} disabled={c.id !== null && !offered(c.id)} onChange={() => onLook(c.id)} />
             <span className="hud-look-name">{c.name}</span>
             <kbd aria-hidden="true">{c.key}</kbd>
           </label>

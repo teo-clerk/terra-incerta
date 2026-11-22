@@ -84,7 +84,7 @@ test("a number key turns a look on, its plate says it is a styled picture, and 0
 
   await page.getByRole("application").focus();
   await page.keyboard.press("1");
-  await expect(plate(page)).toHaveText(/^Styled picture: a thermal camera's look, its colours made from brightness, not temperature\. Press 0/);
+  await expect(plate(page)).toHaveText(/^Styled picture: a thermal camera's look, its colours made from brightness, not temperature\. For heat measured by VIIRS, press 5\. Press 0/);
   // No key is drawn on the landing globe, so the plate does not talk about one.
   await expect(plate(page)).not.toContainText("keys");
   expect(await stages(page)).toEqual(["look_thermal"]);
@@ -127,8 +127,10 @@ test("console mode: the header switch shows the readouts and the looks, calm mod
   await expect(modeSwitch(page)).toHaveAttribute("aria-pressed", "false");
   await page.getByRole("application").focus();
   await page.keyboard.press("1");
+  await page.keyboard.press("5");
   await expect(plate(page)).toHaveCount(0);
   await expect(hud(page)).toHaveCount(0);
+  await expect(page.getByRole("region", { name: /^Key for Heat in thermal infrared/ })).toHaveCount(0);
   expect(fonts).toEqual([]);
 
   await consoleOn(page);
@@ -168,4 +170,51 @@ test("console mode: the header switch shows the readouts and the looks, calm mod
   // The switch belongs to the globe page only.
   await page.goto("/#/about");
   await expect(modeSwitch(page)).toHaveCount(0);
+});
+
+test("the measured thermal look holds VIIRS brightness temperature on with its key in kelvin, and gives the visitor's own switches back", async ({ page }) => {
+  await openGlobe(page);
+  await consoleOn(page);
+  await page.getByRole("application").focus();
+  await page.keyboard.press("5");
+  const measured = hud(page).getByRole("radio", { name: "Thermal, measured" });
+  await expect(measured).toBeChecked();
+  await expect(plate(page)).toHaveText(/^Measured by VIIRS on NOAA-20: brightness temperature at 11\.45 µm, daytime passes, on \d+ \w+ \d{4}\. (The key below reads it in kelvin|Its tiles are failing)/);
+  // A registry layer, not a picture style: no post-process stage, and its key reads kelvin.
+  expect(await stages(page)).toEqual([]);
+  const key = page.getByRole("region", { name: /^Key for Heat in thermal infrared/ });
+  await expect(key.locator(".ramp-labels")).toHaveText(/180\.0\s*K\s*340\.0/);
+
+  // The Layers list shows it on and locked, and says why.
+  await page.getByRole("button", { name: "Layers", exact: true }).click();
+  const list = page.locator("#drawer");
+  const held = list.getByLabel(/^Heat in thermal infrared/);
+  await expect(held).toBeChecked();
+  await expect(held).toBeDisabled();
+  await expect(held).toHaveAccessibleDescription(/On while the console's look is “Thermal, measured”/);
+
+  // Another layer read on top, switched on by the visitor, ends the look: one at a time.
+  await list.getByLabel(/^Sea surface temperature/).check();
+  await expect(hud(page).getByRole("radio", { name: "None" })).toBeChecked();
+  await expect(plate(page)).toHaveCount(0);
+  await expect(held).not.toBeChecked();
+  await expect(held).toBeEnabled();
+
+  // The visitor's own switch survives the look: None gives it back as it was.
+  await held.check();
+  await measured.check();
+  await expect(held).toBeDisabled();
+  await hud(page).getByRole("radio", { name: "None" }).check();
+  await expect(held).toBeChecked();
+  await expect(held).toBeEnabled();
+
+  // Without the visitor's switch, leaving console mode takes the look and its layer away.
+  await held.uncheck();
+  await measured.check();
+  await expect(held).toBeChecked();
+  await modeSwitch(page).click();
+  await expect(held).not.toBeChecked();
+  await expect(held).toBeEnabled();
+  await expect(plate(page)).toHaveCount(0);
+  expect(seriousProblems()).toEqual([]);
 });

@@ -29,3 +29,18 @@ export function keyLayerOf<T extends Keyed>(layers: readonly T[], enabled: Reado
   const on = layers.filter((l) => enabled[l.id] && l.legend && visible(l));
   return on.find((l) => l.category === "overlay") ?? on.find((l) => l.category === "base") ?? null;
 }
+
+/** The switches as drawn while the console's measured look holds ``held`` on: it is on and its group's others are off.
+ * The visitor's own switches are left as they were, and come back when the hold ends. */
+export function drawnSwitches(layers: readonly Choosable[], chosen: Readonly<Record<string, boolean>>, held: string | null): Readonly<Record<string, boolean>> {
+  return held ? withToggle(layers, chosen, held, true) : chosen;
+}
+
+/** Whether switching ``id`` ends the hold: another layer of the held one's group asks to be drawn instead. */
+export function endsHold(layers: readonly Choosable[], held: string | null, id: string, on: boolean): boolean {
+  if (!held || !on || id === held) return false;
+  const holder = layers.find((l) => l.id === held);
+  const asker = layers.find((l) => l.id === id);
+  const group = holder ? exclusiveGroup(holder) : null;
+  return group !== null && asker !== undefined && exclusiveGroup(asker) === group;
+}

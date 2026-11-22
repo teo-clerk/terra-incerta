@@ -14,9 +14,8 @@ const skyDrawn = (page: Page) => page.evaluate(() => window.__eoatlas!.skyDrawn(
 const skySwitch = (page: Page) => page.locator("#drawer").getByLabel("Stars and the Milky Way");
 
 /** The centre row with the camera aimed at Sirius, 20° across, at its precessed place or its J2000 one. At 20° the
- * 0.29° between the two is about 21 pixels, five times the star's σ. (Narrower views are right on a real GPU, checked
- * from 4° to 40°, but the software renderer the tests use loses precision on Cesium's 10¹⁰ m sky cube below about
- * 15°.) */
+ * 0.29° between the two is about 21 pixels, five times the star's σ. (On a real GPU Sirius is centred from 4° to 40°;
+ * in the software renderer the tests use it is missing from the centre at 8° and there at 20°, cause not found.) */
 async function sirius(page: Page, precess: boolean): Promise<Rgb[]> {
   await page.evaluate(([ra, dec, p]) => window.__eoatlas!.aimAtSky(ra, dec, 20, p), [SIRIUS.ra, SIRIUS.dec, precess] as const);
   const row = await page.evaluate((n) => window.__eoatlas!.centreRow(n), ROW);

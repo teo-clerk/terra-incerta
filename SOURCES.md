@@ -542,3 +542,16 @@ included. ISTAT did not give a separate "land only" figure on the pages read.
   page's `font-src 'self'` would block them; `vite.config.ts` keeps fonts as files).
 - **Sensor looks** (thermal, night vision, CRT, noir) are styled pictures made from the globe's own colours. They
   measure nothing, show no figures, and the caption says so while one is on.
+- **The measured thermal look: VIIRS brightness temperature, band I5** (layer `viirs_brightness_temperature`, checked
+  2026-11-22). GIBS WMTS capabilities (`epsg3857/best/1.0.0/WMTSCapabilities.xml`): identifier
+  `VIIRS_NOAA20_Brightness_Temp_BandI5_Day`, title "Brightness Temperature (Band I5, Day, VIIRS, NOAA-20)", PNG on
+  `GoogleMapsCompatible_Level9`, daily, newest day 2026-11-22, colormap link `colormaps/v1.3/VIIRS_Brightness_Temp_BandI5.xml`.
+  GIBS layer metadata (`layer-metadata/v1.0/VIIRS_NOAA20_Brightness_Temp_BandI5_Day.json`): daytime, ascending
+  orbit tracks, products `VJ102IMG_NRT` ("VIIRS/JPSS1 Imagery Resolution 6 Min L1B Swath 375m NRT") and `VJ103IMG_NRT`
+  from LANCE. NASA LAADS's VIIRS band table (`ladsweb.modaps.eosdis.nasa.gov/missions-and-measurements/viirs/`):
+  I5 is an imagery band at 11.45 µm, 1.9 µm wide, used for clouds. The colormap has 255 visible colours, all
+  different, for 180–340 K in bins of 0.6–0.7 K written open on the left, `(180.0,180.6]`, and one transparent
+  no-data entry. Every colour used in four real tiles of 2026-11-21 (zoom 3 and 9) is one of them; a tile over the
+  far north in November is wholly transparent (no daytime pass in the polar night). Licence and acknowledgement as
+  the other GIBS layers. The look's plate and the layer's caveat say it is the brightness temperature the sensor
+  sees, cloud tops where it is cloudy, not the air's or the ground's temperature.

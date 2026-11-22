@@ -36,6 +36,19 @@ def test_parse_keeps_visible_entries_with_labels_and_units():
     assert sst["entries"][0]["rgb"] == [43, 0, 26]
 
 
+@pytest.mark.parametrize(("value", "label"), [
+    # Ranges open on the left, as the VIIRS brightness temperature colormap writes them.
+    ("(180.0,180.6]", "180.0\u2013180.6"),
+    ("(339.3,340.0]", "339.3\u2013340.0"),
+    # The ends say whether their bound is included.
+    ("(-INF,0]", "\u2264 0"),
+    ("(5,+INF)", "> 5"),
+    ("(-1.5,-0.5]", "-1.5 to -0.5"),
+])
+def test_range_labels_read_ranges_open_on_the_left(value, label):
+    assert legends._range_label(value) == label
+
+
 @pytest.mark.parametrize("bad", ["not xml", "<ColorMaps/>", '<ColorMaps><ColorMap title="x"><Entries>'
                                  '<ColorMapEntry rgb="1,2" transparent="false" label="a"/></Entries></ColorMap></ColorMaps>'])
 def test_parse_rejects_what_it_cannot_read(bad):

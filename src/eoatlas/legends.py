@@ -27,7 +27,7 @@ from eoatlas.registry import load_registry
 
 COLORMAP_URL = "https://gibs.earthdata.nasa.gov/colormaps/v1.3/{name}.xml"
 USER_AGENT = "eoatlas-legends/0.1"
-RANGE = re.compile(r"^\[([^,\]]+)(?:,([^)\]]+))?[)\]]$")
+RANGE = re.compile(r"^([\[(])([^,\]]+)(?:,([^)\]]+))?([)\]])$")
 NAME = re.compile(r"^[A-Za-z0-9_]+$")
 log = logging.getLogger("eoatlas.legends")
 
@@ -43,17 +43,19 @@ class _Client(Protocol):
 
 
 def _range_label(value: str) -> str:
-    """``[0.00,0.15)`` → ``0.00–0.15``; ``[-INF,0)`` → ``< 0``; ``[32,+INF)`` → ``≥ 32``; ``[7]`` → ``7``."""
+    """``[0.00,0.15)`` and ``(180.0,180.6]`` → ``0.00–0.15`` and ``180.0–180.6``; ``[7]`` → ``7``. An open end says
+    whether its bound is included: ``[-INF,0)`` → ``< 0``, ``(-INF,0]`` → ``≤ 0``, ``[32,+INF)`` → ``≥ 32``,
+    ``(5,+INF)`` → ``> 5``."""
     m = RANGE.match(value.strip())
     if not m:
         return value
-    low, high = m.group(1).strip(), (m.group(2) or "").strip()
+    opens, low, high, closes = m.group(1), m.group(2).strip(), (m.group(3) or "").strip(), m.group(4)
     if not high:
         return low
     if low.upper() == "-INF":
-        return f"< {high}"
+        return f"{'≤' if closes == ']' else '<'} {high}"
     if high.upper() == "+INF":
-        return f"≥ {low}"
+        return f"{'≥' if opens == '[' else '>'} {low}"
     # "-3.0–-2.9" reads as a typo; with a negative bound the range is spelled out.
     return f"{low} to {high}" if low.startswith("-") or high.startswith("-") else f"{low}–{high}"
 
