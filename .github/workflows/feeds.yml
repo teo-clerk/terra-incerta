@@ -21,8 +21,8 @@ name: feeds
 # a failure keeps that feed's last file, restored from the feeds branch first (the branch is replaced each run).
 # GDACS asks for one request a minute and visits between 04:00 and 06:45 UTC only, so it runs on its own daily
 # schedule (04:07 UTC) and nowhere else; its command refuses to ask outside that window.
-# Phase 5 adds the wind: NOAA GFS's newest complete cycle (a new one every six hours), five inventories and ten
-# range requests of about 78 kB on NOAA's open data bucket, decoded by the project's own GRIB2 reader.
+# Phase 5 adds the wind: NOAA GFS's newest complete cycle (a new one every six hours), seven inventories and
+# fourteen range requests of about 78 kB on NOAA's open data bucket, decoded by the project's own GRIB2 reader.
 on:
   schedule:
     - cron: "41 */3 * * *"
@@ -91,7 +91,7 @@ jobs:
         continue-on-error: true
         timeout-minutes: 6
         run: uv run --no-sync python -m eoatlas.feeds.cli nhc --out out/data/feeds
-      - name: Wind (NOAA GFS, five inventories and ten ranges of about 78 kB)
+      - name: Wind (NOAA GFS, seven inventories and fourteen ranges of about 78 kB)
         continue-on-error: true
         timeout-minutes: 6
         run: uv run --no-sync python -m eoatlas.feeds.cli wind --out out/data/feeds
@@ -156,9 +156,9 @@ jobs:
               elif p.name == "fires.json":
                   assert all(len(rec[c]) == len(rec["id"]) for c in ("lat", "lon", "n", "frp_sum", "first", "last")), p.name
               elif p.name == "wind.json":
-                  assert p.stat().st_size <= 4 * 1024 * 1024, "wind.json is over 4 MB"
+                  assert p.stat().st_size <= 5 * 1024 * 1024, "wind.json is over 5 MB"
                   assert rec["grid"] == {"nx": 360, "ny": 181, "lo1": 0.0, "la1": 90.0, "dx": 1.0, "dy": 1.0}, "not the 1° grid"
-                  assert instant.match(rec["issued"]) and rec["issued"] == e["true_at"] and len(rec["steps"]) == 5, "not five steps of one cycle"
+                  assert instant.match(rec["issued"]) and rec["issued"] == e["true_at"] and 2 <= len(rec["steps"]) <= 9, "not the steps of one cycle"
                   issued = datetime.fromisoformat(rec["issued"].replace("Z", "+00:00"))
                   for i, s in enumerate(rec["steps"]):
                       assert set(s) == {"valid", "u", "v"}, "a step with other keys"

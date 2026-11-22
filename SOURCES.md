@@ -636,16 +636,21 @@ personal detail in any request. Full gate results: `docs/plans/2026-11-fusion-ph
 
 | Feed | Source | Terms, as read | Credit on the site |
 |---|---|---|---|
-| `wind.json` | NOAA GFS 1° forecast on the NOAA Open Data Dissemination bucket `noaa-gfs-bdp-pds` (`gfs.YYYYMMDD/HH/atmos/gfs.tHHz.pgrb2.1p00.fNNN`): the newest cycle whose `f012` inventory exists (looking back up to a day), the `.idx` inventories of `f000`, `f003`, `f006`, `f009` and `f012`, and one range request for each of `UGRD` and `VGRD` at "10 m above ground" (about 78 kB each; refused over 512 kB, and refused unless exactly the bytes asked arrive) | Registry page, read 2026-11-22: "NOAA data disseminated through NODD are open to the public and can be used as desired"; attribution requested; "If you modify NOAA data, you may not state or imply that it is original, unaltered NOAA data" | "Contains modified NOAA GFS data (wind rounded to 0.1 m/s)" |
+| `wind.json` | NOAA GFS 1° forecast on the NOAA Open Data Dissemination bucket `noaa-gfs-bdp-pds` (`gfs.YYYYMMDD/HH/atmos/gfs.tHHz.pgrb2.1p00.fNNN`): the newest cycle whose `f018` inventory exists (looking back up to a day), the `.idx` inventories of `f000` to `f018` three hours apart (seven), and one range request for each of `UGRD` and `VGRD` at "10 m above ground" (about 78 kB each; refused over 512 kB, and refused unless exactly the bytes asked arrive) | Registry page, read 2026-11-22: "NOAA data disseminated through NODD are open to the public and can be used as desired"; attribution requested; "If you modify NOAA data, you may not state or imply that it is original, unaltered NOAA data" | "Contains modified NOAA GFS data (wind rounded to 0.1 m/s)" |
 
 - **Decoded here.** The messages are GRIB2 (grid template 3.0, complex packing with second-order spatial
   differencing, template 5.3). `src/eoatlas/feeds/grib2.py` reads exactly that form and refuses any other; ecCodes is
   not a dependency. It was used once, in a scratch environment, to write down the reference values the tests check.
 - **Checked end to end.** The committed sample (`web/public/data/feeds/wind.json`, the 06Z cycle of 22 Nov 2026,
-  fetched once at 15:13 UTC and built from the saved answers) holds f000 and f006 values equal, point for point, to
+  fetched once at 15:13 UTC, its `f015` and `f018` at 15:28, and built from the saved answers) holds f000 and f006 values equal, point for point, to
   ecCodes' arrays rounded to 0.1 m/s. Row 0 is 90° N and column 0 is 0° E, as `web/src/wind/model.ts` reads them.
-- **The file.** 2.2 MB (0.7 MB gzipped): the grid, the cycle (`issued`, also `true_at`) and five steps of `u` and `v`
-  in whole decimetres a second. The job refuses more than 4 MB, a grid other than 360 × 181 from 90° N 0° E, a message
+- **Eighteen hours ahead.** A cycle is complete about 3 h 40 min after it starts (the `Last-Modified` of the 00Z and
+  06Z inventories of 22 Nov: 03:37–03:48 and 09:31–09:36 UTC), and the job runs at 41 minutes past every third hour.
+  A file reaching twelve hours ahead would run out about an hour before the next cycle could replace it, and a
+  skipped run would leave hours with no wind; eighteen hours keeps the clock's "now" inside the file through one
+  skipped run.
+- **The file.** 3.1 MB (1.0 MB gzipped): the grid, the cycle (`issued`, also `true_at`) and seven steps of `u` and `v`
+  in whole decimetres a second. The job refuses more than 5 MB, a grid other than 360 × 181 from 90° N 0° E, a message
   from another cycle, step, component or height than its place says, and a cycle more than two days old. The
   publish check (`.github/workflows/feeds.yml`) checks the same shape again; `pages.yml` lays the file over the site.
 - **Not drawn yet** (stage 3). The page will fetch it only when the wind is switched on, from this site.

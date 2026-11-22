@@ -8,7 +8,7 @@
     fires       ask NASA FIRMS for its three 24-hour files and write fires.json
     gdacs       ask GDACS (04:00-06:45 UTC only, a minute between requests) and write cyclones-gdacs.json
     nhc         ask NOAA NHC (the status; the four summary layers only if a storm is active); write cyclones-nhc.json
-    wind        ask NOAA's GFS bucket (five inventories, ten ranges of about 78 kB) and write wind.json
+    wind        ask NOAA's GFS bucket (seven inventories, fourteen ranges of about 78 kB) and write wind.json
 
 Each outside feed (launches, and the fires and cyclones to come) runs alone: a failure keeps its last file.
 """

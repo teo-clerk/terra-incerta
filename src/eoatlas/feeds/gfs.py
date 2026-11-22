@@ -1,8 +1,8 @@
 """NOAA GFS's wind 10 m above the ground, for the globe's moving wind (fusion phase 5, stage 2,
 docs/plans/2026-11-fusion-phase5.md).
 
-The newest complete cycle of the 1° forecast on NOAA's open data bucket: for each of five steps three hours apart
-(f000 to f012), the step's inventory (``.idx``) locates the two messages for the wind 10 m above the ground, and one
+The newest complete cycle of the 1° forecast on NOAA's open data bucket: for each of seven steps three hours apart
+(f000 to f018), the step's inventory (``.idx``) locates the two messages for the wind 10 m above the ground, and one
 range request each fetches them (about 78 kB). ``eoatlas.feeds.grib2`` decodes them. The inventory only locates: what
 a message is (its cycle, step, component, height and grid) comes from its own header, checked here before anything is
 written. Values are rounded to 0.1 m/s and written as whole decimetres a second, row 0 at 90° N and column 0 at 0° E,
@@ -31,7 +31,9 @@ from eoatlas.feeds import outside as od
 from eoatlas.feeds.envelope import envelope, instant
 
 BUCKET = "https://noaa-gfs-bdp-pds.s3.amazonaws.com"
-STEP_HOURS = (0, 3, 6, 9, 12)
+#: Eighteen hours ahead: a cycle is complete about 3 h 40 min after it starts and the job runs every three hours, so
+#: twelve hours would run out before the next cycle could replace it (measured 22 Nov 2026; see the phase 5 plan).
+STEP_HOURS = (0, 3, 6, 9, 12, 15, 18)
 CYCLE = timedelta(hours=6)
 #: Cycles looked at before the current one: a day's worth.
 LOOK_BACK = 4
@@ -41,8 +43,8 @@ COMPONENTS = {"u": "UGRD", "v": "VGRD"}
 HEIGHT_M = 10
 #: An inventory is about 40 kB.
 MAX_INVENTORY_BYTES = 256 * 1024
-#: The file written: five steps of two 360 x 181 grids is about 2.5 MB; the page refuses more than this too.
-MAX_FILE_BYTES = 4 * 1024 * 1024
+#: The file written: seven steps of two 360 x 181 grids is about 3.1 MB; the page refuses more than this too.
+MAX_FILE_BYTES = 5 * 1024 * 1024
 #: A cycle older than this is not the newest any more, whatever the bucket says.
 MAX_CYCLE_AGE = timedelta(days=2)
 #: A clock running a little fast on either side is not a cycle from the future.
@@ -164,7 +166,7 @@ def newest_cycle(client: httpx.Client, now: datetime, budget: _Budget | None = N
 
 
 def fetch(client: httpx.Client, now: datetime) -> tuple[datetime, dict[tuple[int, str], bytes]]:
-    """The newest complete cycle and its ten messages: five inventories (the last one already read) and ten ranges,
+    """The newest complete cycle and its fourteen messages: seven inventories (the last one already read) and fourteen ranges,
     all within one time budget."""
     budget = _Budget(RUN_DEADLINE_S)
     cycle, last_inventory = newest_cycle(client, now, budget)
@@ -228,7 +230,7 @@ def build(messages: Mapping[tuple[int, str], bytes], *, now: datetime, grid: Gri
     data = envelope(
         "wind", version=1, true_at=cycle, generated=now,
         source=f"NOAA GFS 1° forecast, wind 10 m above the ground, the {cycle:%H}Z cycle of {cycle:%d %b %Y}, steps "
-               "f000 to f012 three hours apart (NOAA Open Data Dissemination, noaa-gfs-bdp-pds)",
+               "f000 to f018 three hours apart (NOAA Open Data Dissemination, noaa-gfs-bdp-pds)",
         licence="NOAA data disseminated through NODD are open to the public and can be used as desired; attribution "
                 "requested; modified data may not be presented as original, unaltered NOAA data",
         attribution="Contains modified NOAA GFS data (wind rounded to 0.1 m/s)",

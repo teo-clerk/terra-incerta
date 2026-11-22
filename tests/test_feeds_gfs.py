@@ -114,7 +114,7 @@ class TestCycle:
         with self._client(answer) as client:
             cycle, last = gfs.newest_cycle(client, datetime(2026, 11, 22, 15, 6, tzinfo=UTC))
         assert (cycle, last) == (C06, b"inventory")
-        assert asked == ["/gfs.20261122/12/atmos/gfs.t12z.pgrb2.1p00.f012.idx", "/gfs.20261122/06/atmos/gfs.t06z.pgrb2.1p00.f012.idx"]
+        assert asked == ["/gfs.20261122/12/atmos/gfs.t12z.pgrb2.1p00.f018.idx", "/gfs.20261122/06/atmos/gfs.t06z.pgrb2.1p00.f018.idx"]
 
     def test_no_complete_cycle_in_a_day(self):
         with self._client(lambda request: httpx.Response(404)) as client, pytest.raises(ValueError, match="24 h"):
@@ -161,7 +161,7 @@ class TestFetch:
 
         return asked, answer
 
-    def test_five_inventories_and_ten_ranges(self):
+    def test_seven_inventories_and_fourteen_ranges(self):
         asked, answer = self._serve()
         with od.make_client(transport=httpx.MockTransport(answer)) as client:
             cycle, got = gfs.fetch(client, datetime(2026, 11, 22, 15, tzinfo=UTC))
@@ -169,8 +169,8 @@ class TestFetch:
         assert sorted(got) == sorted((h, c) for h in gfs.STEP_HOURS for c in ("u", "v"))
         assert got[(3, "u")] == (bytes(range(256)) * 4)[100:140]
         ranges = [r for name, r in asked if r]
-        assert ranges.count("bytes=100-139") == 5 and ranges.count("bytes=140-189") == 5
-        assert sum(name.endswith(".idx") for name, _ in asked) == 6  # 12Z's last step, then 06Z's five
+        assert ranges.count("bytes=100-139") == 7 and ranges.count("bytes=140-189") == 7
+        assert sum(name.endswith(".idx") for name, _ in asked) == 8  # 12Z's last step, then 06Z's seven
 
     def test_a_server_that_ignores_the_range_is_cut_off(self):
         _, answer = self._serve(ignore_range=True)
@@ -196,7 +196,7 @@ NOW = datetime(2026, 11, 22, 10, 30, tzinfo=UTC)
 
 
 def small_messages(changes: dict[tuple[int, str], dict] | None = None) -> dict[tuple[int, str], bytes]:
-    """Five steps of u and v on SMALL, decimal scale 1 (the integers are decimetres a second)."""
+    """Seven steps of u and v on SMALL, decimal scale 1 (the integers are decimetres a second)."""
     out = {}
     for hour in gfs.STEP_HOURS:
         for comp, parameter in (("u", 2), ("v", 3)):
@@ -207,13 +207,13 @@ def small_messages(changes: dict[tuple[int, str], dict] | None = None) -> dict[t
 
 
 class TestBuild:
-    def test_five_steps_in_decimetres_a_second(self):
+    def test_seven_steps_in_decimetres_a_second(self):
         data = gfs.build(small_messages(), now=NOW, grid=SMALL)
         validate(data, "wind")
         records = data["records"]
         assert records["grid"] == {"nx": 4, "ny": 3, "lo1": 0.0, "la1": 90.0, "dx": 1.0, "dy": 1.0}
         assert records["issued"] == data["true_at"] == "2026-11-22T06:00:00Z"
-        assert [s["valid"] for s in records["steps"]] == [f"2026-11-22T{h:02d}:00:00Z" for h in (6, 9, 12, 15, 18)]
+        assert [s["valid"] for s in records["steps"]] == [f"2026-11-22T{h:02d}:00:00Z" for h in (6, 9, 12, 15, 18, 21)] + ["2026-11-23T00:00:00Z"]
         assert records["steps"][1]["u"] == [x + 3 for x in VALUES["u"]]
         assert records["steps"][4]["v"] == [x + 12 for x in VALUES["v"]]
         assert "modified NOAA GFS data" in data["attribution"]
@@ -281,6 +281,6 @@ def test_the_committed_sample_is_a_wind_file():
     validate(sample, "wind")
     records = sample["records"]
     assert records["grid"] == {"nx": 360, "ny": 181, "lo1": 0.0, "la1": 90.0, "dx": 1.0, "dy": 1.0}
-    assert len(records["steps"]) == 5
+    assert len(records["steps"]) == len(gfs.STEP_HOURS)
     assert all(len(s["u"]) == len(s["v"]) == 360 * 181 for s in records["steps"])
     assert Path("web/public/data/feeds/wind.json").stat().st_size <= gfs.MAX_FILE_BYTES
