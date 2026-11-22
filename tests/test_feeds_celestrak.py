@@ -6,6 +6,8 @@ import json
 import os
 from datetime import UTC, datetime, timedelta
 
+import pytest
+
 from eoatlas.feeds import celestrak as ck
 
 NOW = datetime(2026, 11, 22, 8, tzinfo=UTC)
@@ -120,3 +122,14 @@ def test_the_fleet_cache_is_written_from_the_same_answers(tmp_path):
     assert [r["NORAD_CAT_ID"] for r in records] == [62261]
     written = json.loads((tmp_path / "gp_cache.json").read_text())
     assert written["fetched"] == NOW.isoformat(timespec="seconds")
+
+
+def test_unpacking_nothing_or_an_empty_file_leaves_the_cache_alone_and_a_damaged_one_stops(tmp_path):
+    cache = tmp_path / "orbits" / "gp_groups.json"
+    ck.unpack(tmp_path / "missing.gz", cache)
+    (tmp_path / "empty.gz").write_bytes(b"")
+    ck.unpack(tmp_path / "empty.gz", cache)
+    assert not cache.exists()
+    (tmp_path / "bad.gz").write_bytes(b"not gzip")
+    with pytest.raises(OSError):
+        ck.unpack(tmp_path / "bad.gz", cache)

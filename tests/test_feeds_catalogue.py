@@ -118,3 +118,10 @@ def test_the_fleet_queries_are_asked_first_and_each_url_once():
     assert urls[: len(GP_URLS)] == GP_URLS
     assert len(urls) == len(set(urls)) == len(GP_URLS) + len(cat.CATALOGUE_GROUPS) + 1 - 2  # resource, weather shared
     assert urls[-1] == ck.group_url("starlink")
+
+
+def test_a_record_the_page_would_refuse_is_left_out():
+    bad = [{**omm(9, "X"), "ECCENTRICITY": 1.2}, {**omm(10, "Y"), "MEAN_MOTION": 0}, {**omm(0, "Z")},
+           {**omm(11, "W"), "BSTAR": True}]
+    assert not any(cat._usable(r) for r in bad)
+    assert cat._usable(omm(12, "OK"))

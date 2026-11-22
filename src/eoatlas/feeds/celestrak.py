@@ -123,6 +123,8 @@ def pack(cache: Path, out: Path) -> None:
 
 
 def unpack(packed: Path, cache: Path) -> None:
-    if packed.exists():
+    """Restore the cache from ``pack``'s file. None, or an empty one (a first run, with no feeds branch yet), leaves
+    the cache as it is; a damaged one raises, so the run stops before asking CelesTrak anything again too soon."""
+    if packed.exists() and packed.stat().st_size > 0:
         cache.parent.mkdir(parents=True, exist_ok=True)
         cache.write_bytes(gzip.decompress(packed.read_bytes()))

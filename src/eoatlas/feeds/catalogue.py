@@ -34,12 +34,24 @@ def _epoch_ms(text: str) -> int:
     return round(datetime.fromisoformat(text.rstrip("Z") + "+00:00").timestamp() * 1000)
 
 
+#: The page's check (web/src/catalogue/decode.ts) refuses a whole file over one record outside these, so each record is
+#: held to them here: a catalogue number, a closed orbit, and a mean motion SGP4 can run.
+MAX_NORAD = 9_999_999
+MAX_MEAN_MOTION = 20.0
+MAX_NAME = 128
+MAX_COSPAR = 16
+
+
 def _usable(r: dict) -> bool:
-    """Whether SGP4 can run from the record: a catalogue number, an epoch and every element a finite number."""
+    """Whether SGP4 can run from the record and the page will take it: a catalogue number, an epoch, every element a
+    finite number, an eccentricity in [0, 1) and a mean motion in (0, 20) revolutions a day."""
     try:
-        int(r["NORAD_CAT_ID"])
+        norad = int(r["NORAD_CAT_ID"])
         _epoch_ms(str(r["EPOCH"]))
-        return all(isinstance(r.get(k), int | float) and math.isfinite(r[k]) for k in _ELEMENTS.values())
+        finite = all(isinstance(r.get(k), int | float) and not isinstance(r.get(k), bool) and math.isfinite(r[k])
+                     for k in _ELEMENTS.values())
+        return (finite and 1 <= norad <= MAX_NORAD and 0 <= r["ECCENTRICITY"] < 1
+                and 0 < r["MEAN_MOTION"] < MAX_MEAN_MOTION)
     except (KeyError, TypeError, ValueError):
         return False
 
@@ -62,8 +74,8 @@ def _join(fetched: Fetched, groups: tuple[str, ...]) -> tuple[dict[int, dict], d
 def _columns(objects: list[dict], bits: dict[int, int], groups: tuple[str, ...]) -> dict[str, Any]:
     out: dict[str, Any] = {"groups": list(groups), "count": len(objects)}
     out["norad"] = [int(r["NORAD_CAT_ID"]) for r in objects]
-    out["name"] = [str(r.get("OBJECT_NAME", "")).strip() for r in objects]
-    out["cospar"] = [str(r.get("OBJECT_ID", "")).strip() for r in objects]
+    out["name"] = [str(r.get("OBJECT_NAME", "")).strip()[:MAX_NAME] for r in objects]
+    out["cospar"] = [str(r.get("OBJECT_ID", "")).strip()[:MAX_COSPAR] for r in objects]
     out["bits"] = [bits[int(r["NORAD_CAT_ID"])] for r in objects]
     out["epoch"] = [_epoch_ms(str(r["EPOCH"])) for r in objects]
     for column, key in _ELEMENTS.items():
