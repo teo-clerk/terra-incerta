@@ -2,11 +2,14 @@
 
 The fixtures are four real messages from the 1° GFS on NOAA's open data bucket (22 Nov 2026: the 06Z analysis's u and
 v, the 00Z analysis's u, the 06Z six-hour forecast's v). The values they must decode to were written down once by
-ecCodes 2.50 in a scratch environment (tests/fixtures/gfs/reference.json); ecCodes is not a project dependency.
+ecCodes 2.50 in a scratch environment (tests/fixtures/gfs/reference.json); ecCodes is not a project dependency. Six
+messages (these four, the 00Z v and the six-hour u) were once compared with ecCodes value by value, to 4e-15; four are
+kept. Forms GFS never writes come from tests/grib2_encoder.py.
 """
 
 from __future__ import annotations
 
+import contextlib
 import json
 import struct
 from datetime import UTC, datetime
@@ -17,6 +20,7 @@ import numpy as np
 import pytest
 
 from eoatlas.feeds import grib2
+from grib2_encoder import encode
 
 FIXTURES = Path(__file__).parent / "fixtures" / "gfs"
 REFERENCE = json.loads((FIXTURES / "reference.json").read_text())["messages"]
@@ -29,6 +33,25 @@ def message(name: str) -> bytes:
 
 def patched(buf: bytes, at: int, new: bytes) -> bytes:
     return buf[:at] + new + buf[at + len(new):]
+
+
+def split(buf: bytes) -> dict[int, bytes]:
+    """The sections of a message by number, in the order written (a dict keeps insertion order)."""
+    out, at = {}, 16
+    while buf[at:at + 4] != b"7777":
+        length = struct.unpack(">I", buf[at:at + 4])[0]
+        out[buf[at + 4]] = buf[at:at + length]
+        at += length
+    return out
+
+
+def with_length(section: bytes) -> bytes:
+    return struct.pack(">I", len(section)) + section[4:]
+
+
+def join(sections: dict[int, bytes], order: list[int] | None = None) -> bytes:
+    body = b"".join(sections[n] for n in (order or list(sections)))
+    return b"GRIB" + bytes([0, 0, 0, 2]) + struct.pack(">Q", 16 + len(body) + 4) + body + b"7777"
 
 
 def section_start(buf: bytes, number: int) -> int:
@@ -135,11 +158,17 @@ class TestRefusesWhatItWasNotWrittenFor:
         with pytest.raises(grib2.Grib2Error):
             grib2.decode(patched(buf, at + 42, struct.pack(">I", true_last + 1)))
 
-    def test_groups_that_run_past_the_data(self):
+    def test_group_widths_beyond_32_bits(self):
         buf = message("c06f000-ugrd")
         at = section_start(buf, 5)
         with pytest.raises(grib2.Grib2Error):
             grib2.decode(patched(buf, at + 35, b"\x40"))  # every group 64 bits wider than written
+
+    def test_groups_that_run_past_the_data(self):
+        sections = split(message("c06f000-ugrd"))
+        sections[7] = with_length(sections[7][:-100])
+        with pytest.raises(grib2.Grib2Error, match="past the data"):
+            grib2.decode(join(sections))
 
     def test_a_field_other_than_wind(self):
         buf = message("c06f000-ugrd")
@@ -214,3 +243,116 @@ class TestUndifferencing:
         assert all(s >= 0 for s in stored)
         back = grib2._undifference(np.array(stored, dtype=np.int64), firsts, minimum)
         assert back.tolist() == self.VALUES
+
+
+class TestTheLayout:
+    def test_a_section_1_too_short_to_hold_the_run(self):
+        sections = split(message("c06f000-ugrd"))
+        sections[1] = with_length(sections[1][:10])
+        with pytest.raises(grib2.Grib2Error):
+            grib2.decode(join(sections))
+
+    def test_a_section_6_too_short_to_say_whether_there_is_a_bitmap(self):
+        sections = split(message("c06f000-ugrd"))
+        sections[6] = with_length(sections[6][:5])
+        with pytest.raises(grib2.Grib2Error):
+            grib2.decode(join(sections))
+
+    def test_sections_out_of_order(self):
+        sections = split(message("c06f000-ugrd"))
+        with pytest.raises(grib2.Grib2Error):
+            grib2.decode(join(sections, [1, 4, 3, 5, 6, 7]))
+
+    def test_bytes_left_over_after_the_last_group(self):
+        sections = split(message("c06f000-ugrd"))
+        sections[7] = with_length(sections[7] + b"\x00\x00")
+        with pytest.raises(grib2.Grib2Error):
+            grib2.decode(join(sections))
+
+    def test_an_answer_larger_than_any_wind_message(self):
+        big = b"GRIB" + bytes([0, 0, 0, 2]) + struct.pack(">Q", grib2.MAX_MESSAGE_BYTES + 1)
+        with pytest.raises(grib2.Grib2Error, match="larger"):
+            grib2.decode(big + bytes(grib2.MAX_MESSAGE_BYTES + 1 - len(big)))
+
+    def test_a_grid_whose_last_point_disagrees_with_its_steps(self):
+        buf = message("c06f000-ugrd")
+        at = section_start(buf, 3)
+        with pytest.raises(grib2.Grib2Error, match="last point"):
+            grib2.decode(patched(buf, at + 63, struct.pack(">I", 2_000_000)))  # 2° steps over 360 x 181 points
+
+
+VALUES = [3, 5, 9, 9, 9, -4, 0, 7, 2, 2, 2, 2]
+
+
+class TestSyntheticMessages:
+    """Forms GFS's own messages never take, written by tests/grib2_encoder.py."""
+
+    @pytest.mark.parametrize("order", [1, 2])
+    def test_both_orders_of_differencing(self, order):
+        field = grib2.decode(encode(VALUES, ni=4, nj=3, order=order))
+        assert [round(v) for v in field.values] == VALUES
+        assert (field.ni, field.nj, field.la1, field.lo1) == (4, 3, 90.0, 0.0)
+
+    def test_a_flat_field_packs_into_groups_of_no_bits(self):
+        field = grib2.decode(encode([7] * 12, ni=4, nj=3))
+        assert field.values == (7.0,) * 12
+
+    def test_the_reference_and_both_scales(self):
+        field = grib2.decode(encode([1, 2, 3, 4, 5, 6], ni=3, nj=2, reference=5.0, binary_scale=1, decimal_scale=1))
+        assert field.values == pytest.approx([0.7, 0.9, 1.1, 1.3, 1.5, 1.7])
+
+    def test_a_grid_of_fewer_points_than_its_differencing_order(self):
+        with pytest.raises(grib2.Grib2Error):
+            grib2.decode(one_point_order_2())
+
+    def test_values_no_wind_has(self):
+        with pytest.raises(grib2.Grib2Error, match="not a wind"):
+            grib2.decode(encode([0, 2_000, 0, 0, 0, 0], ni=3, nj=2, decimal_scale=1))  # 200 m/s
+
+    def test_sums_too_large_to_undo_exactly(self):
+        """Second differences of up to 32 bits each, as the format allows: undone, the values pass 2^52, past
+        which a float64 no longer holds every integer (and the sums would soon leave int64)."""
+        n, top = 3000, (1 << 32) - 1
+        values = [0, 0]
+        for i in range(2, n):
+            values.append((top if i % 2 else 0) + 2 * values[-1] - values[-2])
+        with pytest.raises(grib2.Grib2Error, match="too large"):
+            grib2.decode(encode(values, ni=n, nj=1))
+
+
+def one_point_order_2() -> bytes:
+    """A one-point grid that says its differences are of order 2 (the writer cannot make one: it needs two values)."""
+    sections = split(encode([3, 5], ni=2, nj=1, order=2))
+    s3, s5 = sections[3], sections[5]
+    sections[3] = s3[:6] + struct.pack(">I", 1) + s3[10:30] + struct.pack(">II", 1, 1) + s3[38:]
+    sections[5] = s5[:5] + struct.pack(">I", 1) + s5[9:]
+    return join(sections)
+
+
+class TestFuzz:
+    """Every header byte of a small message set to a few values, every bit of its data flipped, every length cut:
+    the reader gives a field or refuses, and never fails another way."""
+
+    BASE = encode([3, 5, 9, 9, 9, -4, 0, 7, 2, 2, 2, 2, 1, 1, 0, -1, -1, 4, 6, 6], ni=5, nj=4)
+
+    def _read(self, buf: bytes) -> None:
+        with contextlib.suppress(grib2.Grib2Error):  # refusing is fine; any other exception fails the test
+            grib2.decode(buf)
+
+    def test_headers(self):
+        sections = split(self.BASE)
+        for number in (1, 3, 4, 5, 6):
+            start = section_start(self.BASE, number)
+            for offset in range(len(sections[number])):
+                for value in (0x00, 0x01, 0x7F, 0x80, 0xFF):
+                    self._read(patched(self.BASE, start + offset, bytes([value])))
+
+    def test_data_bits(self):
+        start = section_start(self.BASE, 7) + 5
+        for at in range(start, len(self.BASE) - 4):
+            for bit in range(8):
+                self._read(patched(self.BASE, at, bytes([self.BASE[at] ^ (1 << bit)])))
+
+    def test_cuts(self):
+        for end in range(len(self.BASE)):
+            self._read(self.BASE[:end])

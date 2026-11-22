@@ -43,6 +43,10 @@ Lighting = Literal["any", "day", "night"]
 #: names and borders (map), or the lights shown on the night side (night).
 Category = Literal["base", "overlay", "map", "night"]
 DATE_TOKEN = "{date}"
+#: A sub-daily source's url takes the frame's time ("2026-11-22T13:00:00Z") where it says {time}.
+TIME_TOKEN = "{time}"
+#: Frames are whole steps from midnight UTC, so a step must divide a day.
+SUBDAILY_STEPS = (10, 15, 30)
 BBOX_TOKENS = ("{westProjected}", "{southProjected}", "{eastProjected}", "{northProjected}")
 log = logging.getLogger("eoatlas.registry")
 
@@ -54,8 +58,13 @@ class TileSource(BaseModel):
     max_zoom: int = Field(18, ge=0, le=22)
     min_zoom: int = Field(0, ge=0, le=22)
     tile_size: int = 256
-    temporal: Literal["static", "daily"] = "static"
+    temporal: Literal["static", "daily", "subdaily"] = "static"
     lag_days: int = Field(1, ge=0, le=30)
+    #: A sub-daily source: minutes between frames, how long after its time a frame is published, and past what age
+    #: a frame no longer stands for the clock's time (web/src/layers/frames.ts applies them).
+    step_minutes: int | None = None
+    lag_minutes: int | None = Field(None, ge=0, le=1440)
+    max_age_minutes: int | None = Field(None, ge=10, le=2880)
 
     @model_validator(mode="after")
     def _url(self) -> TileSource:
@@ -64,6 +73,14 @@ class TileSource(BaseModel):
         has_token = bool(self.url) and DATE_TOKEN in (self.url or "")
         if (self.temporal == "daily") != has_token:
             raise ValueError(f"a daily source has a {DATE_TOKEN} in its url, and only a daily source has one")
+        has_time = bool(self.url) and TIME_TOKEN in (self.url or "")
+        if (self.temporal == "subdaily") != has_time:
+            raise ValueError(f"a subdaily source has a {TIME_TOKEN} in its url, and only a subdaily source has one")
+        frame_rule = (self.step_minutes, self.lag_minutes, self.max_age_minutes)
+        if self.temporal == "subdaily" and (self.step_minutes not in SUBDAILY_STEPS or None in frame_rule):
+            raise ValueError(f"a subdaily source states step_minutes (one of {SUBDAILY_STEPS}), lag_minutes and max_age_minutes")
+        if self.temporal != "subdaily" and frame_rule != (None, None, None):
+            raise ValueError("only a subdaily source has step_minutes, lag_minutes and max_age_minutes")
         if self.url and self.url.startswith("http://"):
             raise ValueError("tile URLs must be https (mixed content is blocked, and OSMF forbids plain http)")
         if self.type == "wms" and not all(t in (self.url or "") for t in BBOX_TOKENS):
@@ -152,8 +169,8 @@ class Layer(BaseModel):
             raise ValueError(f"{self.id}: a forecast must have origin 'forecast'")
         if self.origin == "own-model" and self.kind != "model":
             raise ValueError(f"{self.id}: an own-model layer is a model output")
-        if self.data_date is None and self.tiles.temporal != "daily":
-            raise ValueError(f"{self.id}: every layer except a daily one states its data date (R1)")
+        if self.data_date is None and self.tiles.temporal == "static":
+            raise ValueError(f"{self.id}: every layer except a daily or subdaily one states its data date (R1)")
         if self.live and self.refresh_interval_days is not None:
             raise ValueError(f"{self.id}: a live layer has no refresh interval; its data date is when it was checked")
         if self.kind in ("observation", "retrieval") and self.resolution_m is None:

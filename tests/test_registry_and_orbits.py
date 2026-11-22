@@ -77,6 +77,9 @@ def test_every_host_the_page_fetches_from_is_allowed_by_the_production_csp():
             assert covered, f"{path.name}: {url} not covered by the CSP"
 
 
+SUBDAILY_TILES = {"type": "xyz", "url": "https://t/{time}/{z}/{x}/{y}.png", "temporal": "subdaily", "step_minutes": 10, "lag_minutes": 60, "max_age_minutes": 180}
+
+
 @pytest.mark.parametrize("patch, message", [
     ({"origin": "own-model", "kind": "model"}, "trust panel"),
     ({"origin": "forecast", "kind": "forecast"}, "issue and valid"),
@@ -88,6 +91,13 @@ def test_every_host_the_page_fetches_from_is_allowed_by_the_production_csp():
     ({"data_date": None}, "data date"),
     ({"tiles": {"type": "xyz", "url": "https://t/{z}/{x}/{y}.png", "temporal": "daily"}}, "{date}"),
     ({"tiles": {"type": "xyz", "url": "https://t/{date}/{z}/{x}/{y}.png"}}, "{date}"),
+    ({"data_date": None, "tiles": {**SUBDAILY_TILES, "url": "https://t/{z}/{x}/{y}.png"}}, "{time}"),
+    ({"tiles": {"type": "xyz", "url": "https://t/{time}/{z}/{x}/{y}.png"}}, "{time}"),
+    ({"data_date": None, "tiles": {**SUBDAILY_TILES, "step_minutes": 7}}, "step_minutes"),
+    ({"data_date": None, "tiles": {**SUBDAILY_TILES, "step_minutes": None}}, "step_minutes"),
+    ({"tiles": {"type": "xyz", "url": "https://t/{z}/{x}/{y}.png", "step_minutes": 10}}, "step_minutes"),
+    ({"data_date": None, "tiles": {**SUBDAILY_TILES, "lag_minutes": 2000}}, "less than or equal"),
+    ({"data_date": None, "tiles": {**SUBDAILY_TILES, "max_age_minutes": 5}}, "greater than or equal"),
     ({"min_view_km": 0}, "greater than 0"),
     ({"lighting": "dusk"}, "lighting"),
     ({"category": "decoration"}, "category"),
@@ -163,6 +173,16 @@ def test_a_daily_layer_dates_itself_and_never_goes_stale():
     entry = compiled["layers"][0]
     assert entry["age_days"] is None and entry["tiles"]["temporal"] == "daily" and entry["tiles"]["lag_days"] == 1
     assert entry["lighting"] == "day" and entry["min_view_km"] == 700
+
+
+def test_a_subdaily_layer_steps_with_the_clock_and_never_goes_stale():
+    """Pictures every few minutes: the browser fills {time} with the frame its rule picks (web/src/layers/frames.ts),
+    so the registry carries the rule, not a date."""
+    layer = Layer.model_validate({**DAILY, "id": "frames", "tiles": SUBDAILY_TILES})
+    assert layer.data_date is None and not layer.is_stale(date(2030, 1, 1))
+    entry = compile_registry(Registry(layers=(layer,)), today=date(2026, 11, 22))["layers"][0]
+    assert entry["tiles"]["temporal"] == "subdaily"
+    assert (entry["tiles"]["step_minutes"], entry["tiles"]["lag_minutes"], entry["tiles"]["max_age_minutes"]) == (10, 60, 180)
 
 
 def test_staleness_and_duplicates(tmp_path):

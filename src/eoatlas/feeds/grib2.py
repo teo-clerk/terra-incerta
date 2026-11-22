@@ -27,7 +27,17 @@ MAX_POINTS = 360 * 181
 COMPONENTS = {2: "u", 3: "v"}
 HEIGHT_ABOVE_GROUND = 103
 MAX_GROUP_BITS = 32
-_SECTION_LENGTHS = {3: 72, 4: 34, 5: 49}
+#: One 1° wind message is about 78 kB; the job refuses answers over this, and so does the reader.
+MAX_MESSAGE_BYTES = 512 * 1024
+#: No wind at 10 m has come near this (m/s); a larger value means the bytes are not what they claim.
+MAX_WIND_MS = 150
+#: Past 2^52 a float64 no longer holds every integer, and the running sums near int64's limit.
+_MAX_EXACT = 2**52
+_ORDER = [1, 3, 4, 5, 6, 7]
+#: Sections whose length is fixed in this form, and the two that only have a least length (1 may carry reserved
+#: bytes; 7 is the data).
+_SECTION_LENGTHS = {3: 72, 4: 34, 5: 49, 6: 6}
+_SECTION_LEAST = {1: 21, 7: 6}
 
 
 class Grib2Error(ValueError):
@@ -70,6 +80,7 @@ def _sections(buf: bytes) -> dict[int, bytes]:
     if struct.unpack(">Q", buf[8:16])[0] != len(buf) or buf[-4:] != b"7777":
         raise Grib2Error("the message's length disagrees with the answer, or it does not end in 7777")
     found: dict[int, bytes] = {}
+    order: list[int] = []
     at = 16
     while at < len(buf) - 4:
         if at + 5 > len(buf) - 4:
@@ -78,12 +89,16 @@ def _sections(buf: bytes) -> dict[int, bytes]:
         if length < 5 or at + length > len(buf) - 4 or number in found or not 1 <= number <= 7:
             raise Grib2Error("the sections are not laid out as one message")
         found[number] = buf[at:at + length]
+        order.append(number)
         at += length
-    if at != len(buf) - 4 or set(found) != {1, 3, 4, 5, 6, 7}:
-        raise Grib2Error("the message does not hold exactly one field")
+    if at != len(buf) - 4 or order != _ORDER:
+        raise Grib2Error("the message does not hold exactly one field, its sections in order")
     for number, length in _SECTION_LENGTHS.items():
         if len(found[number]) != length:
             raise Grib2Error(f"section {number} is {len(found[number])} bytes, not {length}")
+    for number, least in _SECTION_LEAST.items():
+        if len(found[number]) < least:
+            raise Grib2Error(f"section {number} is {len(found[number])} bytes, fewer than {least}")
     return found
 
 
@@ -109,6 +124,10 @@ def _grid(s3: bytes) -> tuple[int, int, float, float, float, float]:
     di, dj = _signed(s3[63:67]) * micro, _signed(s3[67:71]) * micro
     if not (-90 <= la1 <= 90 and -360 <= lo1 <= 360 and 0 < di <= 10 and 0 < dj <= 10):
         raise Grib2Error("the grid's corner or steps are out of range")
+    la2, lo2 = _signed(s3[55:59]) * micro, _signed(s3[59:63]) * micro
+    tolerance = 1e-3
+    if abs(la2 - (la1 - (nj - 1) * dj)) > tolerance or abs((lo2 - (lo1 + (ni - 1) * di) + 180) % 360 - 180) > tolerance:
+        raise Grib2Error("the grid's last point disagrees with its first point and steps")
     return ni, nj, la1, lo1, di, dj
 
 
@@ -170,7 +189,7 @@ def _packing(s5: bytes, points: int) -> _Packing:
         order=s5[47],
         extra_octets=s5[48],
     )
-    if p.order not in (1, 2) or not 1 <= p.extra_octets <= 4:
+    if p.order not in (1, 2) or not 1 <= p.extra_octets <= 4 or points <= p.order:
         raise Grib2Error(f"spatial differencing of order {p.order} with {p.extra_octets}-byte descriptors")
     if not 0 < p.groups <= points or max(p.ref_bits, p.width_bits, p.length_bits) > MAX_GROUP_BITS:
         raise Grib2Error("group counts or widths out of range")
@@ -217,7 +236,7 @@ def _unpack(s7: bytes, p: _Packing) -> np.ndarray:
     lengths = bits.take(p.groups, p.length_bits) * p.length_step + p.length_ref
     bits.to_byte()
     lengths[-1] = p.last_length
-    if int(lengths.sum()) != p.points or (lengths < 0).any():
+    if int(lengths.sum()) != p.points:
         raise Grib2Error("the groups do not add up to the grid's points")
     if (widths > MAX_GROUP_BITS).any() or int((widths * lengths).sum()) > bits.bits.size - bits.at:
         raise Grib2Error("the groups run past the data")
@@ -226,6 +245,8 @@ def _unpack(s7: bytes, p: _Packing) -> np.ndarray:
     for ref, width, length in zip(refs.tolist(), widths.tolist(), lengths.tolist(), strict=True):
         values[at:at + length] = bits.take(length, width) + ref
         at += length
+    if bits.bits.size - bits.at >= 8:
+        raise Grib2Error("bytes left over after the last group")
     return _undifference(values, firsts, minimum)
 
 
@@ -239,15 +260,26 @@ def _undifference(d: np.ndarray, firsts: list[int], minimum: int) -> np.ndarray:
     out[order:] += minimum
     out[:order] = firsts
     if order == 1:
-        return np.cumsum(out)
+        return _exact(out, np.cumsum)
     steps = np.empty(out.size - 1, dtype=np.int64)
     steps[0] = out[1] - out[0]
     steps[1:] = out[2:]
-    return np.concatenate(([out[0]], out[0] + np.cumsum(np.cumsum(steps))))
+    return np.concatenate(([out[0]], out[0] + _exact(steps, lambda a: np.cumsum(np.cumsum(a)))))
+
+
+def _exact(a: np.ndarray, sums) -> np.ndarray:
+    """``sums`` of ``a`` in int64, once the same sums in float64 show they stay where int64 is exact."""
+    with np.errstate(over="ignore", invalid="ignore"):
+        guess = sums(a.astype(np.float64))
+    if a.size and not (np.isfinite(guess).all() and float(np.abs(guess).max()) < _MAX_EXACT):
+        raise Grib2Error("the values are too large to undo the differencing exactly")
+    return sums(a)
 
 
 def decode(buf: bytes) -> Field:
     """The one wind field in ``buf``; Grib2Error for anything else."""
+    if len(buf) > MAX_MESSAGE_BYTES:
+        raise Grib2Error(f"{len(buf)} bytes, larger than any 1° wind message")
     s = _sections(buf)
     if s[6][5] != 255:
         raise Grib2Error("a bitmap: some points have no value")
@@ -256,5 +288,7 @@ def decode(buf: bytes) -> Field:
     p = _packing(s[5], ni * nj)
     integers = _unpack(s[7], p)
     scaled = (p.reference + integers.astype(np.float64) * 2.0 ** p.binary_scale) / 10.0 ** p.decimal_scale
+    if not np.isfinite(scaled).all() or float(np.abs(scaled).max()) > MAX_WIND_MS:
+        raise Grib2Error(f"values beyond {MAX_WIND_MS} m/s: not a wind 10 m above the ground")
     return Field(component=component, height_m=height, run=_run(s[1]), forecast_hours=hours,
                  ni=ni, nj=nj, la1=la1, lo1=lo1, di=di, dj=dj, values=tuple(scaled.tolist()))
