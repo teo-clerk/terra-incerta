@@ -1,12 +1,13 @@
 // The value of the shown layer at a point: fetch the layer's deepest tile for the day on show, read the pixel, and
 // say what its colour means in the key. The reading is derived from the current layer, day and point on every
 // render, never kept from an earlier one, so a new place, day or layer can never show the last one's value.
+// A layer drawn in parts (one disc per satellite) is read from the parts drawn at the point (layers/value.ts, inBand).
 
 import { useEffect, useMemo, useReducer } from "react";
 import { decodeRgba, TILE_FETCH } from "../globe/pixels";
 import type { Layer } from "../lib/types";
 import type { PaletteEntry } from "./legend";
-import { readingOf, tilePixel, valueTileUrl, type Reading, type TilePixel } from "./value";
+import { inBand, readingOf, tilePixel, valueTileUrl, type Reading, type TilePixel } from "./value";
 
 /** Decoded tiles kept (256 × 256 × 4 bytes = 256 kB each). */
 const CACHE_TILES = 16;
@@ -38,32 +39,56 @@ function load(url: string): Promise<void> {
   return made;
 }
 
-type Target = { kind: "outside" } | { kind: "tile"; url: string; at: TilePixel } | null;
+/** A part of the layer and the day or frame it is showing. */
+export type PartShown = { layer: Layer; day: string | null };
 
-export function useValueAt(layer: Layer | null, day: string | null, palette: PaletteEntry[] | null, point: { lat: number; lon: number } | null): ValueState | null {
+type Tile = { url: string; at: TilePixel };
+type Target = { kind: "outside" } | { kind: "undrawn" } | { kind: "tiles"; tiles: Tile[] } | null;
+
+const LOADING: ValueState = { kind: "loading", text: "Reading…" };
+
+export function useValueAt(layer: Layer | null, day: string | null, palette: PaletteEntry[] | null, point: { lat: number; lon: number } | null,
+  parts: readonly PartShown[] = []): ValueState | null {
   const [, rerender] = useReducer((n: number) => n + 1, 0);
   const lat = point?.lat ?? null, lon = point?.lon ?? null;
+  const partsKey = parts.map((p) => `${p.layer.id}@${p.day ?? ""}`).join(" ");
   const target = useMemo<Target>(() => {
-    if (!layer || !day || !palette || lat === null || lon === null) return null;
-    const at = tilePixel(lat, lon, layer.tiles.max_zoom);
-    return at ? { kind: "tile", url: valueTileUrl(layer, day, at), at } : { kind: "outside" };
-  }, [layer, day, palette, lat, lon]);
-  const url = target?.kind === "tile" ? target.url : null;
+    if (!layer || !palette || lat === null || lon === null) return null;
+    // A whole or part with no day or frame on show (none recent enough) draws nothing to read.
+    const sources = [{ layer, day }, ...parts].filter((s): s is { layer: Layer; day: string } => Boolean(s.day));
+    if (!sources.length) return null;
+    const drawn = sources.filter((s) => inBand(s.layer, lon));
+    if (!drawn.length) return { kind: "undrawn" };
+    const tiles: Tile[] = [];
+    for (const s of drawn) {
+      const at = tilePixel(lat, lon, s.layer.tiles.max_zoom);
+      if (!at) return { kind: "outside" };
+      tiles.push({ url: valueTileUrl(s.layer, s.day, at), at });
+    }
+    return { kind: "tiles", tiles };
+    // The parts are keyed by what they show, not by the array, which is new on every render.
+  }, [layer, day, palette, lat, lon, partsKey]);
+  const urlsKey = target?.kind === "tiles" ? target.tiles.map((t) => t.url).join(" ") : "";
 
   useEffect(() => {
-    if (!url || decoded.has(url)) return;
+    const urls = urlsKey ? urlsKey.split(" ").filter((u) => !decoded.has(u)) : [];
+    if (!urls.length) return;
     let live = true;
-    void load(url).then(() => { if (live) rerender(); });
+    for (const url of urls) void load(url).then(() => { if (live) rerender(); });
     return () => { live = false; };
-  }, [url]);
+  }, [urlsKey]);
 
   if (!target || !layer || !palette) return null;
   if (target.kind === "outside") return { kind: "outside", text: "Beyond 85° the map's tiles stop: no reading." };
-  const rgba = decoded.get(target.url);
-  if (rgba) {
-    const i = (target.at.row * 256 + target.at.col) * 4;
-    return readingOf([rgba[i], rgba[i + 1], rgba[i + 2], rgba[i + 3]], palette, layer.legend?.gaps ?? DEFAULT_GAPS);
-  }
-  if (failed.has(target.url)) return { kind: "error", text: "The tile for this day did not load: no reading." };
-  return { kind: "loading", text: "Reading…" };
+  if (target.kind === "undrawn") return { kind: "gap", text: "Nothing of this layer is drawn here for the clock's time." };
+  const gaps = layer.legend?.gaps ?? DEFAULT_GAPS;
+  const readings = target.tiles.map(({ url, at }): ValueState => {
+    const rgba = decoded.get(url);
+    if (rgba) {
+      const i = (at.row * 256 + at.col) * 4;
+      return readingOf([rgba[i], rgba[i + 1], rgba[i + 2], rgba[i + 3]], palette, gaps);
+    }
+    return failed.has(url) ? { kind: "error", text: "The tile for this day did not load: no reading." } : LOADING;
+  });
+  return readings.find((r) => r.kind === "value") ?? (readings.some((r) => r.kind === "loading") ? LOADING : readings[0]);
 }

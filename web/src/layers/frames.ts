@@ -8,6 +8,10 @@ const MINUTE_MS = 60_000;
 const HOUR_MINUTES = 60;
 const EMPTY: ReadonlySet<number> = new Set();
 
+/** Every frame step (10, 15 or 30 minutes) is a whole number of these, so a clock rounded down to it changes at
+ * every frame boundary and no more often. */
+export const FRAME_GRAIN_MS = 5 * MINUTE_MS;
+
 export interface FrameRule {
   /** Frames are whole steps of this many minutes from midnight UTC (10, 15 or 30: each divides a day). */
   stepMinutes: number;

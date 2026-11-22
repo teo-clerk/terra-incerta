@@ -3,9 +3,9 @@
 // top of the list draws on top.
 
 import type { ReactNode } from "react";
-import { exclusiveGroup } from "../layers/choice";
-import { dayWords, type Shown } from "../layers/days";
-import { ageText, formatDate, layerAge, resolutionText } from "../lib/format";
+import { exclusiveGroup, listed, partsOf } from "../layers/choice";
+import { dayWords, shownWords, tokenWords, type Shown } from "../layers/days";
+import { ageText, layerAge, resolutionText } from "../lib/format";
 import type { Category, Layer } from "../lib/types";
 import { OriginBadge, safeHref } from "../ui/OriginBadge";
 
@@ -25,6 +25,8 @@ type Props = {
   onSatellite: (norad: number) => void;
   /** Rows after the registry's groups (the sky). */
   children?: ReactNode;
+  /** The clock's time, against which a frame layer's frame is told. */
+  clockMs?: number;
 };
 
 const GROUPS: { category: Category; title: string; note: string }[] = [
@@ -34,10 +36,11 @@ const GROUPS: { category: Category; title: string; note: string }[] = [
   { category: "night", title: "At night", note: "Shown only where it is night now." },
 ];
 
-function dateText(layer: Layer, shown: Shown | undefined, loading: string | undefined): string {
-  if (loading) return `loading ${formatDate(new Date(`${loading}T00:00:00Z`))}…`;
+function dateText(layer: Layer, shown: Shown | undefined, loading: string | undefined, clockMs?: number): string {
+  if (loading) return `loading ${tokenWords(loading)}…`;
   if (layer.live) return `checked ${layer.data_date}, live service`;
   if (layer.tiles.temporal === "daily") return shown ? `${dayWords(shown)} (UTC)` : "follows the clock";
+  if (layer.tiles.temporal === "subdaily") return shown ? shownWords(shown, clockMs) : "follows the clock, frame by frame";
   return `${layer.data_date} (${ageText(layerAge(layer).ageDays)} old)`;
 }
 
@@ -107,12 +110,12 @@ function LayerCard({ layer, on, alpha, isFailing, date, names, describedBy, isHe
   );
 }
 
-export function LayerList({ layers, enabled, opacity, failing, shown, loading, satelliteNames, held = null, onToggle, onOpacity, onSatellite, children }: Props) {
+export function LayerList({ layers, enabled, opacity, failing, shown, loading, satelliteNames, held = null, onToggle, onOpacity, onSatellite, children, clockMs }: Props) {
   return (
     <div className="layer-groups">
       {GROUPS.map((g) => {
         // A stack is listed top first; overlays are one at a time, so they keep the registry's order of interest.
-        const members = layers.filter((l) => l.category === g.category);
+        const members = listed(layers).filter((l) => l.category === g.category);
         const inGroup = g.category === "overlay" ? members : members.reverse();
         if (!inGroup.length) return null;
         return (
@@ -122,7 +125,7 @@ export function LayerList({ layers, enabled, opacity, failing, shown, loading, s
             <ul className="layer-list">
               {inGroup.map((layer) => (
                 <LayerCard key={layer.id} layer={layer} on={enabled[layer.id] ?? false} alpha={opacity[layer.id] ?? layer.opacity}
-                  isFailing={failing[layer.id] ?? false} date={dateText(layer, shown[layer.id], loading[layer.id])} names={satelliteNames}
+                  isFailing={[layer, ...partsOf(layers, layer.id)].some((l) => failing[l.id] ?? false)} date={dateText(layer, shown[layer.id], loading[layer.id], clockMs)} names={satelliteNames}
                   describedBy={exclusiveGroup(layer) ? `layers-${g.category}-note` : undefined} isHeld={layer.id === held}
                   onToggle={(on) => onToggle(layer.id, on)} onOpacity={(v) => onOpacity(layer.id, v)} onSatellite={onSatellite} />
               ))}

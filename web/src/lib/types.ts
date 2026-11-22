@@ -13,13 +13,21 @@ export interface TileSource {
   max_zoom: number;
   min_zoom: number;
   tile_size: number;
-  temporal: "static" | "daily";
+  temporal: "static" | "daily" | "subdaily";
   lag_days: number;
+  /** A frame layer's rule (layers/frames.ts): minutes between frames, publishing lag, and the oldest frame shown. */
+  step_minutes?: number | null;
+  lag_minutes?: number | null;
+  max_age_minutes?: number | null;
+  /** Drawn only between these longitudes, west to east (registry.py). */
+  lon_band?: [number, number] | null;
 }
 
 export interface Layer {
   id: string;
   title: string;
+  /** Drawn as part of another layer, under its switch, key and row (registry.py). */
+  part_of?: string | null;
   origin: Origin;
   kind: Kind;
   category: Category;

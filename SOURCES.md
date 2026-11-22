@@ -600,3 +600,34 @@ personal detail in any request. Full gate results: `docs/plans/2026-11-fusion-ph
 - **Code taken.** The NHC status and join rules are ported from God's Eye View 0.3.0's `server/providers/cyclones.js`
   (MIT; `docs/fusion/PORTING.md`), as are the FIRMS and perimeter rows listed there. GDACS's reader is new code.
   Nothing God's Eye View published under a non-commercial licence is used.
+
+## Addendum, 2026-11-22 (phase 5, stage 1: clouds every ten minutes, rain every half hour)
+
+Four registry rows read NASA GIBS, a host the site already uses: no new host, no CSP change, nothing at landing (all
+four are off until switched on; `web/e2e/frames.spec.ts`). Read on 2026-11-22 with a generic User-Agent and no
+personal detail in any request. Full gate results: `docs/plans/2026-11-fusion-phase5.md`.
+
+| Layer id | GIBS layer | Frames | Terms, as read | Credit on the site |
+|---|---|---|---|---|
+| `goes_east_infrared` (the row; draws 106° W to 50° E) | `GOES-East_ABI_Band13_Clean_Infrared` | every 10 min, about 35–60 min late; no frame around 19:30 UTC most days | NOAA data, NASA GIBS rendering: "NASA supports an open data policy", the GIBS acknowledgement requested | GIBS acknowledgement, "GOES-East and GOES-West data from NOAA; Himawari-9 data from the Japan Meteorological Agency, distributed by NOAA" |
+| `goes_west_infrared` (a part; 180° to 106° W) | `GOES-West_ABI_Band13_Clean_Infrared` | as above | as above | GIBS acknowledgement, "GOES-West data from NOAA" |
+| `himawari_infrared` (a part; 50° E to 180°) | `Himawari_AHI_Band13_Clean_Infrared` | every 10 min; a frame missing about 02:40 and 14:40 UTC | AWS Open Data registry (`registry.opendata.aws/noaa-himawari`): "Himawari data is produced and managed by JMA. NOAA has rights to distribute this data freely and openly to the public"; attribution requested; no implied endorsement; modified data may not be called original | GIBS acknowledgement, "Himawari-9 data from the Japan Meteorological Agency, distributed by NOAA" |
+| `rain_rate_30min` | `IMERG_Precipitation_Rate_30min` (GIBS metadata: the near-real-time product is `GPM_3IMERGHHE`, IMERG Early) | every 30 min, about 6–6.5 h late | NASA open data, the GIBS acknowledgement | GIBS acknowledgement, "GPM IMERG Early Precipitation Rate (half-hourly), NASA Precipitation Processing System" |
+
+- **The frame rule** (`web/src/layers/frames.ts`, used by `globe/useImagery.ts`): the newest frame at or before the
+  clock, never newer than now minus the layer's lag (60 min for the clouds, 420 min for the rain), never older than
+  its age limit (3 h, 12 h). GIBS answers a missing frame, or one not yet published, with **HTTP 404**, and a time
+  between steps with the frame before it. A frame whose tiles fail is marked missing and the one before it shows;
+  the key says so ("Frame of 13:30 UTC, 1 h 4 min before the clock (no frame at 13:40)"). A new frame replaces the
+  old one only once its tiles have loaded, and the next is asked for only then, so a clock playing fast moves the
+  clouds as fast as they load.
+- **One picture from three discs.** The three GIBS layers share one colour table (`Clean_Longwave_Infrared_Window_Band`,
+  Band 13 brightness temperature in °C, −92 to 57: grey for warm ground and low cloud, colours for cold cloud tops),
+  so they are drawn under one switch, one key and one row (`part_of` in `configs/layers.yaml`). Each disc is clipped
+  to the longitudes where its satellite is the nearest of the three (`lon_band`: 106° W is halfway between GOES-East
+  at 75.2° W and GOES-West at 137.2° W; 180° is within two degrees of halfway between GOES-West and Himawari at
+  140.7° E), so no disc's slanted edge covers another's straight-down view. Measured live on 2026-11-22 at 14:50 UTC:
+  the three discs met without a visible seam. Europe, Africa and the Indian Ocean are Meteosat's (stage 4).
+- **The value under the cursor** reads the disc drawn at the point, by the same exact colour match as the other
+  overlays (`layers/value.ts`).
+- **GIBS colormaps** now also include `Clean_Longwave_Infrared_Window_Band` (`make legends`).

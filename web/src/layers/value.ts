@@ -15,6 +15,13 @@ export type TilePixel = { z: number; x: number; y: number; col: number; row: num
 export type Reading = { kind: "value" | "gap" | "unmatched"; text: string };
 type Templated = { tiles: { url: string | null; type: string } };
 
+/** Whether a layer is drawn at ``lon``: everywhere, or within its band (west edge in, east edge out, but 180° in). */
+export function inBand(layer: { tiles: { lon_band?: readonly [number, number] | null } }, lon: number): boolean {
+  const band = layer.tiles.lon_band;
+  if (!band) return true;
+  return lon >= band[0] && (lon < band[1] || (band[1] === 180 && lon === 180));
+}
+
 export function tilePixel(lat: number, lon: number, z: number): TilePixel | null {
   if (Math.abs(lat) > MAX_MERCATOR_LAT) return null;
   const n = 2 ** z;
@@ -33,7 +40,7 @@ export function tileBox(x: number, y: number, z: number): { west: number; south:
 export function valueTileUrl(layer: Templated, day: string, key: { z: number; x: number; y: number }): string {
   const box = tileBox(key.x, key.y, key.z);
   return (layer.tiles.url ?? "")
-    .replaceAll("{date}", day)
+    .replaceAll("{date}", day).replaceAll("{time}", day)
     .replaceAll("{z}", String(key.z)).replaceAll("{x}", String(key.x)).replaceAll("{y}", String(key.y))
     .replaceAll("{westProjected}", String(box.west)).replaceAll("{southProjected}", String(box.south))
     .replaceAll("{eastProjected}", String(box.east)).replaceAll("{northProjected}", String(box.north));

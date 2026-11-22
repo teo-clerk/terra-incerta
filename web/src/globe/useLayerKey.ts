@@ -3,11 +3,11 @@
 // inside the key plate itself, so moving the mouse re-renders the plate, not the whole globe view.
 
 import { useMemo } from "react";
-import { keyLayerOf } from "../layers/choice";
+import { keyLayerOf, partsOf } from "../layers/choice";
 import { legendViews, paletteOf, type LegendView, type PaletteEntry } from "../layers/legend";
-import { useValueAt } from "../layers/useValueAt";
+import { useValueAt, type PartShown } from "../layers/useValueAt";
 import { isLegends, useJson } from "../lib/data";
-import { formatDate } from "../lib/format";
+import { shownDate } from "../layers/days";
 import { tileKmAt } from "../lib/tileSize";
 import type { Layer } from "../lib/types";
 import type { OverlayHere } from "../place/PointCard";
@@ -28,13 +28,19 @@ export type LayerKeyState = {
   palette: PaletteEntry[] | null;
   /** The day on screen, which the value is read for (while a new day loads, the old one is still shown). */
   day: string | null;
+  /** The parts drawn under its switch, with the frame each shows. */
+  parts: PartShown[];
+  /** What a reading is for: the whole's day or frame, or the first part's while the whole has none. */
+  dayLabel: string | null;
   dayText: string;
+  /** Some tiles failed, of the layer or of any of its parts. */
   failing: boolean;
   /** The value at the open point, for its card. */
   here: OverlayHere | null;
 } | null;
 
-export function useLayerKey(layers: Layer[] | null, imagery: ImageryState, heightKm: number, point: { lat: number; lon: number } | null): LayerKeyState {
+export function useLayerKey(layers: Layer[] | null, imagery: ImageryState, heightKm: number, point: { lat: number; lon: number } | null,
+  clockMs?: number): LayerKeyState {
   const legends = useJson("legends.json", isLegends);
   const legendData = legends.status === "ready" ? legends.data : null;
   const layer = useMemo(() => (layers ? keyLayerOf(layers, imagery.enabled, (l) => viewFade(l.min_view_km, heightKm) > 0) : null),
@@ -44,13 +50,18 @@ export function useLayerKey(layers: Layer[] | null, imagery: ImageryState, heigh
   const shown = layer ? imagery.shown[layer.id] ?? null : null;
   const loading = layer ? imagery.loading[layer.id] ?? null : null;
   const day = shown?.day ?? null;
-  const atPoint = useValueAt(layer, day, palette, point);
+  const partList = layer && layers ? partsOf(layers, layer.id) : [];
+  const parts = partList.map((p) => ({ layer: p, day: imagery.shown[p.id]?.day ?? null }));
+  const labelled = [shown, ...partList.map((p) => imagery.shown[p.id] ?? null)].find((s) => Boolean(s?.day)) ?? null;
+  const dayLabel = labelled ? shownDate(labelled) : null;
+  const atPoint = useValueAt(layer, day, palette, point, parts);
   if (!layer) return null;
-  const here = atPoint && day && point
-    ? { title: layer.title, day: formatDate(new Date(`${day}T00:00:00Z`)), text: atPoint.text, tileKm: tileKmAt(point.lat, layer.tiles.max_zoom), producer: tileHost(layer) }
+  const here = atPoint && dayLabel && point
+    ? { title: layer.title, day: dayLabel, text: atPoint.text, tileKm: tileKmAt(point.lat, layer.tiles.max_zoom), producer: tileHost(layer) }
     : null;
   return {
-    layer, views, keyLoading: legends.status === "loading", palette, day, dayText: whenText(layer, shown, loading),
-    failing: imagery.failing[layer.id] ?? false, here,
+    layer, views, keyLoading: legends.status === "loading", palette, day, parts, dayLabel,
+    dayText: whenText(layer, shown, loading, clockMs),
+    failing: [layer, ...partList].some((l) => imagery.failing[l.id] ?? false), here,
   };
 }

@@ -1,8 +1,18 @@
 // Which layers can be on together. Two daily pictures on top of each other hide one another, and two overlays mix
 // their colours into something no legend explains, so each of those groups holds one layer at a time.
 
-type Choosable = { id: string; category: string; tiles: { temporal: string } };
+type Choosable = { id: string; category: string; tiles: { temporal: string }; part_of?: string | null };
 type Keyed = Choosable & { legend: unknown };
+
+/** The switch a layer is drawn under: its own, or for a part (one satellite's disc of a picture several make) its
+ * whole's, which also sets its opacity. */
+export const switchOf = (layer: Choosable): string => layer.part_of ?? layer.id;
+
+/** The layers listed and switched on their own: every layer but the parts. */
+export const listed = <T extends Choosable>(layers: readonly T[]): T[] => layers.filter((l) => !l.part_of);
+
+/** The parts drawn under ``id``'s switch. */
+export const partsOf = <T extends Choosable>(layers: readonly T[], id: string): T[] => layers.filter((l) => l.part_of === id);
 
 export type Group = "daily-base" | "overlay";
 
@@ -26,7 +36,7 @@ export function withToggle(layers: readonly Choosable[], enabled: Readonly<Recor
  * (the false-colour view), else none. A layer faded out at this height (``visible`` false) has no key to show. */
 export function keyLayerOf<T extends Keyed>(layers: readonly T[], enabled: Readonly<Record<string, boolean>>,
   visible: (layer: T) => boolean = () => true): T | null {
-  const on = layers.filter((l) => enabled[l.id] && l.legend && visible(l));
+  const on = listed(layers).filter((l) => enabled[l.id] && l.legend && visible(l));
   return on.find((l) => l.category === "overlay") ?? on.find((l) => l.category === "base") ?? null;
 }
 

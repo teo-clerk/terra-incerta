@@ -17,6 +17,18 @@ describe("the registry shape check", () => {
   it("accepts a missing date only on a daily layer", () => {
     expect(isRegistry({ layers: [{ ...layer, data_date: null, tiles: { ...layer.tiles, temporal: "daily" } }] })).toBe(true);
     expect(isRegistry({ layers: [{ ...layer, data_date: null }] })).toBe(false);
+    const frames = { ...layer, data_date: null, tiles: { ...layer.tiles, temporal: "subdaily", step_minutes: 10, lag_minutes: 60, max_age_minutes: 180 } };
+    expect(isRegistry({ layers: [frames] })).toBe(true);
+    expect(isRegistry({ layers: [{ ...frames, tiles: { ...frames.tiles, step_minutes: 7 } }] })).toBe(false);
+    expect(isRegistry({ layers: [{ ...frames, tiles: { ...frames.tiles, lag_minutes: null } }] })).toBe(false);
+    expect(isRegistry({ layers: [{ ...frames, tiles: { ...frames.tiles, temporal: "hourly" } }] })).toBe(false);
+    expect(isRegistry({ layers: [{ ...frames, id: "whole" }, { ...frames, part_of: "whole" }] })).toBe(true);
+    expect(isRegistry({ layers: [{ ...frames, part_of: 3 }] })).toBe(false);
+    // A part of nothing, or of a part, would never be listed or switched on.
+    expect(isRegistry({ layers: [{ ...frames, part_of: "nowhere" }] })).toBe(false);
+    expect(isRegistry({ layers: [{ ...frames, id: "a" }, { ...frames, id: "b", part_of: "a" }, { ...frames, id: "c", part_of: "b" }] })).toBe(false);
+    expect(isRegistry({ layers: [{ ...frames, tiles: { ...frames.tiles, lon_band: [-106, 50] } }] })).toBe(true);
+    expect(isRegistry({ layers: [{ ...frames, tiles: { ...frames.tiles, lon_band: [50, -106] } }] })).toBe(false);
     expect(isRegistry({ layers: [{ ...layer, producer: 3 }] })).toBe(false);
   });
 });

@@ -1,7 +1,7 @@
 // Everything this page asks of CesiumJS: a viewer with no Cesium ion service, lit by the real sun, imagery from
 // the registry, and the frame-time ledger the launch checklist measures (doc 09 §5: median ≤ 16.7 ms, p95 ≤ 33.3 ms).
 
-import { BoundingSphere, Cartesian2, Cartesian3, Color, HeadingPitchRange, Math as CesiumMath } from "@cesium/core";
+import { BoundingSphere, Cartesian2, Cartesian3, Color, HeadingPitchRange, Math as CesiumMath, Rectangle } from "@cesium/core";
 import {
   buildModuleUrl,
   CameraEventType,
@@ -9,6 +9,7 @@ import {
   Credit,
   CreditDisplay,
   ImageryLayer,
+  type ImageryProvider,
   Ion,
   KeyboardEventModifier,
   TileMapServiceImageryProvider,
@@ -180,6 +181,23 @@ export function zoomStep(viewer: CesiumWidget, direction: 1 | -1): void {
 
 /** One imagery layer per registry entry and day (a daily layer's {date}), credited with the registry's attribution.
  * A ``wms`` source uses the same template provider: Cesium fills the tile's projected box into its URL. */
+/** Providers at least one of whose tiles has arrived. */
+const arrived = new WeakSet<ImageryProvider>();
+
+/** Whether any tile of this layer has arrived: a frame none of whose tiles ever came is missing, while one that drew
+ * and then lost a few tiles is only unlucky (globe/useImagery.ts). */
+export const anyTileArrived = (il: ImageryLayer): boolean => il.ready && arrived.has(il.imageryProvider);
+
+/** Note each tile that arrives, without changing what the provider returns to Cesium. */
+function noteArrivals(provider: UrlTemplateImageryProvider): void {
+  const request = provider.requestImage.bind(provider);
+  provider.requestImage = (x, y, level, req) => {
+    const image = request(x, y, level, req);
+    image?.then(() => { arrived.add(provider); }, () => { /* Cesium reports failures through errorEvent */ });
+    return image;
+  };
+}
+
 export function imageryLayerFor(layer: Layer, day: string): ImageryLayer | null {
   const credit = new Credit(escapeHtml(layer.attribution), false);
   const tiles = layer.tiles;
@@ -205,11 +223,14 @@ export function imageryLayerFor(layer: Layer, day: string): ImageryLayer | null 
       tileHeight: tiles.tile_size,
       credit,
     });
+    if (tiles.temporal === "subdaily") noteArrivals(provider);
     // A server whose tiles start at a deeper zoom (WorldCover: 6) is not asked for the coarse tiles above it, and the
     // layer is applied only to terrain tiles that fine (geographic level L matches Web Mercator zoom L + 1); otherwise
     // a whole-globe view would ask for thousands of its smallest tiles.
     const minimumTerrainLevel = tiles.min_zoom > 0 ? tiles.min_zoom - 1 : undefined;
-    return new ImageryLayer(provider, { ...options, minimumTerrainLevel });
+    // A geostationary disc is drawn only where its satellite is the nearest of those drawn together (registry.py).
+    const rectangle = tiles.lon_band ? Rectangle.fromDegrees(tiles.lon_band[0], -90, tiles.lon_band[1], 90) : undefined;
+    return new ImageryLayer(provider, { ...options, minimumTerrainLevel, rectangle });
   }
   return null;
 }

@@ -49,7 +49,7 @@ export const ORIGIN_HINT = {
 } as const;
 
 type Dated = { data_date: string | null; refresh_interval_days: number | null; live: boolean; valid_time: string | null;
-  tiles: { url: string | null; temporal: "static" | "daily"; lag_days: number } };
+  tiles: { url: string | null; temporal: "static" | "daily" | "subdaily"; lag_days: number } };
 
 const isoDay = (d: Date): string => d.toISOString().slice(0, 10);
 
@@ -63,7 +63,7 @@ export function resolutionText(metres: number): string {
 export function layerAge(layer: Dated, today: Date = new Date()): { ageDays: number; stale: boolean } {
   const ageDays = layer.data_date ? daysBetween(new Date(`${layer.data_date}T00:00:00Z`), today) : 0;
   const pastValid = layer.valid_time !== null && today.getTime() > new Date(layer.valid_time).getTime();
-  const overdue = !layer.live && layer.tiles.temporal !== "daily" && layer.refresh_interval_days !== null && ageDays > layer.refresh_interval_days;
+  const overdue = !layer.live && layer.tiles.temporal === "static" && layer.refresh_interval_days !== null && ageDays > layer.refresh_interval_days;
   return { ageDays, stale: pastValid || overdue };
 }
 

@@ -23,26 +23,37 @@ const isLegendSpec = (g: unknown): boolean =>
     Array.isArray(g.classes) && g.classes.every((c) => isObject(c) && isString(c.colour) && HEX.test(c.colour) && isString(c.label)) &&
     (g.gaps === null || isString(g.gaps)) && typeof g.typical === "boolean");
 
+const isBand = (b: unknown): boolean =>
+  Array.isArray(b) && b.length === 2 && b.every(isNumber) && -180 <= b[0] && b[0] < b[1] && b[1] <= 180;
+
 /** Tiles the globe can draw: a type, a URL (or none, for a legend-only layer), zoom range and tile size for a tiled
  * source, and a lag for a daily layer. */
 const isTiles = (t: unknown): boolean =>
   isObject(t) && isString(t.type) && (t.url === null || isString(t.url)) &&
   (!TILED.has(t.type) || [t.min_zoom, t.max_zoom, t.tile_size].every(isNumber)) &&
-  (t.temporal === "static" || t.temporal === "daily") && (t.temporal !== "daily" || isNumber(t.lag_days));
+  (t.temporal === "static" || t.temporal === "daily" || t.temporal === "subdaily") && (t.temporal !== "daily" || isNumber(t.lag_days)) &&
+  (t.temporal !== "subdaily" || ([10, 15, 30].includes(t.step_minutes as number) && isNumber(t.lag_minutes) && isNumber(t.max_age_minutes))) &&
+  (t.lon_band === undefined || t.lon_band === null || isBand(t.lon_band));
 
 /** A layer states its date, unless it is a daily layer whose date the browser computes. */
 const isDated = (l: Record<string, unknown>): boolean =>
-  isString(l.data_date) || (l.data_date === null && isObject(l.tiles) && l.tiles.temporal === "daily");
+  isString(l.data_date) || (l.data_date === null && isObject(l.tiles) && (l.tiles.temporal === "daily" || l.tiles.temporal === "subdaily"));
 
 /** Every field the globe and the layer cards read, so a malformed file shows the error box, not a blank page. */
 const isLayer = (l: unknown): boolean =>
   isObject(l) && [l.id, l.title, l.origin, l.producer, l.licence, l.attribution].every(isString) &&
   typeof l.opacity === "number" && LIGHTING.has(l.lighting as string) && CATEGORIES.has(l.category as string) &&
   isDated(l) && isTiles(l.tiles) && isLegendSpec(l.legend) && Array.isArray(l.made_by) && l.made_by.every(isNumber) &&
-  (l.resolution_m === null || isNumber(l.resolution_m));
+  (l.resolution_m === null || isNumber(l.resolution_m)) && (l.part_of === undefined || l.part_of === null || isString(l.part_of));
+
+/** Every part names a layer in the file that is not itself a part, or it would never be listed or switched on. */
+function partsHaveWholes(layers: readonly { id: string; part_of?: string | null }[]): boolean {
+  const wholes = new Set(layers.filter((l) => !l.part_of).map((l) => l.id));
+  return layers.every((l) => !l.part_of || wholes.has(l.part_of));
+}
 
 export const isRegistry: Guard<LayerRegistry> = (v): v is LayerRegistry =>
-  isObject(v) && Array.isArray(v.layers) && v.layers.every(isLayer);
+  isObject(v) && Array.isArray(v.layers) && v.layers.every(isLayer) && partsHaveWholes(v.layers as { id: string; part_of?: string | null }[]);
 
 const SEES = new Set(["optical", "radar", "atmosphere", "altimetry"]);
 const GROUPS = new Set(["copernicus", "partner"]);

@@ -28,6 +28,7 @@ import argparse
 import json
 import logging
 from datetime import UTC, date, datetime
+from itertools import pairwise
 from pathlib import Path
 from typing import Literal
 
@@ -47,6 +48,9 @@ DATE_TOKEN = "{date}"
 TIME_TOKEN = "{time}"
 #: Frames are whole steps from midnight UTC, so a step must divide a day.
 SUBDAILY_STEPS = (10, 15, 30)
+#: Sources whose tile pictures the globe can clip to a lon_band (web/src/globe/cesium.ts, imageryLayerFor).
+CLIPPABLE = ("xyz", "wmts-kvp", "wms")
+ID_PATTERN = r"^[a-z0-9_]+$"
 BBOX_TOKENS = ("{westProjected}", "{southProjected}", "{eastProjected}", "{northProjected}")
 log = logging.getLogger("eoatlas.registry")
 
@@ -65,6 +69,9 @@ class TileSource(BaseModel):
     step_minutes: int | None = None
     lag_minutes: int | None = Field(None, ge=0, le=1440)
     max_age_minutes: int | None = Field(None, ge=10, le=2880)
+    #: Drawn only between these longitudes (west, east), never across 180°: a geostationary disc where its satellite
+    #: is the nearest of those drawn together, so no disc's slanted edge covers another's straight-down view.
+    lon_band: tuple[float, float] | None = None
 
     @model_validator(mode="after")
     def _url(self) -> TileSource:
@@ -81,6 +88,10 @@ class TileSource(BaseModel):
             raise ValueError(f"a subdaily source states step_minutes (one of {SUBDAILY_STEPS}), lag_minutes and max_age_minutes")
         if self.temporal != "subdaily" and frame_rule != (None, None, None):
             raise ValueError("only a subdaily source has step_minutes, lag_minutes and max_age_minutes")
+        if self.lon_band is not None and not -180 <= self.lon_band[0] < self.lon_band[1] <= 180:
+            raise ValueError("a lon_band runs west to east between -180 and 180, never across 180°")
+        if self.lon_band is not None and self.type not in CLIPPABLE:
+            raise ValueError(f"a lon_band clips tile pictures ({', '.join(CLIPPABLE)}), not a {self.type} source")
         if self.url and self.url.startswith("http://"):
             raise ValueError("tile URLs must be https (mixed content is blocked, and OSMF forbids plain http)")
         if self.type == "wms" and not all(t in (self.url or "") for t in BBOX_TOKENS):
@@ -119,7 +130,7 @@ class Legend(BaseModel):
 
 class Layer(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
-    id: str = Field(pattern=r"^[a-z0-9_]+$")
+    id: str = Field(pattern=ID_PATTERN)
     title: str
     origin: Origin
     kind: Kind
@@ -146,6 +157,9 @@ class Layer(BaseModel):
     opacity: float = Field(1.0, ge=0.0, le=1.0)
     licence_url: HttpUrl | None = None
     caveat: str | None = None
+    #: Drawn as part of another layer (one satellite's disc of a picture three satellites make between them):
+    #: switched, faded and keyed with that whole, and not listed on its own.
+    part_of: str | None = Field(None, pattern=ID_PATTERN)
 
     @field_validator("made_by")
     @classmethod
@@ -169,6 +183,8 @@ class Layer(BaseModel):
             raise ValueError(f"{self.id}: a forecast must have origin 'forecast'")
         if self.origin == "own-model" and self.kind != "model":
             raise ValueError(f"{self.id}: an own-model layer is a model output")
+        if self.part_of == self.id:
+            raise ValueError(f"{self.id}: a layer cannot be part of itself")
         if self.data_date is None and self.tiles.temporal == "static":
             raise ValueError(f"{self.id}: every layer except a daily or subdaily one states its data date (R1)")
         if self.live and self.refresh_interval_days is not None:
@@ -195,7 +211,58 @@ class Registry(BaseModel):
         duplicates = sorted({i for i in ids if ids.count(i) > 1})
         if duplicates:
             raise ValueError(f"duplicate layer ids: {duplicates}")
+        by_id = {layer.id: layer for layer in self.layers}
+        for layer in self.layers:
+            if layer.part_of is not None:
+                _check_part(layer, by_id.get(layer.part_of))
+        for whole in self.layers:
+            group = [whole, *(layer for layer in self.layers if layer.part_of == whole.id)]
+            if len(group) > 1:
+                _check_bands(group)
         return self
+
+
+FrameRule = tuple[str, int, int | None, int | None, int | None, date | None, int | None, bool]
+
+
+def _frame_rule(layer: Layer) -> FrameRule:
+    """What dates the picture: one switch shows one date or frame, so a part's must be its whole's."""
+    t = layer.tiles
+    return (t.temporal, t.lag_days, t.step_minutes, t.lag_minutes, t.max_age_minutes, layer.data_date,
+            layer.refresh_interval_days, layer.live)
+
+
+def _differs(part: Layer, whole: Layer, what: str, read) -> None:
+    if read(part) != read(whole):
+        raise ValueError(f"{part.id}: a part is {what} {whole.id} is ({read(part)!r}, not {read(whole)!r})")
+
+
+def _check_part(part: Layer, whole: Layer | None) -> None:
+    """A part is drawn under its whole's switch, key and row, so everything they show must hold for it too."""
+    if whole is None:
+        raise ValueError(f"{part.id}: part of {part.part_of}, which is not in the registry")
+    if whole.part_of is not None:
+        raise ValueError(f"{part.id}: part of {whole.id}, which is itself a part")
+    if part.default_on:
+        raise ValueError(f"{part.id}: a part is on only under its whole's switch")
+    _differs(part, whole, "in the same category as", lambda layer: layer.category)
+    _differs(part, whole, "keyed with the same legend as", lambda layer: layer.legend)
+    _differs(part, whole, "dated by the same frame rule as", _frame_rule)
+    _differs(part, whole, "fetched as", lambda layer: (layer.tiles.type, layer.tiles.min_zoom, layer.tiles.max_zoom, layer.tiles.tile_size))
+    _differs(part, whole, "drawn as", lambda layer: (layer.opacity, layer.min_view_km, layer.lighting))
+
+
+def _check_bands(group: list[Layer]) -> None:
+    """The discs of one picture are drawn side by side: if one has a band, every disc has one, and none overlap."""
+    bands = [layer.tiles.lon_band for layer in group]
+    if all(band is None for band in bands):
+        return
+    if any(band is None for band in bands):
+        raise ValueError(f"{group[0].id}: every disc of one picture states its lon_band, or none does")
+    ordered = sorted(band for band in bands if band is not None)
+    for (_, east), (west, _) in pairwise(ordered):
+        if west < east:
+            raise ValueError(f"{group[0].id}: the discs' lon_bands overlap ({west} is west of {east})")
 
 
 def load_registry(path: Path | str) -> Registry:

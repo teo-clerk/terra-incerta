@@ -3,8 +3,7 @@
 // the Layers list.
 
 import type { ReactNode } from "react";
-import { dayWords, type Shown } from "../layers/days";
-import { formatDate } from "../lib/format";
+import { shownWords, tokenWords, type Shown } from "../layers/days";
 import type { Layer } from "../lib/types";
 import { PaintKey } from "../satellites/PaintKey";
 import { OriginBadge } from "../ui/OriginBadge";
@@ -16,21 +15,24 @@ type Props = {
   /** Whether the satellites' strips are painted on the globe, so their key belongs here. */
   paint: boolean;
   onOpenLayers: () => void;
+  /** The clock's time, against which a frame layer's frame is told. */
+  clockMs?: number;
   /** The keys of the layer read on top and of a Sentinel-2 picture, each present only while it is drawn. */
   children?: ReactNode;
   /** The plate of the look that is on, if any (looks/looks.ts): what it is, and whether the keys below apply. */
   lookText?: string | null;
 };
 
-/** "12 Nov 2026", "Loading 5 Nov 2026…" or "From 2016": the day a picture shows, said as plainly as it can be. */
-export function whenText(layer: Layer, shown: Shown | null, loading: string | null): string {
-  if (loading) return `Loading ${formatDate(new Date(`${loading}T00:00:00Z`))}…`;
-  if (layer.tiles.temporal === "daily") return shown ? dayWords(shown) : "";
+/** "12 Nov 2026", "Frame of 13:00 UTC, 1 h before the clock", "Loading 5 Nov 2026…" or "From 2016": the day or
+ * frame a picture shows, said as plainly as it can be. */
+export function whenText(layer: Layer, shown: Shown | null, loading: string | null, clockMs?: number): string {
+  if (loading) return `Loading ${tokenWords(loading)}…`;
+  if (layer.tiles.temporal !== "static") return shown ? shownWords(shown, clockMs) : "";
   return `From ${(layer.data_date ?? "").slice(0, 4)}`;
 }
 
-export function NowShowing({ layer, shown, loading, paint, onOpenLayers, children, lookText = null }: Props) {
-  const when = layer ? whenText(layer, shown, loading) : "";
+export function NowShowing({ layer, shown, loading, paint, onOpenLayers, clockMs, children, lookText = null }: Props) {
+  const when = layer ? whenText(layer, shown, loading, clockMs) : "";
   return (
     <>
       <div className="plates">

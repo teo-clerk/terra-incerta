@@ -3,10 +3,9 @@
 
 import type { CesiumWidget } from "@cesium/engine";
 import { useHoverPoint } from "../globe/hooks";
-import { formatDate } from "../lib/format";
 import type { Layer } from "../lib/types";
 import type { LegendView, PaletteEntry } from "./legend";
-import { useValueAt } from "./useValueAt";
+import { useValueAt, type PartShown } from "./useValueAt";
 
 type Props = {
   viewer: CesiumWidget | null;
@@ -14,8 +13,12 @@ type Props = {
   views: LegendView[] | null;
   keyLoading: boolean;
   palette: PaletteEntry[] | null;
-  /** The day on screen, which the cursor's value is read for. */
+  /** The day or frame on screen, which the cursor's value is read for. */
   day: string | null;
+  /** The parts drawn under this layer's switch (one disc each), read where they are drawn. */
+  parts: readonly PartShown[];
+  /** "12 Nov 2026" for a day, "13:30 UTC, 22 Nov 2026" for a frame: what the reading is for. */
+  dayLabel: string | null;
   /** "12 Nov 2026", "11 Nov 2026 · latest published" or "Loading 5 Nov 2026…". */
   dayText: string;
   failing: boolean;
@@ -45,9 +48,9 @@ function Classes({ view }: { view: Extract<LegendView, { kind: "classes" }> }) {
   );
 }
 
-export function LayerKey({ viewer, layer, views, keyLoading, palette, day, dayText, failing, active, onOpenLayers }: Props) {
+export function LayerKey({ viewer, layer, views, keyLoading, palette, day, parts, dayLabel, dayText, failing, active, onOpenLayers }: Props) {
   const cursor = useHoverPoint(viewer, active && palette !== null);
-  const reading = useValueAt(layer, day, palette, cursor);
+  const reading = useValueAt(layer, day, palette, cursor, parts);
   const ramps = views?.filter((v) => v.kind === "ramp").length ?? 0;
   return (
     <section className="plate key-plate" aria-label={`Key for ${layer.title}`}>
@@ -60,9 +63,9 @@ export function LayerKey({ viewer, layer, views, keyLoading, palette, day, dayTe
         ? <span className="key-note">{keyLoading ? "Loading the key…" : "The key for this layer did not load, so its colours cannot be read."}</span>
         : views.map((v) => (v.kind === "ramp" ? <Ramp key={v.title} view={v} titled={ramps > 1} /> : <Classes key={v.title} view={v} />))}
       {/* Not a live region: it changes with every mouse move. */}
-      {reading && day && (
+      {reading && dayLabel && (
         <p className={`key-reading reading-${reading.kind}`}>
-          <span className="plate-label">Under the cursor, {formatDate(new Date(`${day}T00:00:00Z`))}</span> {reading.text}
+          <span className="plate-label">Under the cursor, {dayLabel}</span> {reading.text}
         </p>
       )}
     </section>

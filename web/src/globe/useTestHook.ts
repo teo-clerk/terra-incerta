@@ -22,6 +22,7 @@ declare global {
       jumpDays: (d: number) => void;
       /** The clock's UTC day (it runs ahead of the wall clock at speed, so near midnight the two differ). */
       clockDay: () => string;
+      clockMs: () => number;
       cameraHeightKm: () => number;
       /** A curated satellite's uncertainty band at the clock's time: whether it is drawn, and its length along the path. */
       band: (norad: number) => { shown: boolean; lengthKm: number } | null;
@@ -129,6 +130,7 @@ export function useTestHook(viewer: CesiumWidget | null, layers: Layers, refresh
         viewer.scene.requestRender();
       },
       clockDay: () => JulianDate.toDate(viewer.clock.currentTime).toISOString().slice(0, 10),
+      clockMs: () => JulianDate.toDate(viewer.clock.currentTime).getTime(),
       satellitePoints: () => layersRef.current.satellites?.screenPoints() ?? [],
       eventPoints: () => layersRef.current.events?.screenPoints() ?? [],
       catalogue: () => {

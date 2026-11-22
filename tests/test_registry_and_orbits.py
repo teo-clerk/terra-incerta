@@ -18,7 +18,7 @@ from eoatlas.orbits.validate import (
     fit_quadratic_growth,
     parse_eof,
 )
-from eoatlas.registry import Layer, Registry, compile_registry, load_registry
+from eoatlas.registry import Layer, Registry, TileSource, compile_registry, load_registry
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -38,7 +38,7 @@ def test_committed_registry_is_valid_and_complete():
     assert len(registry.layers) >= 4
     for layer in registry.layers:
         assert layer.origin and layer.producer and layer.licence
-        assert layer.data_date or layer.tiles.temporal == "daily"
+        assert layer.data_date or layer.tiles.temporal in ("daily", "subdaily")
 
 
 def test_every_tile_host_is_allowed_by_the_production_csp():
@@ -183,6 +183,90 @@ def test_a_subdaily_layer_steps_with_the_clock_and_never_goes_stale():
     entry = compile_registry(Registry(layers=(layer,)), today=date(2026, 11, 22))["layers"][0]
     assert entry["tiles"]["temporal"] == "subdaily"
     assert (entry["tiles"]["step_minutes"], entry["tiles"]["lag_minutes"], entry["tiles"]["max_age_minutes"]) == (10, 60, 180)
+
+
+CLOUDS = {**DAILY, "id": "clouds_east", "category": "overlay", "lighting": "any", "min_view_km": None,
+          "legend": {"type": "colormap", "colormap": "Clean_Longwave_Infrared_Window_Band"}, "tiles": SUBDAILY_TILES}
+
+
+def _parts(**patch) -> tuple[Layer, Layer]:
+    return Layer.model_validate(CLOUDS), Layer.model_validate({**CLOUDS, "id": "clouds_west", "part_of": "clouds_east", **patch})
+
+
+def test_a_layer_can_be_drawn_as_part_of_another():
+    """Three geostationary satellites each see one disc: one switch, one key and one row draw all three."""
+    whole, part = _parts()
+    registry = Registry(layers=(whole, part))
+    assert compile_registry(registry, today=date(2026, 11, 22))["layers"][1]["part_of"] == "clouds_east"
+
+
+@pytest.mark.parametrize("patch, message", [
+    ({"part_of": "nowhere"}, "not in the registry"),
+    ({"category": "base"}, "same category"),
+    ({"legend": {"type": "colormap", "colormap": "Other"}}, "same legend"),
+    ({"tiles": {**SUBDAILY_TILES, "step_minutes": 30}}, "same frame rule"),
+    ({"default_on": True}, "its whole's switch"),
+    ({"opacity": 0.5}, "drawn as"),
+    ({"lighting": "day"}, "drawn as"),
+    ({"tiles": {**SUBDAILY_TILES, "max_zoom": 9}}, "fetched as"),
+    ({"tiles": {**SUBDAILY_TILES, "tile_size": 512}}, "fetched as"),
+    ({"data_date": "2026-01-01", "tiles": BASE["tiles"]}, "same frame rule"),
+])
+def test_a_part_must_match_its_whole(patch, message):
+    whole, _ = _parts()
+    with pytest.raises(ValidationError, match=message):
+        Registry(layers=(whole, Layer.model_validate({**CLOUDS, "id": "clouds_west", "part_of": "clouds_east", **patch})))
+
+
+@pytest.mark.parametrize("band, ok", [
+    ((-106.0, 50.0), True), ((-180.0, -106.0), True), ((50.0, 180.0), True),
+    ((50.0, -106.0), False), ((-200.0, 0.0), False), ((10.0, 10.0), False),
+])
+def test_a_source_can_be_drawn_between_two_longitudes(band, ok):
+    """Each geostationary disc is drawn only where its satellite is the nearest, so no disc's slanted edge covers
+    another's straight-down view; a band never crosses 180°, so it splits there instead."""
+    tiles = {**SUBDAILY_TILES, "lon_band": band}
+    if ok:
+        assert TileSource.model_validate(tiles).lon_band == band
+    else:
+        with pytest.raises(ValidationError, match="lon_band"):
+            TileSource.model_validate(tiles)
+
+
+def test_a_band_is_only_for_tiles_the_globe_can_clip():
+    with pytest.raises(ValidationError, match="lon_band"):
+        TileSource.model_validate({"type": "geojson", "url": "https://x/a.json", "lon_band": (0.0, 10.0)})
+
+
+def _banded(whole_band, part_band) -> tuple[Layer, Layer]:
+    whole = Layer.model_validate({**CLOUDS, "tiles": {**SUBDAILY_TILES, "lon_band": whole_band}})
+    part = Layer.model_validate({**CLOUDS, "id": "clouds_west", "part_of": "clouds_east",
+                                 "tiles": {**SUBDAILY_TILES, "lon_band": part_band}})
+    return whole, part
+
+
+def test_the_discs_of_one_picture_never_overlap():
+    Registry(layers=_banded((-106.0, 50.0), (-180.0, -106.0)))
+    with pytest.raises(ValidationError, match="overlap"):
+        Registry(layers=_banded((-120.0, 50.0), (-180.0, -106.0)))
+    with pytest.raises(ValidationError, match="every disc"):
+        Registry(layers=_banded(None, (-180.0, -106.0)))
+
+
+def test_the_committed_clouds_are_one_row_of_three_discs():
+    compiled = compile_registry(load_registry(ROOT / "configs" / "layers.yaml"), today=date(2026, 11, 22))
+    discs = {entry["id"]: entry for entry in compiled["layers"] if "goes_east_infrared" in (entry["id"], entry["part_of"])}
+    assert set(discs) == {"goes_east_infrared", "goes_west_infrared", "himawari_infrared"}
+    assert sorted(tuple(d["tiles"]["lon_band"]) for d in discs.values()) == [(-180, -106), (-106, 50), (50, 180)]
+
+
+def test_a_part_has_no_parts_of_its_own_and_is_not_its_own_whole():
+    whole, part = _parts()
+    third = Layer.model_validate({**CLOUDS, "id": "clouds_asia", "part_of": "clouds_west"})
+    with pytest.raises(ValidationError, match="itself a part"):
+        Registry(layers=(whole, part, third))
+    with pytest.raises(ValidationError, match="part of itself"):
+        Layer.model_validate({**CLOUDS, "part_of": "clouds_east"})
 
 
 def test_staleness_and_duplicates(tmp_path):

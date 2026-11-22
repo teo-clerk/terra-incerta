@@ -1,5 +1,5 @@
 {
- "compiled": "2026-11-22T04:46:15+00:00",
+ "compiled": "2026-11-22T14:54:49+00:00",
  "layers": [
   {
    "id": "natural_earth",
@@ -20,7 +20,11 @@
     "min_zoom": 0,
     "tile_size": 256,
     "temporal": "static",
-    "lag_days": 1
+    "lag_days": 1,
+    "step_minutes": null,
+    "lag_minutes": null,
+    "max_age_minutes": null,
+    "lon_band": null
    },
    "legend": null,
    "made_by": [],
@@ -36,6 +40,7 @@
    "opacity": 1.0,
    "licence_url": null,
    "caveat": null,
+   "part_of": null,
    "stale": false,
    "age_days": 5439
   },
@@ -58,7 +63,11 @@
     "min_zoom": 0,
     "tile_size": 256,
     "temporal": "static",
-    "lag_days": 1
+    "lag_days": 1,
+    "step_minutes": null,
+    "lag_minutes": null,
+    "max_age_minutes": null,
+    "lon_band": null
    },
    "legend": null,
    "made_by": [
@@ -76,6 +85,7 @@
    "opacity": 1.0,
    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
    "caveat": "This view is from 2016. Anything built or burnt since then is not in it.",
+   "part_of": null,
    "stale": false,
    "age_days": 3613
   },
@@ -98,7 +108,11 @@
     "min_zoom": 0,
     "tile_size": 256,
     "temporal": "static",
-    "lag_days": 1
+    "lag_days": 1,
+    "step_minutes": null,
+    "lag_minutes": null,
+    "max_age_minutes": null,
+    "lon_band": null
    },
    "legend": null,
    "made_by": [
@@ -117,6 +131,7 @@
    "opacity": 1.0,
    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
    "caveat": "Europe only: white beyond it is missing data, not snow.",
+   "part_of": null,
    "stale": false,
    "age_days": 3248
   },
@@ -139,7 +154,11 @@
     "min_zoom": 0,
     "tile_size": 256,
     "temporal": "daily",
-    "lag_days": 1
+    "lag_days": 1,
+    "step_minutes": null,
+    "lag_minutes": null,
+    "max_age_minutes": null,
+    "lon_band": null
    },
    "legend": null,
    "made_by": [
@@ -157,6 +176,7 @@
    "opacity": 1.0,
    "licence_url": "https://nasa-gibs.github.io/gibs-api-docs/#data-use-guidance-and-acknowledgements",
    "caveat": "Stitched from one day of passes: seams where neighbouring orbits meet hours apart, and black where the last passes have not arrived yet.",
+   "part_of": null,
    "stale": false,
    "age_days": null
   },
@@ -179,7 +199,11 @@
     "min_zoom": 0,
     "tile_size": 256,
     "temporal": "daily",
-    "lag_days": 1
+    "lag_days": 1,
+    "step_minutes": null,
+    "lag_minutes": null,
+    "max_age_minutes": null,
+    "lon_band": null
    },
    "legend": {
     "type": "classes",
@@ -224,6 +248,7 @@
    "opacity": 1.0,
    "licence_url": "https://nasa-gibs.github.io/gibs-api-docs/#data-use-guidance-and-acknowledgements",
    "caveat": "False colour: green is not grass and cyan is not sky. Read it with the key in the card.",
+   "part_of": null,
    "stale": false,
    "age_days": null
   },
@@ -246,7 +271,11 @@
     "min_zoom": 0,
     "tile_size": 256,
     "temporal": "static",
-    "lag_days": 1
+    "lag_days": 1,
+    "step_minutes": null,
+    "lag_minutes": null,
+    "max_age_minutes": null,
+    "lon_band": null
    },
    "legend": null,
    "made_by": [
@@ -264,6 +293,7 @@
    "opacity": 1.0,
    "licence_url": "https://nasa-gibs.github.io/gibs-api-docs/#data-use-guidance-and-acknowledgements",
    "caveat": "These lights are from 2016, not tonight.",
+   "part_of": null,
    "stale": false,
    "age_days": 3613
   },
@@ -286,7 +316,11 @@
     "min_zoom": 6,
     "tile_size": 256,
     "temporal": "static",
-    "lag_days": 1
+    "lag_days": 1,
+    "step_minutes": null,
+    "lag_minutes": null,
+    "max_age_minutes": null,
+    "lon_band": null
    },
    "legend": {
     "type": "classes",
@@ -357,6 +391,7 @@
    "opacity": 0.75,
    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
    "caveat": null,
+   "part_of": null,
    "stale": false,
    "age_days": 1787
   },
@@ -379,7 +414,11 @@
     "min_zoom": 0,
     "tile_size": 256,
     "temporal": "daily",
-    "lag_days": 1
+    "lag_days": 1,
+    "step_minutes": null,
+    "lag_minutes": null,
+    "max_age_minutes": null,
+    "lon_band": null
    },
    "legend": {
     "type": "colormap",
@@ -403,6 +442,7 @@
    "opacity": 0.9,
    "licence_url": "https://nasa-gibs.github.io/gibs-api-docs/#data-use-guidance-and-acknowledgements",
    "caveat": "Not the air's temperature, nor exactly the ground's: it is whatever the sensor sees, cloud tops where it is cloudy, and surfaces and moist air make it read colder than the ground is.",
+   "part_of": null,
    "stale": false,
    "age_days": null
   },
@@ -425,7 +465,11 @@
     "min_zoom": 0,
     "tile_size": 256,
     "temporal": "daily",
-    "lag_days": 1
+    "lag_days": 1,
+    "step_minutes": null,
+    "lag_minutes": null,
+    "max_age_minutes": null,
+    "lon_band": null
    },
    "legend": {
     "type": "classes",
@@ -454,6 +498,7 @@
    "opacity": 1.0,
    "licence_url": "https://nasa-gibs.github.io/gibs-api-docs/#data-use-guidance-and-acknowledgements",
    "caveat": "A hot spot is not always a fire: volcanoes, gas flares and hot industrial roofs show too. Cloud and thick smoke hide fires.",
+   "part_of": null,
    "stale": false,
    "age_days": null
   },
@@ -476,7 +521,11 @@
     "min_zoom": 0,
     "tile_size": 256,
     "temporal": "daily",
-    "lag_days": 2
+    "lag_days": 2,
+    "step_minutes": null,
+    "lag_minutes": null,
+    "max_age_minutes": null,
+    "lon_band": null
    },
    "legend": {
     "type": "colormap",
@@ -501,6 +550,7 @@
    "opacity": 0.8,
    "licence_url": "https://nasa-gibs.github.io/gibs-api-docs/#data-use-guidance-and-acknowledgements",
    "caveat": "Gaps are normal: aerosol is only retrieved over dark ground or sea without cloud. Terra and Aqua are drifting and near their end.",
+   "part_of": null,
    "stale": false,
    "age_days": null
   },
@@ -523,7 +573,11 @@
     "min_zoom": 0,
     "tile_size": 256,
     "temporal": "daily",
-    "lag_days": 2
+    "lag_days": 2,
+    "step_minutes": null,
+    "lag_minutes": null,
+    "max_age_minutes": null,
+    "lon_band": null
    },
    "legend": {
     "type": "colormap",
@@ -548,6 +602,7 @@
    "opacity": 0.85,
    "licence_url": "https://nasa-gibs.github.io/gibs-api-docs/#data-use-guidance-and-acknowledgements",
    "caveat": "A blend, not a photo: under persistent cloud the 1 km detail is interpolated from coarser microwave data.",
+   "part_of": null,
    "stale": false,
    "age_days": null
   },
@@ -570,7 +625,11 @@
     "min_zoom": 0,
     "tile_size": 256,
     "temporal": "daily",
-    "lag_days": 2
+    "lag_days": 2,
+    "step_minutes": null,
+    "lag_minutes": null,
+    "max_age_minutes": null,
+    "lon_band": null
    },
    "legend": {
     "type": "colormap",
@@ -595,6 +654,212 @@
    "opacity": 0.85,
    "licence_url": "https://nasa-gibs.github.io/gibs-api-docs/#data-use-guidance-and-acknowledgements",
    "caveat": "The 'normal' is a climatology from earlier years of satellite data, so a warming ocean drifts red over time.",
+   "part_of": null,
+   "stale": false,
+   "age_days": null
+  },
+  {
+   "id": "goes_east_infrared",
+   "title": "Clouds every 10 minutes (infrared, GOES and Himawari)",
+   "origin": "official",
+   "kind": "observation",
+   "category": "overlay",
+   "producer": "NOAA GOES-East, GOES-West and JMA Himawari-9, drawn by NASA EOSDIS GIBS",
+   "licence": "NOAA and NASA open data (full and open sharing; acknowledgement requested); Himawari data from JMA via NOAA",
+   "attribution": "GOES-East and GOES-West data from NOAA; Himawari-9 data from the Japan Meteorological Agency, distributed by NOAA. We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS).",
+   "data_date": null,
+   "refresh_interval_days": null,
+   "description": "Cloud tops every ten minutes, from three weather satellites that hang over the equator and stare at the same half of the Earth all day: GOES-East over the Americas and the Atlantic, GOES-West over the eastern Pacific, Himawari-9 over Asia and Australia. Their 10.3 \u00b5m infrared band measures how warm what they see is, day and night alike: high cloud tops are cold and drawn in colour, the warm ground and low cloud in grey. Play the clock to watch storms grow and drift.",
+   "tiles": {
+    "type": "xyz",
+    "url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/GOES-East_ABI_Band13_Clean_Infrared/default/{time}/GoogleMapsCompatible_Level6/{z}/{y}/{x}.png",
+    "max_zoom": 6,
+    "min_zoom": 0,
+    "tile_size": 256,
+    "temporal": "subdaily",
+    "lag_days": 1,
+    "step_minutes": 10,
+    "lag_minutes": 60,
+    "max_age_minutes": 180,
+    "lon_band": [
+     -106.0,
+     50.0
+    ]
+   },
+   "legend": {
+    "type": "colormap",
+    "colormap": "Clean_Longwave_Infrared_Window_Band",
+    "classes": [],
+    "gaps": "Outside the three satellites' views: Europe, Africa and the Indian Ocean are watched by Meteosat, which is not drawn here.",
+    "typical": false
+   },
+   "made_by": [],
+   "resolution_m": 2000.0,
+   "sensitive": false,
+   "trust_panel": null,
+   "issue_time": null,
+   "valid_time": null,
+   "default_on": false,
+   "live": false,
+   "lighting": "any",
+   "min_view_km": null,
+   "opacity": 0.85,
+   "licence_url": "https://nasa-gibs.github.io/gibs-api-docs/#data-use-guidance-and-acknowledgements",
+   "caveat": "Cloud-top temperature, not the clouds' thickness: low cloud and cold ground can look alike. Frames about an hour late. Each satellite is drawn where it is the nearest of the three, so its view slants more towards those edges (at 106\u00b0 W and 180\u00b0). Europe and Africa are not covered.",
+   "part_of": null,
+   "stale": false,
+   "age_days": null
+  },
+  {
+   "id": "goes_west_infrared",
+   "title": "Clouds every 10 minutes, GOES-West's disc",
+   "origin": "official",
+   "kind": "observation",
+   "category": "overlay",
+   "producer": "NOAA GOES-18 ABI (GOES-West), drawn by NASA EOSDIS GIBS",
+   "licence": "NOAA and NASA open data (full and open sharing; acknowledgement requested)",
+   "attribution": "GOES-West data from NOAA. We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS).",
+   "data_date": null,
+   "refresh_interval_days": null,
+   "description": "The eastern Pacific, Hawaii and the west of the Americas as GOES-West sees them from above 137.2\u00b0 W, every ten minutes in its 10.3 \u00b5m infrared band. Drawn with the other discs as one picture.",
+   "tiles": {
+    "type": "xyz",
+    "url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/GOES-West_ABI_Band13_Clean_Infrared/default/{time}/GoogleMapsCompatible_Level6/{z}/{y}/{x}.png",
+    "max_zoom": 6,
+    "min_zoom": 0,
+    "tile_size": 256,
+    "temporal": "subdaily",
+    "lag_days": 1,
+    "step_minutes": 10,
+    "lag_minutes": 60,
+    "max_age_minutes": 180,
+    "lon_band": [
+     -180.0,
+     -106.0
+    ]
+   },
+   "legend": {
+    "type": "colormap",
+    "colormap": "Clean_Longwave_Infrared_Window_Band",
+    "classes": [],
+    "gaps": "Outside the three satellites' views: Europe, Africa and the Indian Ocean are watched by Meteosat, which is not drawn here.",
+    "typical": false
+   },
+   "made_by": [],
+   "resolution_m": 2000.0,
+   "sensitive": false,
+   "trust_panel": null,
+   "issue_time": null,
+   "valid_time": null,
+   "default_on": false,
+   "live": false,
+   "lighting": "any",
+   "min_view_km": null,
+   "opacity": 0.85,
+   "licence_url": "https://nasa-gibs.github.io/gibs-api-docs/#data-use-guidance-and-acknowledgements",
+   "caveat": null,
+   "part_of": "goes_east_infrared",
+   "stale": false,
+   "age_days": null
+  },
+  {
+   "id": "himawari_infrared",
+   "title": "Clouds every 10 minutes, Himawari's disc",
+   "origin": "official",
+   "kind": "observation",
+   "category": "overlay",
+   "producer": "JMA Himawari-9 AHI (via NOAA), drawn by NASA EOSDIS GIBS",
+   "licence": "Himawari data produced by JMA and distributed openly by NOAA (registry.opendata.aws/noaa-himawari); NASA open data for the rendering",
+   "attribution": "Himawari-9 data from the Japan Meteorological Agency, distributed by NOAA. We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS).",
+   "data_date": null,
+   "refresh_interval_days": null,
+   "description": "East Asia, Australia and the western Pacific as Himawari-9 sees them from 35,800 km above 140.7\u00b0 E, every ten minutes in its 10.4 \u00b5m infrared band. Drawn with the GOES discs as one picture.",
+   "tiles": {
+    "type": "xyz",
+    "url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/Himawari_AHI_Band13_Clean_Infrared/default/{time}/GoogleMapsCompatible_Level6/{z}/{y}/{x}.png",
+    "max_zoom": 6,
+    "min_zoom": 0,
+    "tile_size": 256,
+    "temporal": "subdaily",
+    "lag_days": 1,
+    "step_minutes": 10,
+    "lag_minutes": 60,
+    "max_age_minutes": 180,
+    "lon_band": [
+     50.0,
+     180.0
+    ]
+   },
+   "legend": {
+    "type": "colormap",
+    "colormap": "Clean_Longwave_Infrared_Window_Band",
+    "classes": [],
+    "gaps": "Outside the three satellites' views: Europe, Africa and the Indian Ocean are watched by Meteosat, which is not drawn here.",
+    "typical": false
+   },
+   "made_by": [],
+   "resolution_m": 2000.0,
+   "sensitive": false,
+   "trust_panel": null,
+   "issue_time": null,
+   "valid_time": null,
+   "default_on": false,
+   "live": false,
+   "lighting": "any",
+   "min_view_km": null,
+   "opacity": 0.85,
+   "licence_url": "https://nasa-gibs.github.io/gibs-api-docs/#data-use-guidance-and-acknowledgements",
+   "caveat": null,
+   "part_of": "goes_east_infrared",
+   "stale": false,
+   "age_days": null
+  },
+  {
+   "id": "rain_rate_30min",
+   "title": "Rain and snow every half hour (NASA IMERG)",
+   "origin": "official",
+   "kind": "retrieval",
+   "category": "overlay",
+   "producer": "NASA GPM IMERG (Early run) via EOSDIS GIBS",
+   "licence": "NASA open data (full and open sharing; acknowledgement requested)",
+   "attribution": "We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS). GPM IMERG Early Precipitation Rate (half-hourly), NASA Precipitation Processing System.",
+   "data_date": null,
+   "refresh_interval_days": null,
+   "description": "Rain and snow over each half hour, in millimetres an hour, from the same merge of radar, microwave radiometers and infrared as the day average, half an hour at a time. Play the clock to watch rain bands sweep across.",
+   "tiles": {
+    "type": "xyz",
+    "url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/IMERG_Precipitation_Rate_30min/default/{time}/GoogleMapsCompatible_Level6/{z}/{y}/{x}.png",
+    "max_zoom": 6,
+    "min_zoom": 0,
+    "tile_size": 256,
+    "temporal": "subdaily",
+    "lag_days": 1,
+    "step_minutes": 30,
+    "lag_minutes": 420,
+    "max_age_minutes": 720,
+    "lon_band": null
+   },
+   "legend": {
+    "type": "colormap",
+    "colormap": "GPM_Precipitation_Rate",
+    "classes": [],
+    "gaps": "No rain or snow here in that half hour, or less than 0.1 mm an hour.",
+    "typical": false
+   },
+   "made_by": [],
+   "resolution_m": 10000.0,
+   "sensitive": false,
+   "trust_panel": null,
+   "issue_time": null,
+   "valid_time": null,
+   "default_on": false,
+   "live": false,
+   "lighting": "any",
+   "min_view_km": null,
+   "opacity": 0.9,
+   "licence_url": "https://nasa-gibs.github.io/gibs-api-docs/#data-use-guidance-and-acknowledgements",
+   "caveat": "A half-hour average from IMERG's quick Early run, about six and a half hours late, later replaced by better runs. 10 km boxes; light drizzle and snow on frozen ground are often missed.",
+   "part_of": null,
    "stale": false,
    "age_days": null
   },
@@ -617,7 +882,11 @@
     "min_zoom": 0,
     "tile_size": 256,
     "temporal": "daily",
-    "lag_days": 2
+    "lag_days": 2,
+    "step_minutes": null,
+    "lag_minutes": null,
+    "max_age_minutes": null,
+    "lon_band": null
    },
    "legend": {
     "type": "colormap",
@@ -639,6 +908,7 @@
    "opacity": 0.9,
    "licence_url": "https://nasa-gibs.github.io/gibs-api-docs/#data-use-guidance-and-acknowledgements",
    "caveat": "A day average: a 10 mm/h reading can be a steady day of rain or one hour of downpour. 10 km boxes.",
+   "part_of": null,
    "stale": false,
    "age_days": null
   },
@@ -661,7 +931,11 @@
     "min_zoom": 0,
     "tile_size": 256,
     "temporal": "daily",
-    "lag_days": 2
+    "lag_days": 2,
+    "step_minutes": null,
+    "lag_minutes": null,
+    "max_age_minutes": null,
+    "lon_band": null
    },
    "legend": {
     "type": "colormap",
@@ -683,6 +957,7 @@
    "opacity": 0.85,
    "licence_url": "https://nasa-gibs.github.io/gibs-api-docs/#data-use-guidance-and-acknowledgements",
    "caveat": "Microwave footprints are about 10 km across: ice edges and narrow channels are smoothed.",
+   "part_of": null,
    "stale": false,
    "age_days": null
   },
@@ -705,7 +980,11 @@
     "min_zoom": 0,
     "tile_size": 256,
     "temporal": "daily",
-    "lag_days": 1
+    "lag_days": 1,
+    "step_minutes": null,
+    "lag_minutes": null,
+    "max_age_minutes": null,
+    "lon_band": null
    },
    "legend": {
     "type": "colormap",
@@ -729,6 +1008,7 @@
    "opacity": 0.9,
    "licence_url": "https://nasa-gibs.github.io/gibs-api-docs/#data-use-guidance-and-acknowledgements",
    "caveat": "Clouds hide the snow under them, so a cloudy day shows gaps, not bare ground.",
+   "part_of": null,
    "stale": false,
    "age_days": null
   },
@@ -751,7 +1031,11 @@
     "min_zoom": 0,
     "tile_size": 256,
     "temporal": "static",
-    "lag_days": 1
+    "lag_days": 1,
+    "step_minutes": null,
+    "lag_minutes": null,
+    "max_age_minutes": null,
+    "lon_band": null
    },
    "legend": null,
    "made_by": [],
@@ -767,6 +1051,7 @@
    "opacity": 0.85,
    "licence_url": "https://www.openstreetmap.org/copyright",
    "caveat": null,
+   "part_of": null,
    "stale": false,
    "age_days": 9
   },
@@ -789,7 +1074,11 @@
     "min_zoom": 0,
     "tile_size": 256,
     "temporal": "static",
-    "lag_days": 1
+    "lag_days": 1,
+    "step_minutes": null,
+    "lag_minutes": null,
+    "max_age_minutes": null,
+    "lon_band": null
    },
    "legend": null,
    "made_by": [],
@@ -805,6 +1094,7 @@
    "opacity": 1.0,
    "licence_url": "https://www.naturalearthdata.com/about/terms-of-use/",
    "caveat": null,
+   "part_of": null,
    "stale": false,
    "age_days": 9
   }

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Layer, LegendsFile } from "../lib/types";
 import { paletteOf, type PaletteEntry } from "./legend";
-import { readingOf, tileBox, tilePixel, valueTileUrl } from "./value";
+import { inBand, readingOf, tileBox, tilePixel, valueTileUrl } from "./value";
 
 const SST: PaletteEntry[] = [
   { rgb: [43, 0, 26], label: "< 0.00", map: "Sea Surface Temperature", units: "°C" },
@@ -87,5 +87,22 @@ describe("the measured thermal look's numbers", () => {
   it("abstains where there was no daytime pass, and on a colour that is not in the key", () => {
     expect(readingOf([0, 0, 0, 0], palette, gaps)).toEqual({ kind: "gap", text: gaps });
     expect(readingOf([1, 2, 28, 255], palette, gaps).kind).toBe("unmatched");
+  });
+});
+
+describe("a frame layer's tile for the value under the cursor", () => {
+  it("fills {time} with the frame, as the globe asked for it", () => {
+    const frames = { tiles: { type: "xyz", url: "https://g/{time}/L6/{z}/{y}/{x}.png" } };
+    expect(valueTileUrl(frames, "2026-11-22T13:30:00Z", { z: 6, x: 10, y: 20 })).toBe("https://g/2026-11-22T13:30:00Z/L6/6/20/10.png");
+  });
+});
+
+describe("a disc drawn between two longitudes", () => {
+  it("is read only where it is drawn, its west edge included", () => {
+    expect(inBand({ tiles: { lon_band: [-106, 50] } }, -106)).toBe(true);
+    expect(inBand({ tiles: { lon_band: [-106, 50] } }, -120)).toBe(false);
+    expect(inBand({ tiles: { lon_band: [50, 180] } }, 180)).toBe(true);
+    expect(inBand({ tiles: { lon_band: [-180, -106] } }, -180)).toBe(true);
+    expect(inBand({ tiles: {} }, 12)).toBe(true);
   });
 });

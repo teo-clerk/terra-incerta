@@ -4,6 +4,7 @@
 import { Cartesian2, Cartesian3, Cartographic, JulianDate, Math as CesiumMath } from "@cesium/core";
 import { PerspectiveFrustum, ScreenSpaceEventHandler, ScreenSpaceEventType, type CesiumWidget } from "@cesium/engine";
 import { useCallback, useEffect, useState, type RefObject } from "react";
+import { listed } from "../layers/choice";
 import { isoDay } from "../layers/days";
 import type { Layer } from "../lib/types";
 import { cameraHeightKm, createViewer, homeHeightM, viewFade } from "./cesium";
@@ -120,7 +121,7 @@ export function useHomeFraming(viewer: CesiumWidget | null): number | null {
  * night-only layers are skipped. */
 export function nowShowing(layers: Layer[], enabled: Record<string, boolean>, heightKm: number, night = false): Layer | null {
   const visible = (l: Layer) => enabled[l.id] && !l.live && (l.category === "base" || l.category === "night") && viewFade(l.min_view_km, heightKm) >= 0.5;
-  const top = (keep: (l: Layer) => boolean) => [...layers].reverse().find((l) => visible(l) && keep(l)) ?? null;
+  const top = (keep: (l: Layer) => boolean) => listed(layers).reverse().find((l) => visible(l) && keep(l)) ?? null;
   return (night ? top((l) => l.lighting === "night") : null) ?? top((l) => l.lighting !== "night");
 }
 

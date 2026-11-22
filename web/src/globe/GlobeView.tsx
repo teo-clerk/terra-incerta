@@ -50,6 +50,7 @@ import { Invitation } from "./Invitation";
 import { chooseStory, type Story } from "./story";
 import { isFirstVisit, pageStore, readDismissed, rememberDismissed, rememberVisit } from "./storyMemory";
 import { LayerKey } from "../layers/LayerKey";
+import { FRAME_GRAIN_MS } from "../layers/frames";
 import { nowShowing, useCameraHeight, useCameraPitch, useClockDate, useHomeFraming, useSettledDay, useViewCentre, useViewer } from "./hooks";
 import { LayerList } from "./LayerList";
 import { NowShowing } from "./NowShowing";
@@ -141,7 +142,8 @@ export default function GlobeView({ registry, elements }: Props) {
   // A look that is no longer offered is turned off (during render, as when console mode is left).
   if (look !== null && layers && !lookOffered(look)) setLook(null);
   const heldLayer = lookDef?.kind === "measured" && lookOffered(lookDef.id) ? lookDef.layer : null;
-  const imagery = useImagery(viewer, layers, heightKm, clockDay, heldLayer, () => setLook(null));
+  const clockMs = clockDate.getTime();
+  const imagery = useImagery(viewer, layers, heightKm, clockDay, Math.floor(clockMs / FRAME_GRAIN_MS) * FRAME_GRAIN_MS, heldLayer, () => setLook(null));
   const places = usePlaceIndex();
   const fleet = useFleet(elements);
   const live = useEvents();
@@ -201,7 +203,7 @@ export default function GlobeView({ registry, elements }: Props) {
   const layerIds = useMemo(() => new Set(layers?.map((l) => l.id) ?? []), [layers]);
   const ride = useRideAlong(viewer, selectedNorad, !!satTracked && !positionUnreliable(satTracked, clockDate));
   const follow = useFollow(viewer, current?.kind === "object" ? objectRecord : null, !!objectRecord && inkAt(objectRecord, clockDate.getTime()).draw, catalogue.layers);
-  const key = useLayerKey(layers, imagery, heightKm, current?.kind === "point" ? point : null);
+  const key = useLayerKey(layers, imagery, heightKm, current?.kind === "point" ? point : null, clockMs);
   const satelliteNames = useMemo(() => Object.fromEntries([...fleet.tracked.map((t) => t.record), ...fleet.missing]
     .map((r) => [r.norad, r.name.replace(" Michael Freilich", "")])), [fleet.tracked, fleet.missing]);
 
@@ -663,7 +665,7 @@ export default function GlobeView({ registry, elements }: Props) {
             {drawer === "layers" && layers && (
               <LayerList layers={layers} enabled={imagery.enabled} opacity={imagery.opacity} held={heldLayer}
                 failing={namesFailed ? { ...imagery.failing, [NAMES_LAYER]: true } : imagery.failing}
-                shown={imagery.shown} loading={imagery.loading} satelliteNames={satelliteNames}
+                shown={imagery.shown} loading={imagery.loading} satelliteNames={satelliteNames} clockMs={clockMs}
                 onToggle={imagery.toggle} onOpacity={imagery.setAlpha} onSatellite={(n) => openSatellite(n, true)}>
                 <SkyRow on={skyOn} locked={consoleOn} state={skyState} onToggle={setSkyChoice} />
               </LayerList>
@@ -717,13 +719,13 @@ export default function GlobeView({ registry, elements }: Props) {
         {offered && <Invitation story={offered} firstVisit={firstVisit} now={Date.now()} onTake={() => takeStory(offered)} onDismiss={() => dismissStory(offered)} />}
         <div className="hud-corner">
           <NowShowing layer={showing} shown={showing ? imagery.shown[showing.id] ?? null : null}
-            loading={showing ? imagery.loading[showing.id] ?? null : null} paint={revealed.satelliteDetail} onOpenLayers={() => showDrawer("layers")}
+            loading={showing ? imagery.loading[showing.id] ?? null : null} clockMs={clockMs} paint={revealed.satelliteDetail} onOpenLayers={() => showDrawer("layers")}
             lookText={lookText}>
             <PairKey viewer={viewer} view={pair} active={!drawer} />
             <SceneKey viewer={viewer} view={scene} active={!drawer} />
             {key && (
               <LayerKey viewer={viewer} layer={key.layer} views={key.views} keyLoading={key.keyLoading} palette={key.palette} day={key.day}
-                dayText={key.dayText} failing={key.failing} active={!drawer} onOpenLayers={() => showDrawer("layers")} />
+                parts={key.parts} dayLabel={key.dayLabel} dayText={key.dayText} failing={key.failing} active={!drawer} onOpenLayers={() => showDrawer("layers")} />
             )}
           </NowShowing>
         </div>

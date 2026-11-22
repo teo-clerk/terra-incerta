@@ -2,21 +2,30 @@
 // the clock's day: when it changes, the new day is added above the old one and the old one is removed only once
 // the globe has queued and then finished loading the new tiles, so the picture never goes blank between days and
 // its label changes when the picture does. A day whose tiles fail is dropped: the old day stays, labelled as itself.
+// Frame layers (clouds every ten minutes, rain every half hour) follow the clock's time the same way, one frame at a
+// time (layers/frames.ts): a frame whose tiles fail is marked missing and the one before it is shown, and the next
+// frame is asked for only once the one loading has shown, so a clock playing fast moves the clouds as fast as they load.
 // The console's measured look can hold one layer on (layers/choice.ts): it is drawn and listed as on while the
 // visitor's own switches wait underneath, and switching on another of its group ends the hold.
 
 import type { CesiumWidget, ImageryLayer, ImageryProvider } from "@cesium/engine";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { drawnSwitches, endsHold, withToggle } from "../layers/choice";
-import { dayShown, type Shown } from "../layers/days";
+import { type Dispatch, type RefObject, type SetStateAction, useEffect, useMemo, useRef, useState } from "react";
+import { drawnSwitches, endsHold, switchOf, withToggle } from "../layers/choice";
+import { dayShown, isoDay, shownAt, type Shown } from "../layers/days";
 import type { Layer } from "../lib/types";
-import { imageryLayerFor, viewFade } from "./cesium";
+import { anyTileArrived, imageryLayerFor, viewFade } from "./cesium";
 import { whenLoaded } from "./swap";
 
 /** Tile errors before a layer is reported as failing (a stray 404 at the edge of coverage is normal). */
 const FAILING_AFTER_ERRORS = 5;
 /** The old day is removed after this long even if tiles are still loading (a slow or failing provider). */
 const SWAP_TIMEOUT_MS = 10_000;
+/** How often frame layers look again while the clock stands still: the newest published frame moves with the wall clock. */
+const FRAME_RECHECK_MS = 60_000;
+/** A frame layer with no frame recent enough is hidden; its Cesium layer keeps a placeholder time it never asks for. */
+const NO_FRAME = "1970-01-01T00:00:00Z";
+/** A frame marked missing is tried again after this long: it may only have been published late, or a request failed. */
+const MISSING_RETRY_MS = 10 * 60_000;
 
 export interface ImageryState {
   /** The switches as drawn: the visitor's, with a held layer on. */
@@ -25,21 +34,37 @@ export interface ImageryState {
   chosen: Readonly<Record<string, boolean>>;
   opacity: Record<string, number>;
   failing: Record<string, boolean>;
-  /** The day each layer is showing now. */
+  /** The day or frame each layer is showing now. */
   shown: Record<string, Shown>;
-  /** Daily layers whose next day is loading, with that day. */
+  /** Layers whose next day or frame is loading, with its url token. */
   loading: Record<string, string>;
   toggle: (id: string, on: boolean) => void;
   setAlpha: (id: string, value: number) => void;
 }
 
 type Look = { enabled: Readonly<Record<string, boolean>>; opacity: Record<string, number>; heightKm: number };
-type Entry = { layer: Layer; il: ImageryLayer; shown: Shown; pending: { il: ImageryLayer; day: string; cancel: () => void } | null };
+type Pending = { il: ImageryLayer; day: string; cancel: () => void };
+/** ``missing`` holds the frames that failed and when (wall clock); ``blank`` is a frame layer with no frame recent enough. */
+type Entry = { layer: Layer; il: ImageryLayer; shown: Shown; pending: Pending | null; missing: ReadonlyMap<number, number>; blank: boolean };
+type Setter<T> = Dispatch<SetStateAction<Record<string, T>>>;
 
-function applyLook(il: ImageryLayer, layer: Layer, look: Look): void {
+/** What a swap needs from the hook: the globe, the look and clock as they are now, and the state it reports to. */
+interface SwapContext {
+  viewer: CesiumWidget;
+  look: RefObject<Look>;
+  clockMs: RefObject<number>;
+  errorWatch: Map<ImageryLayer, () => void>;
+  setShown: Setter<Shown>;
+  setLoading: Setter<string>;
+  setFailing: Setter<boolean>;
+}
+
+/** A part (one disc of a picture several satellites make) is drawn under its whole's switch and opacity. */
+function applyLook(il: ImageryLayer, layer: Layer, look: Look, blank = false): void {
   const fade = viewFade(layer.min_view_km, look.heightKm);
-  il.show = (look.enabled[layer.id] ?? false) && fade > 0;
-  il.alpha = (look.opacity[layer.id] ?? layer.opacity) * fade;
+  const id = switchOf(layer);
+  il.show = !blank && (look.enabled[id] ?? false) && fade > 0;
+  il.alpha = (look.opacity[id] ?? layer.opacity) * fade;
 }
 
 /** Count a provider's tile errors; ``onFailing`` is called once the count reaches the threshold. */
@@ -54,10 +79,106 @@ function watchErrors(il: ImageryLayer, onFailing: () => void): () => void {
   return () => removers.forEach((r) => r());
 }
 
-/** ``held`` is a layer the console holds on (or null); ``onHoldEnds`` is told when the visitor switches on another of
- * its group, which ends the hold. */
+const without = <T,>(prev: Record<string, T>, id: string): Record<string, T> => {
+  const { [id]: _, ...rest } = prev;
+  return rest;
+};
+
+/** Put ``target`` above the entry's layer and remove the old one once the globe has loaded the new tiles (or after the
+ * timeout). ``onFails`` is told when the new layer's tiles fail, with the layer and whether it was still loading (the
+ * caller decides whether to drop it); ``onShown`` once it has replaced the old one. */
+function swapIn(ctx: SwapContext, entry: Entry, target: Shown, onFails: (il: ImageryLayer, pending: boolean) => void,
+  onShown: () => void = () => {}): void {
+  const v = ctx.viewer;
+  const id = entry.layer.id;
+  const next = imageryLayerFor(entry.layer, target.day);
+  if (!next) return;
+  applyLook(next, entry.layer, ctx.look.current);
+  v.imageryLayers.add(next, v.imageryLayers.indexOf(entry.il) + 1);
+  ctx.errorWatch.set(next, watchErrors(next, () => onFails(next, entry.pending?.il === next)));
+  const drop = (il: ImageryLayer) => {
+    ctx.errorWatch.get(il)?.();
+    ctx.errorWatch.delete(il);
+    if (!v.isDestroyed()) v.imageryLayers.remove(il, true);
+  };
+  let stopWaiting = () => {};
+  const settle = () => {
+    stopWaiting();
+    ctx.setFailing((prev) => (prev[id] ? { ...prev, [id]: false } : prev));
+    drop(entry.il);
+    entry.il = next;
+    entry.shown = target;
+    entry.pending = null;
+    entry.blank = false;
+    ctx.setShown((prev) => ({ ...prev, [id]: target }));
+    ctx.setLoading((prev) => without(prev, id));
+    onShown();
+  };
+  const cancel = () => {
+    stopWaiting();
+    drop(next);
+    entry.pending = null;
+    ctx.setLoading((prev) => without(prev, id));
+  };
+  entry.pending = { il: next, day: target.day, cancel };
+  // A hidden layer loads nothing, so there is nothing to wait for.
+  if (!entry.il.show) { settle(); return; }
+  ctx.setLoading((prev) => ({ ...prev, [id]: target.day }));
+  // A slow provider: after the timeout, show the new day as it arrives rather than hold the old one for ever.
+  stopWaiting = whenLoaded(v.scene.globe, settle, SWAP_TIMEOUT_MS);
+}
+
+const sameShown = (a: Shown, b: Shown): boolean =>
+  a.day === b.day && a.latest === b.latest && (a.frame?.skipped ?? null) === (b.frame?.skipped ?? null);
+
+/** The frames still counted missing: each is tried again once ``MISSING_RETRY_MS`` has passed. */
+function stillMissing(entry: Entry, nowMs: number): ReadonlySet<number> {
+  return new Set([...entry.missing].filter(([, at]) => nowMs - at < MISSING_RETRY_MS).map(([ms]) => ms));
+}
+
+/** Show the frame the layer's rule picks at the clock's time now, unless one is loading: its arrival steps again, so
+ * the frame shown catches up with a clock that moved meanwhile (a jump back while a frame loads shows that frame for
+ * as long as it takes to load, then the right one). */
+function stepFrame(ctx: SwapContext, entry: Entry): void {
+  if (entry.pending || ctx.viewer.isDestroyed()) return;
+  const clockMs = ctx.clockMs.current;
+  const nowMs = Date.now();
+  const missing = stillMissing(entry, nowMs);
+  const target = shownAt(entry.layer, isoDay(new Date(clockMs)), clockMs, nowMs, missing);
+  const id = entry.layer.id;
+  const blank = (target.frame?.ms ?? null) === null;
+  if (blank || target.day === entry.shown.day) {
+    entry.blank = blank;
+    applyLook(entry.il, entry.layer, ctx.look.current, blank);
+    if (blank && missing.size > 0) ctx.setFailing((prev) => ({ ...prev, [id]: true }));
+    if (!sameShown(target, entry.shown)) {
+      entry.shown = target;
+      ctx.setShown((prev) => ({ ...prev, [id]: target }));
+    }
+    return;
+  }
+  swapIn(ctx, entry, target, (il) => frameFails(ctx, entry, il, target), () => stepFrame(ctx, entry));
+}
+
+/** A frame's tiles failed. If none of them ever arrived, the frame is missing: it is dropped if still loading, and
+ * the frame before it is tried, back to the oldest the rule allows. If some arrived, the frame exists and only lost
+ * a few tiles: the layer is reported as failing and keeps it. */
+function frameFails(ctx: SwapContext, entry: Entry, il: ImageryLayer, frame: Shown): void {
+  if (anyTileArrived(il)) {
+    ctx.setFailing((prev) => ({ ...prev, [entry.layer.id]: true }));
+    return;
+  }
+  const ms = frame.frame?.ms ?? null;
+  if (entry.pending?.il === il) entry.pending.cancel();
+  if (ms === null) return;
+  entry.missing = new Map([...entry.missing, [ms, Date.now()]]);
+  stepFrame(ctx, entry);
+}
+
+/** ``clockMs`` is the clock's time, rounded down to a frame grain (layers/frames.ts); ``held`` is a layer the console
+ * holds on (or null); ``onHoldEnds`` is told when the visitor switches on another of its group, which ends the hold. */
 export function useImagery(viewer: CesiumWidget | null, layers: Layer[] | null, heightKm: number, clockDay: string,
-  held: string | null = null, onHoldEnds: () => void = () => {}): ImageryState {
+  clockMs: number, held: string | null = null, onHoldEnds: () => void = () => {}): ImageryState {
   const [chosen, setEnabled] = useState<Record<string, boolean>>({});
   const enabled = useMemo(() => (layers ? drawnSwitches(layers, chosen, held) : chosen), [layers, chosen, held]);
   const [opacity, setOpacity] = useState<Record<string, number>>({});
@@ -67,25 +188,33 @@ export function useImagery(viewer: CesiumWidget | null, layers: Layer[] | null, 
   const made = useRef<Map<string, Entry>>(new Map());
   const look = useRef<Look>({ enabled, opacity, heightKm });
   const dayRef = useRef(clockDay);
+  const clockRef = useRef(clockMs);
   const errorWatch = useRef<Map<ImageryLayer, () => void>>(new Map());
 
   useEffect(() => { look.current = { enabled, opacity, heightKm }; }, [enabled, opacity, heightKm]);
   useEffect(() => { dayRef.current = clockDay; }, [clockDay]);
+  useEffect(() => { clockRef.current = clockMs; }, [clockMs]);
 
   useEffect(() => {
     if (!viewer || !layers) return;
     const map = made.current;
     const watches = errorWatch.current;
-    const now = new Date();
+    const ctx: SwapContext = { viewer, look, clockMs: clockRef, errorWatch: watches, setShown, setLoading, setFailing };
+    const nowMs = Date.now();
     const initial: Record<string, Shown> = {};
     for (const layer of layers) {
-      const day = dayShown(layer, dayRef.current, now);
-      const il = imageryLayerFor(layer, day.day);
+      const frames = layer.tiles.temporal === "subdaily";
+      const day = frames ? shownAt(layer, dayRef.current, clockRef.current, nowMs) : dayShown(layer, dayRef.current, new Date(nowMs));
+      const blank = frames && (day.frame?.ms ?? null) === null;
+      const il = imageryLayerFor(layer, blank ? NO_FRAME : day.day);
       if (!il) continue;
-      il.show = layer.default_on;
+      il.show = layer.default_on && !blank;
       viewer.imageryLayers.add(il);
-      watches.set(il, watchErrors(il, () => setFailing((prev) => ({ ...prev, [layer.id]: true }))));
-      map.set(layer.id, { layer, il, shown: day, pending: null });
+      const entry: Entry = { layer, il, shown: day, pending: null, missing: new Map(), blank };
+      watches.set(il, watchErrors(il, frames
+        ? () => frameFails(ctx, entry, il, day)
+        : () => setFailing((prev) => ({ ...prev, [layer.id]: true }))));
+      map.set(layer.id, entry);
       initial[layer.id] = day;
     }
     setShown(initial);
@@ -106,6 +235,7 @@ export function useImagery(viewer: CesiumWidget | null, layers: Layer[] | null, 
   // The clock's day changed: every daily layer whose shown day differs swaps to the new one.
   useEffect(() => {
     if (!viewer) return;
+    const ctx: SwapContext = { viewer, look, clockMs: clockRef, errorWatch: errorWatch.current, setShown, setLoading, setFailing };
     const now = new Date();
     for (const entry of made.current.values()) {
       if (entry.layer.tiles.temporal !== "daily") continue;
@@ -119,55 +249,30 @@ export function useImagery(viewer: CesiumWidget | null, layers: Layer[] | null, 
         }
         continue;
       }
-      swap(viewer, entry, target);
-    }
-
-    function swap(v: CesiumWidget, entry: Entry, target: Shown) {
-      const id = entry.layer.id;
-      const next = imageryLayerFor(entry.layer, target.day);
-      if (!next) return;
-      applyLook(next, entry.layer, look.current);
-      v.imageryLayers.add(next, v.imageryLayers.indexOf(entry.il) + 1);
-      // The new day failing while it is still pending: keep the old day on screen, labelled as itself.
-      errorWatch.current.set(next, watchErrors(next, () => {
-        setFailing((prev) => ({ ...prev, [id]: true }));
-        if (entry.pending?.il === next) entry.pending.cancel();
-      }));
-      const drop = (il: ImageryLayer) => {
-        errorWatch.current.get(il)?.();
-        errorWatch.current.delete(il);
-        if (!v.isDestroyed()) v.imageryLayers.remove(il, true);
-      };
-      let stopWaiting = () => {};
-      const settle = () => {
-        stopWaiting();
-        setFailing((prev) => (prev[id] ? { ...prev, [id]: false } : prev));
-        drop(entry.il);
-        entry.il = next;
-        entry.shown = target;
-        entry.pending = null;
-        setShown((prev) => ({ ...prev, [id]: target }));
-        setLoading((prev) => { const { [id]: _, ...rest } = prev; return rest; });
-      };
-      const cancel = () => {
-        stopWaiting();
-        drop(next);
-        entry.pending = null;
-        setLoading((prev) => { const { [id]: _, ...rest } = prev; return rest; });
-      };
-      entry.pending = { il: next, day: target.day, cancel };
-      // A hidden layer loads nothing, so there is nothing to wait for.
-      if (!entry.il.show) { settle(); return; }
-      setLoading((prev) => ({ ...prev, [id]: target.day }));
-      // A slow provider: after the timeout, show the new day as it arrives rather than hold the old one for ever.
-      stopWaiting = whenLoaded(v.scene.globe, settle, SWAP_TIMEOUT_MS);
+      // The new day failing while it is still pending: the old day stays on screen, labelled as itself.
+      swapIn(ctx, entry, target, (_il, pending) => {
+        if (pending) entry.pending?.cancel();
+        setFailing((prev) => ({ ...prev, [entry.layer.id]: true }));
+      });
     }
   }, [viewer, clockDay, layers]);
+
+  // The clock crossed a frame boundary, or the wall clock published a newer frame: frame layers step.
+  useEffect(() => {
+    if (!viewer || !layers) return;
+    const ctx: SwapContext = { viewer, look, clockMs: clockRef, errorWatch: errorWatch.current, setShown, setLoading, setFailing };
+    const stepAll = () => {
+      for (const entry of made.current.values()) if (entry.layer.tiles.temporal === "subdaily") stepFrame(ctx, entry);
+    };
+    stepAll();
+    const id = window.setInterval(stepAll, FRAME_RECHECK_MS);
+    return () => window.clearInterval(id);
+  }, [viewer, clockMs, layers]);
 
   useEffect(() => {
     const current = { enabled, opacity, heightKm };
     for (const entry of made.current.values()) {
-      applyLook(entry.il, entry.layer, current);
+      applyLook(entry.il, entry.layer, current, entry.blank);
       if (entry.pending) applyLook(entry.pending.il, entry.layer, current);
     }
   }, [enabled, opacity, heightKm]);

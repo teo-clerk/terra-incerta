@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { drawnSwitches, endsHold, exclusiveGroup, keyLayerOf, withToggle } from "./choice";
+import { drawnSwitches, endsHold, exclusiveGroup, keyLayerOf, listed, partsOf, switchOf, withToggle } from "./choice";
 
 const L = (id: string, category: "base" | "overlay" | "map" | "night", temporal: "static" | "daily" = "static") =>
   ({ id, category, tiles: { temporal } });
@@ -52,5 +52,27 @@ describe("a layer held on by the console's measured look", () => {
     expect(endsHold(LAYERS, "fires", "fires", true)).toBe(false);
     expect(endsHold(LAYERS, "fires", "false", true)).toBe(false);
     expect(endsHold(LAYERS, null, "sst", true)).toBe(false);
+  });
+});
+
+describe("a layer drawn as part of another", () => {
+  const whole = { id: "clouds_east", category: "overlay", tiles: { temporal: "subdaily" }, legend: {}, part_of: null };
+  const west = { ...whole, id: "clouds_west", part_of: "clouds_east" };
+  const asia = { ...whole, id: "clouds_asia", part_of: "clouds_east" };
+  const rain = { ...whole, id: "rain", tiles: { temporal: "daily" } };
+  const all = [whole, west, asia, rain];
+
+  it("is switched and faded by its whole's switch", () => {
+    expect(switchOf(west)).toBe("clouds_east");
+    expect(switchOf(whole)).toBe("clouds_east");
+  });
+  it("is not listed on its own, and its whole knows its parts", () => {
+    expect(listed(all).map((l) => l.id)).toEqual(["clouds_east", "rain"]);
+    expect(partsOf(all, "clouds_east").map((l) => l.id)).toEqual(["clouds_west", "clouds_asia"]);
+    expect(partsOf(all, "rain")).toEqual([]);
+  });
+  it("never shows a key of its own: the whole's key stands for all of it", () => {
+    expect(keyLayerOf(all, { clouds_east: true })?.id).toBe("clouds_east");
+    expect(keyLayerOf(all, { clouds_west: true })).toBeNull();
   });
 });

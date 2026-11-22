@@ -6,7 +6,9 @@ import { readFileSync } from "node:fs";
 
 export type Problem = { text: string; url: string };
 export const problems: Problem[] = [];
-export const LAYER_COUNT = (JSON.parse(readFileSync("public/data/layers.json", "utf8")) as { layers: unknown[] }).layers.length;
+/** The layers listed on their own: a part (one satellite's disc) is drawn under its whole's row. */
+export const LAYER_COUNT = (JSON.parse(readFileSync("public/data/layers.json", "utf8")) as { layers: { part_of?: string | null }[] }).layers
+  .filter((l) => !l.part_of).length;
 export const FLEET_COUNT = (JSON.parse(readFileSync("public/data/elements.json", "utf8")) as { satellites: unknown[] }).satellites.length;
 
 export const HOUR_MS = 3_600_000;
