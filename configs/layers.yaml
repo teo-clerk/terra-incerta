@@ -334,8 +334,8 @@ layers:
     attribution: "GOES-East and GOES-West data from NOAA; Himawari-9 data from the Japan Meteorological Agency, distributed by NOAA. We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS)."
     description: >-
       Cloud tops every ten minutes, from three weather satellites that hang over the equator and stare at the same
-      half of the Earth all day: GOES-East over the Americas and the Atlantic, GOES-West over the eastern Pacific,
-      Himawari-9 over Asia and Australia. Their 10.3 µm infrared band measures how warm what they see is, day and
+      half of the Earth all day: GOES-East over the Americas and the Atlantic from above 75.2° W, GOES-West over the
+      eastern Pacific, Himawari-9 over Asia and Australia. Their 10.3 µm infrared band measures how warm what they see is, day and
       night alike: high cloud tops are cold and drawn in colour, the warm ground and low cloud in grey. Play the clock
       to watch storms grow and drift.
     caveat: "Cloud-top temperature, not the clouds' thickness: low cloud and cold ground can look alike. Frames about an hour late. Each satellite is drawn where it is the nearest of the three, so its view slants more towards those edges (at 106° W and 180°). Europe, Africa and the Indian Ocean are in Meteosat's rows instead."

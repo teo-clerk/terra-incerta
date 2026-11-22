@@ -114,3 +114,17 @@ test("the value under the cursor is read from the disc drawn there, for the fram
   // proving a tile was read, and its label is the frame's time, not a broken date.
   await expect.poll(reading, { timeout: 30_000 }).toMatch(/^Under the cursor, \d\d:\d\d UTC, \d{1,2} [A-Z][a-z]{2} \d{4} This colour is not in the key/);
 });
+
+test("a day ahead, past the newest frame and its age limit, the clock's popover says until when the clouds have frames", async ({ page }) => {
+  test.setTimeout(90_000);
+  await serveDiscs(page);
+  await openGlobe(page);
+  await cloudsOn(page);
+  await page.getByRole("button", { name: "Clock", exact: true }).click();
+  const note = page.locator(".clock-pop .clock-note");
+  await expect(note).toHaveCount(0);
+  await page.getByRole("button", { name: "Forward one day" }).click();
+  await expect(note).toHaveText(new RegExp(`^Nothing at this time from the frames of “${CLOUDS.replace(/[()]/g, "\\$&")}”, which cover times up to \\d\\d:\\d\\d UTC, \\d{1,2} [A-Z][a-z]{2} \\d{4}\\.$`));
+  await page.getByRole("button", { name: "Back one day" }).click();
+  await expect(note).toHaveCount(0);
+});

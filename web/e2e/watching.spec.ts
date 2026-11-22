@@ -28,6 +28,11 @@ test("a point's card says what is watching it only when asked: Galileo overhead 
   expect(asked, "nothing fetched while the section is closed").toEqual([]);
 
   await opened.getByText("What is watching this place?").click();
+  // At once, and from geometry alone: the weather satellites staring at Rome, highest first.
+  const staring = opened.getByRole("list", { name: "Geostationary satellites above this place’s horizon" }).getByRole("listitem");
+  await expect(staring.first()).toHaveText("Meteosat-12, above 0°: 40° up in the south-south-west, so it sees this place 50° off the vertical; every 10 minutes in Meteosat’s row for Europe and Africa.");
+  await expect(staring.nth(1)).toHaveText("Meteosat-9, above 45.5° E: 31° up in the south-east, so it sees this place 59° off the vertical; every 15 minutes in Meteosat’s row for the Indian Ocean.");
+  await expect(staring).toHaveCount(2);
   await expect(opened.getByText(/\d+ of Europe’s Galileo satellites (is|are) more than 10° above/)).toBeVisible({ timeout: 60_000 });
   expect(asked).toEqual(["/data/feeds/catalogue.json"]);
   await expect(opened.getByRole("img", { name: /Sky plot at \d\d:\d\d UTC: \d+ Galileo, \d+ GPS, \d+ GLONASS, \d+ BeiDou above the horizon\./ })).toBeVisible();

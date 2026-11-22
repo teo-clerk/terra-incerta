@@ -4,7 +4,7 @@
 // shown as newer than it is: when the clock is ahead of it, it holds at its latest and says so.
 
 import { formatDate, formatTime } from "../lib/format";
-import { frameAt, frameToken, frameWords } from "./frames";
+import { frameAt, frameToken, frameWords, ruleOf } from "./frames";
 
 const DAY_MS = 86_400_000;
 const MINUTE_MS = 60_000;
@@ -46,7 +46,7 @@ export function dayShown(layer: Dated, clockDay: string, now: Date): Shown {
 export function shownAt(layer: Dated, clockDay: string, clockMs: number, nowMs: number, missing?: ReadonlySet<number>): Shown {
   const t = layer.tiles;
   if (t.temporal !== "subdaily") return dayShown(layer, clockDay, new Date(nowMs));
-  const rule = { stepMinutes: t.step_minutes ?? 0, lagMinutes: t.lag_minutes ?? 0, maxAgeMinutes: t.max_age_minutes ?? 0 };
+  const rule = ruleOf(t);
   const ms = frameAt(rule, clockMs, nowMs, missing);
   const published = nowMs - rule.lagMinutes * MINUTE_MS;
   const step = rule.stepMinutes * MINUTE_MS;

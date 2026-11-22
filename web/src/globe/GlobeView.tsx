@@ -50,7 +50,7 @@ import { Invitation } from "./Invitation";
 import { chooseStory, type Story } from "./story";
 import { isFirstVisit, pageStore, readDismissed, rememberDismissed, rememberVisit } from "./storyMemory";
 import { LayerKey } from "../layers/LayerKey";
-import { FRAME_GRAIN_MS } from "../layers/frames";
+import { FRAME_GRAIN_MS, frameSpan, ruleOf } from "../layers/frames";
 import { nowShowing, useCameraHeight, useCameraPitch, useClockDate, useHomeFraming, useSettledDay, useViewCentre, useViewer } from "./hooks";
 import { NowShowing } from "./NowShowing";
 import type { ScreenPoint } from "./picking";
@@ -624,6 +624,10 @@ export default function GlobeView({ registry, elements }: Props) {
   const setLayers = (ids: string[], on: boolean) => ids.forEach((id) => imagery.toggle(id, on));
   const [windOn, setWindOn] = useState(false);
   const wind = useWind(viewer, { on: windOn, atMs: clockMs, reduceMotion, plateActive: !drawer, onOpenLayers: () => showDrawer("layers") });
+  // The frame layers switched on say until when they have a picture, as the families do, for the clock's popover.
+  const frameSpans = layers
+    ? layers.filter((l) => !l.part_of && imagery.enabled[l.id] && l.tiles.temporal === "subdaily").flatMap((l) => frameSpan(l.title, ruleOf(l.tiles), Date.now()) ?? [])
+    : [];
 
   const failure = registry.status === "error" ? registry.message : elements.status === "error" ? elements.message : null;
   const centreInDark = centre ? solarElevationDeg(clockDate, centre.lat, centre.lon) < 0 : false;
@@ -746,7 +750,7 @@ export default function GlobeView({ registry, elements }: Props) {
           title="Look across the ground to see mountains in 3D">3D</button>
       </div>
       <Clock at={clockDate} window={clockWindow} withdrawAt={fleet.withdrawAt} withdrawBefore={fleet.withdrawBefore} speed={speed} playing={playing}
-        familyNote={emptySentence(emptyAt(wind.span ? [...families.spans, wind.span] : families.spans, clockDate.getTime()))}
+        familyNote={emptySentence(emptyAt([...families.spans, ...(wind.span ? [wind.span] : []), ...frameSpans], clockDate.getTime()))}
         onPlay={handlePlay} onSpeed={handleSpeed} onNow={() => setClock(new Date())} onScrub={setClock} onStepDay={stepDay} />
     </div>
   );

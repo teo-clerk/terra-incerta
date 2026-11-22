@@ -111,7 +111,9 @@ test("under reduced motion a look stands still; with motion allowed its grain mo
   await page.getByRole("application").focus();
   await page.keyboard.press("2");
   await expect(plate(page)).toContainText("night-vision");
-  expect(await sameAcross(page, 600)).toBe(true);
+  // Polled: each read draws a frame, and Cesium uploads tiles that have already arrived a few a frame, so a read
+  // during the last of the loading can differ. A grain that moved would differ at every read, and fail.
+  await expect.poll(() => sameAcross(page, 600), { timeout: 60_000, intervals: [1000] }).toBe(true);
 
   // With motion allowed (once the page has heard the change), the grain moves between the same two frames. A check
   // holds the page's thread, so the page is first given frames to hear the change.

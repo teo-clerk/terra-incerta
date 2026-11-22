@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { frameAt, frameToken, frameWords, type FrameRule } from "./frames";
+import { frameAt, frameSpan, frameToken, frameWords, type FrameRule } from "./frames";
 
 const at = (hhmm: string, day = "2026-11-22") => Date.parse(`${day}T${hhmm}:00Z`);
 const INFRARED: FrameRule = { stepMinutes: 10, lagMinutes: 60, maxAgeMinutes: 180 };
@@ -48,5 +48,30 @@ describe("a frame in a url and in words", () => {
   });
   it("names the missing frame it stepped over", () => {
     expect(frameWords(at("19:20"), at("19:35"), at("19:30"))).toBe("Frame of 19:20 UTC, 15 min before the clock (no frame at 19:30)");
+  });
+});
+
+describe("until when a frame layer has a picture", () => {
+  const CLOUDS: FrameRule = { stepMinutes: 10, lagMinutes: 60, maxAgeMinutes: 180 };
+  const NOW = Date.parse("2026-11-22T16:47:00Z");
+
+  it("is its newest publishable frame plus the age a frame may stand for, and is open backwards", () => {
+    // Published by 15:47, so the newest frame is 15:40; it stands for the clock until 18:40.
+    const span = frameSpan("Clouds every 10 minutes", CLOUDS, NOW)!;
+    expect(span.toMs).toBe(Date.parse("2026-11-22T18:40:00Z"));
+    expect(span.fromMs).toBe(Number.NEGATIVE_INFINITY);
+    expect(span.label).toBe("the frames of “Clouds every 10 minutes”");
+    expect(span.covers).toBe("times up to 18:40 UTC, 22 Nov 2026");
+  });
+
+  it("agrees with the frame rule: a frame up to its end, none after it", () => {
+    const span = frameSpan("x", CLOUDS, NOW)!;
+    expect(frameAt(CLOUDS, span.toMs, NOW)).not.toBeNull();
+    expect(frameAt(CLOUDS, span.toMs + 60_000, NOW)).toBeNull();
+  });
+
+  it("has none for a rule without a step, as frameAt has no frame for one, rather than throwing while the globe draws", () => {
+    expect(frameSpan("x", { ...CLOUDS, stepMinutes: 0 }, NOW)).toBeNull();
+    expect(frameSpan("x", CLOUDS, Number.NaN)).toBeNull();
   });
 });

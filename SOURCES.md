@@ -707,3 +707,20 @@ User-Agent and no personal detail in any request.
 - **Live run** (2026-11-22, about 16:50 UTC, the built site against the real service): 16 to 75 tiles a view, none
   failed, median 0.3–1.0 s; readings over Europe −18 °C and −43 °C for the 16:10 frame. Again with the CSP scoped to
   `https://view.eumetsat.int/geoserver/`: 52 tiles, no CSP violation, one HTTP 503 from the service.
+
+## Addendum, 2026-11-22 (phase 5, stage 5: what stares at a place, and until when the frames go)
+
+- **The weather satellites staring at a place** ("What is watching this place?" in the point card,
+  `web/src/watching/geostationary.ts`). For each geostationary satellite whose pictures the site draws (GOES-West
+  137.2° W, GOES-East 75.2° W, Meteosat-12 0°, Meteosat-9 45.5° E, Himawari-9 140.7° E: the nominal longitudes their
+  registry rows state, which a vitest checks against `layers.json`), the card gives its elevation in the place's sky,
+  its direction and how far off the vertical it sees the place. Geometry on a round Earth (radius 6,371 km, orbit
+  radius 42,164 km), good to about a degree (a round Earth's latitude differs from the map's by up to 0.2°, and the
+  real radius by up to 21 km, which matters most near the horizon); nothing is fetched. Below 10° a view is called too slanted to use (the plan's
+  threshold), judged on the whole degrees the line prints. Checked by hand for Rome: Meteosat-12 40.0° up at 198.4°
+  (south-south-west), so 50° off the vertical.
+- **Until when a frame layer has a picture** (`frameSpan` in `web/src/layers/frames.ts`): its newest publishable
+  frame (now minus its lag, on its step) plus the age a frame may stand for. With a frame layer on and the clock past
+  that, the clock's popover says so, as it does for the families ("Nothing at this time from the frames of …, which
+  cover times up to 18:40 UTC, 22 Nov 2026"). The archives go back further than their start is known, so a span is
+  open backwards. The wind's span (its cycle to 18 hours ahead) arrived with stage 3.

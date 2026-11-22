@@ -41,9 +41,12 @@ export default function About({ registry, elements }: Props) {
       <p>
         Live today: the globe, the fleet from current orbital elements, the official layers below, live events, each
         place's next satellite passes, its newest clear Sentinel-2 picture read at 10 m from the archive in your
-        browser (and a fire's before and after, with how badly it burned), The Lab, and the Arena run on a synthetic
-        world whose answers are planted. Not yet: the embedding search, habitat and change layers on real data. They
-        need data exports that have not been made, and each will appear only with its trust panel.
+        browser (and a fire's before and after, with how badly it burned), weather in motion (clouds every ten or
+        fifteen minutes from five weather satellites, Meteosat's only once you ask; rain every half hour; the wind as
+        NOAA's forecast), what is watching any place (the weather satellites staring at it, Galileo overhead, tonight's
+        passes), The Lab, and the Arena run on a synthetic world whose answers are planted. Not yet: the embedding
+        search, habitat and change layers on real data. They need data exports that have not been made, and each will
+        appear only with its trust panel.
       </p>
 
       <h2>Sources and licences</h2>
@@ -143,8 +146,8 @@ export default function About({ registry, elements }: Props) {
         servers, and reads the live events from NASA EONET and the U.S. Geological Survey; each sees your IP address,
         your browser and this site's address, and the tile hosts see which part of the world you look at. Meteosat's
         clouds come from EUMETSAT's view service (view.eumetsat.int), which your browser asks only once you turn one
-        of Meteosat's rows on, and then for the rest of the visit; it sees the same, and the clock's time you look at. Clicking a point computes its passes in your
-        browser; its height and the reading of a layer under the cursor come from
+        of Meteosat's rows on, and then for the rest of the visit; it sees the same, and the clock's time you look at.
+        Clicking a point computes its passes in your browser; its height and the reading of a layer under the cursor come from
         the tiles around it (about 10 km across for the height, narrower away from the equator), so those hosts can
         tell the area, though the point itself is not sent{API_ON ? " to them" : ""}. &ldquo;Use my location&rdquo;
         asks your browser where you are and keeps the answer in the page.

@@ -1,5 +1,7 @@
-// "What is watching this place?" in the point card (fusion phase 3, stage 5): collapsed at first; opening it fetches the
-// satellite catalogue from this site (nothing else), then says how many Galileo satellites are above the place now,
+// "What is watching this place?" in the point card (fusion phase 3, stage 5): collapsed at first. Opening it says at
+// once which geostationary weather satellites stare at the place and how slanted their view is (phase 5, stage 5:
+// geometry only, nothing fetched); then it fetches the satellite catalogue from this site (nothing else), says how
+// many Galileo satellites are above the place now,
 // with a sky plot of every navigation satellite above its horizon, and which satellites it can see with the eye in the
 // next day (Sky tonight, ported from God's Eye View: see passes.ts). Times are the clock's, in UTC, like the clock.
 
@@ -8,6 +10,7 @@ import type { CatalogueObject, FeedName } from "../catalogue/decode";
 import type { CatalogueView } from "../catalogue/useCatalogue";
 import { formatTime } from "../lib/format";
 import { compassWords } from "./compass";
+import { eyeLine, eyesOn, WELL_SEEN_DEG, wellSeen } from "./geostationary";
 import { Mark, SkyPlot } from "./SkyPlot";
 import { CONSTELLATIONS, gnssSky, OVERHEAD_MIN_ELEV_DEG, overhead, skyTonight, tonightCandidates, tonightWindow, type TonightPass } from "./sky";
 
@@ -47,6 +50,26 @@ function Galileo({ objects, latDeg, lonDeg, at }: { objects: readonly CatalogueO
           </li>
         ))}
       </ul>
+    </>
+  );
+}
+
+function Staring({ latDeg, lonDeg }: { latDeg: number; lonDeg: number }) {
+  const eyes = eyesOn(latDeg, lonDeg);
+  return (
+    <>
+      <h3 className="watch-h">Weather satellites staring at it</h3>
+      <p>
+        {eyes.some(wellSeen)
+          ? "Geostationary satellites hang over the equator and picture the same half of the Earth all day; the higher one stands in this place’s sky, the straighter it looks down, and the sharper its picture here."
+          : `None stands ${WELL_SEEN_DEG}° above this place’s horizon: this far north or south, every geostationary picture of it is too slanted to trust.`}
+      </p>
+      {eyes.length > 0 && (
+        <ul className="sky-legend" role="list" aria-label="Geostationary satellites above this place’s horizon">
+          {eyes.map((e) => <li key={e.sat.name}>{eyeLine(e)}</li>)}
+        </ul>
+      )}
+      <p className="drawer-note">From their nominal longitudes, on a round Earth: right to about a degree.</p>
     </>
   );
 }
@@ -120,6 +143,7 @@ export function WatchingSection({ latDeg, lonDeg, at, view, onOpen }: Props) {
     <details className="deeper" onToggle={(e) => { const o = e.currentTarget.open; setOpen(o); if (o) view.need(); }}>
       <summary>What is watching this place?</summary>
       <div className="deeper-body">
+        {open && <Staring latDeg={latDeg} lonDeg={lonDeg} />}
         <p role="status" className="drawer-note">{status}</p>
         {open && load.state === "failed" && <div className="card-actions"><button type="button" className="tile-button" onClick={() => view.retry("catalogue")}>Try again</button></div>}
         {objects && (

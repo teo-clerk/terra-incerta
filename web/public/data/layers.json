@@ -1,5 +1,5 @@
 {
- "compiled": "2026-11-22T16:51:16+00:00",
+ "compiled": "2026-11-22T17:11:01+00:00",
  "layers": [
   {
    "id": "natural_earth",
@@ -681,7 +681,7 @@
    "attribution": "GOES-East and GOES-West data from NOAA; Himawari-9 data from the Japan Meteorological Agency, distributed by NOAA. We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS).",
    "data_date": null,
    "refresh_interval_days": null,
-   "description": "Cloud tops every ten minutes, from three weather satellites that hang over the equator and stare at the same half of the Earth all day: GOES-East over the Americas and the Atlantic, GOES-West over the eastern Pacific, Himawari-9 over Asia and Australia. Their 10.3 \u00b5m infrared band measures how warm what they see is, day and night alike: high cloud tops are cold and drawn in colour, the warm ground and low cloud in grey. Play the clock to watch storms grow and drift.",
+   "description": "Cloud tops every ten minutes, from three weather satellites that hang over the equator and stare at the same half of the Earth all day: GOES-East over the Americas and the Atlantic from above 75.2\u00b0 W, GOES-West over the eastern Pacific, Himawari-9 over Asia and Australia. Their 10.3 \u00b5m infrared band measures how warm what they see is, day and night alike: high cloud tops are cold and drawn in colour, the warm ground and low cloud in grey. Play the clock to watch storms grow and drift.",
    "tiles": {
     "type": "xyz",
     "url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/GOES-East_ABI_Band13_Clean_Infrared/default/{time}/GoogleMapsCompatible_Level6/{z}/{y}/{x}.png",
