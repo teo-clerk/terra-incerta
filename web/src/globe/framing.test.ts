@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bandLift, EARTH_RADIUS_M, groundAngle, heightToFit, HOME_SHARE_OF_HEIGHT, HOME_SHARE_OF_WIDTH, homeHeight, liftAngle, obliqueView, type Vec3 } from "./framing";
+import { bandLift, EARTH_RADIUS_M, groundAngle, heightToFit, HOME_SHARE_OF_HEIGHT, HOME_SHARE_OF_WIDTH, homeHeight, landingPitch, liftAngle, obliqueView, type Vec3 } from "./framing";
 
 const RAD = Math.PI / 180;
 const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -41,6 +41,25 @@ describe("the landing view's height", () => {
     expect(homeHeight(1440, 900, 0)).toBeNull();
     expect(homeHeight(1440, 900, Math.PI)).toBeNull();
     expect(homeHeight(Number.NaN, 900, 60 * RAD)).toBeNull();
+  });
+});
+
+describe("the landing view's tilt, which centres the Earth in the band the chrome leaves", () => {
+  const fovy = Math.PI / 3;
+  it("looks straight down when the band is the whole canvas", () => {
+    expect(landingPitch(900, 0, 900, fovy)).toBeCloseTo(-Math.PI / 2, 12);
+  });
+
+  it("tilts north, moving the Earth down the view, when the band starts below a header", () => {
+    // The band's middle is 26 px below the canvas's: the Earth's centre must show 26 px lower.
+    const pitch = landingPitch(900, 52, 900, fovy);
+    const focal = 450 / Math.tan(fovy / 2);
+    expect(pitch).toBeGreaterThan(-Math.PI / 2);
+    expect(Math.tan(pitch + Math.PI / 2) * focal).toBeCloseTo(26, 9);
+  });
+
+  it("looks straight down when there is no band", () => {
+    expect(landingPitch(900, 600, 500, fovy)).toBe(-Math.PI / 2);
   });
 });
 

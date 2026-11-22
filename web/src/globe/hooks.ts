@@ -1,12 +1,14 @@
 // The globe's React-side state: the widget's lifecycle, a sampled clock and the day it settles on, the camera's
 // height, pitch and centre, and which layer the visitor is mostly looking at.
 
-import { Cartesian2, Cartographic, JulianDate, Math as CesiumMath } from "@cesium/core";
-import { ScreenSpaceEventHandler, ScreenSpaceEventType, type CesiumWidget } from "@cesium/engine";
+import { Cartesian2, Cartesian3, Cartographic, JulianDate, Math as CesiumMath } from "@cesium/core";
+import { PerspectiveFrustum, ScreenSpaceEventHandler, ScreenSpaceEventType, type CesiumWidget } from "@cesium/engine";
 import { useCallback, useEffect, useState, type RefObject } from "react";
 import { isoDay } from "../layers/days";
 import type { Layer } from "../lib/types";
-import { cameraHeightKm, createViewer, viewFade } from "./cesium";
+import { cameraHeightKm, createViewer, homeHeightM, viewFade } from "./cesium";
+import { landingBand } from "./flight";
+import { landingPitch } from "./framing";
 
 const CLOCK_SAMPLE_MS = 250;
 /** Cursor positions are read at most this often for the value readout. */
@@ -75,6 +77,38 @@ export function useCameraHeight(viewer: CesiumWidget | null): number {
     return viewer.camera.changed.addEventListener(update);
   }, [viewer]);
   return height;
+}
+
+/** The landing view's height for this window, in km, kept as the window changes (globe/reveal.ts measures against it).
+ * Until the camera is moved by anyone (a drag, a flight, a link landing), it follows: a window made taller or turned
+ * to portrait keeps the whole Earth in the landing view, centred in the band the chrome leaves (tilted north a little,
+ * which moves the picture down without changing the height). */
+export function useHomeFraming(viewer: CesiumWidget | null): number | null {
+  const [homeKm, setHomeKm] = useState<number | null>(null);
+  useEffect(() => {
+    if (!viewer) return;
+    // createViewer put the camera at home; while it is still exactly there, the visitor has not moved it.
+    let placed = Cartesian3.clone(viewer.camera.positionWC);
+    const fit = () => {
+      if (viewer.isDestroyed()) return;
+      const { clientWidth: w, clientHeight: h } = viewer.canvas;
+      const frustum = viewer.camera.frustum;
+      const perspective = frustum instanceof PerspectiveFrustum ? frustum : null;
+      const heightM = homeHeightM(w, h, perspective?.fov);
+      setHomeKm(heightM / 1000);
+      if (!Cartesian3.equalsEpsilon(viewer.camera.positionWC, placed, 0, 1)) return;
+      const at = Cartographic.fromCartesian(viewer.camera.positionWC);
+      const band = landingBand(viewer);
+      const pitch = landingPitch(band.height, band.top, band.bottom, perspective?.fovy ?? CesiumMath.PI_OVER_THREE);
+      viewer.camera.setView({ destination: Cartesian3.fromRadians(at.longitude, at.latitude, heightM), orientation: { heading: 0, pitch, roll: 0 } });
+      placed = Cartesian3.clone(viewer.camera.positionWC);
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(viewer.canvas);
+    return () => observer.disconnect();
+  }, [viewer]);
+  return homeKm;
 }
 
 /** The picture the visitor is mostly looking at: the topmost picture switched on and at least half faded in at this

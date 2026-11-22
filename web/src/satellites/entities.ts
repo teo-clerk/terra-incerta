@@ -110,14 +110,17 @@ function project(viewer: CesiumWidget, slots: readonly LabelSlot[]): Projected[]
   });
 }
 
-/** Decides which satellite labels to show: not behind the Earth, not clipped by the edge of the window, not on
- * the place sign, and not on a label of higher rank (operational, then testing; nearer the centre first). Retired
- * satellites are labelled only when hovered or selected, which always keep theirs. Markers drawn on top of each other (a tandem
+/** Decides which satellite labels to show: none unless the satellites' detail is asked for (their tab or a card is
+ * open), and then not behind the Earth, not clipped by the edge of the window, not on the place sign, and not on a
+ * label of higher rank (operational, then testing; nearer the centre first). Retired satellites are labelled only
+ * when hovered or selected, which always keep theirs. Markers drawn on top of each other (a tandem
  * pair 30 s apart) share one label naming both. Recomputed a few times a second, not every frame. */
 class LabelLayout {
   readonly shown = new Set<number>();
   readonly text = new Map<number, string>();
   readonly pinned = new Set<number>();
+  /** Names, tracks and painted strips for every satellite; when false, dots only (globe/reveal.ts decides). */
+  detail = false;
   /** Which side of its marker each shown label sits on: right unless that side is taken. */
   readonly left = new Set<number>();
   selected: number | null = null;
@@ -161,6 +164,7 @@ class LabelLayout {
       const fits = (box: Box) => box.x >= 0 && box.x + box.w <= width && box.y >= 0 && box.y + box.h <= height &&
         !taken.some((b) => !(b.owner !== undefined && owners.has(b.owner)) && overlaps(box, b));
       const forced = this.pinned.has(norad);
+      if (!forced && !this.detail) continue;
       // Retired satellites keep their grey marker; their names would only crowd the live ones, so they wait for a hover.
       if (!forced && head.slot.t.record.status === "ended") continue;
       const box = fits(right) ? right : fits(left) ? left : forced ? right : null;
@@ -264,6 +268,8 @@ function addSatellite(viewer: CesiumWidget, slot: LabelSlot, layout: LabelLayout
   const track = viewer.entities.add({
     id: `track-${t.record.norad}`,
     polyline: {
+      // Every track with the detail; otherwise only the selected or hovered satellite's own.
+      show: new CallbackProperty(() => layout.detail || layout.pinned.has(norad), false),
       positions: new CallbackProperty(cachedThrottled(TRACK_REFRESH_MS, TRACK_MIN_WALL_MS, (d) => groundTrack(t, d)), false),
       width: new CallbackProperty(() => (layout.selected === norad ? 3 : 1), false),
       material: new PolylineDashMaterialProperty({
@@ -276,7 +282,7 @@ function addSatellite(viewer: CesiumWidget, slot: LabelSlot, layout: LabelLayout
   return [sat, track];
 }
 
-function addCoverage(viewer: CesiumWidget, sats: Tracked[]): { entity: Entity | null; stop: () => void } {
+function addCoverage(viewer: CesiumWidget, sats: Tracked[], shown: () => boolean): { entity: Entity | null; stop: () => void } {
   const painter = new CoveragePainter(sats);
   if (painter.isEmpty) return { entity: null, stop: () => undefined };
   let image = painter.image;
@@ -286,6 +292,7 @@ function addCoverage(viewer: CesiumWidget, sats: Tracked[]): { entity: Entity | 
   const entity = viewer.entities.add({
     id: "coverage",
     rectangle: {
+      show: new CallbackProperty(shown, false),
       coordinates: Rectangle.fromDegrees(-180, -90, 180, 90),
       height: PAINT_HEIGHT_M,
       material: new ImageMaterialProperty({
@@ -303,6 +310,11 @@ export interface SatelliteLayer {
   screenPoints: () => ScreenPoint[];
   /** The selected satellite is drawn larger with a bold track; it and the hovered one always keep their labels. */
   highlight: (selected: number | null, hovered: number | null) => void;
+  /** Names, tracks and painted strips for all (a tab or a card asks for them), or dots only. */
+  setDetail: (on: boolean) => void;
+  /** How many satellite names are on screen now, and whether the strips are painted: for the tests. */
+  shownNames: () => number;
+  painting: () => boolean;
   stop: () => void;
 }
 
@@ -311,7 +323,7 @@ export function addSatellites(viewer: CesiumWidget, sats: Tracked[]): SatelliteL
   const layout = new LabelLayout(viewer, slots);
   const stopLayout = viewer.scene.preRender.addEventListener(() => layout.update());
   const added: Entity[] = slots.flatMap((slot) => addSatellite(viewer, slot, layout));
-  const coverage = addCoverage(viewer, sats);
+  const coverage = addCoverage(viewer, sats, () => layout.detail);
   if (coverage.entity) added.push(coverage.entity);
   return {
     screenPoints: () => project(viewer, slots).map(({ slot, x, y }) => ({
@@ -326,6 +338,14 @@ export function addSatellites(viewer: CesiumWidget, sats: Tracked[]): SatelliteL
       layout.invalidate();
       viewer.scene.requestRender();
     },
+    setDetail: (on) => {
+      if (layout.detail === on) return;
+      layout.detail = on;
+      layout.invalidate();
+      viewer.scene.requestRender();
+    },
+    shownNames: () => layout.shown.size,
+    painting: () => layout.detail && coverage.entity !== null,
     stop: () => {
       stopLayout();
       coverage.stop();

@@ -1,9 +1,11 @@
 import { Cartesian3, JulianDate } from "@cesium/core";
-import { SceneTransforms, type CesiumWidget } from "@cesium/engine";
+import { PerspectiveFrustum, SceneTransforms, type CesiumWidget } from "@cesium/engine";
 import { useEffect, useRef } from "react";
 import type { EventLayer } from "../events/entities";
 import type { SatelliteLayer } from "../satellites/entities";
 import type { TileStats } from "../sentinel2/tiles";
+import { EARTH_RADIUS_M } from "./framing";
+import type { MapLayer } from "./mapLayer";
 import { cameraHeightKm, trackFrameTimes, type FrameStats } from "./cesium";
 import type { ScreenPoint } from "./picking";
 
@@ -19,6 +21,16 @@ declare global {
       cameraHeightKm: () => number;
       satellitePoints: () => ScreenPoint[];
       eventPoints: () => ScreenPoint[];
+      /** What the globe draws now (globe/reveal.ts): counts of names and marks on screen, whether the strips and the
+       * place sign are drawn, what has loaded, and how much of the canvas's height the Earth's disc spans. */
+      /** Shown satellite names with letters still drawn as gaps, and those letters. Cesium adds a letter to its atlas the
+       * frame after a name first needs it, so a new name can lack letters for a frame or two (seconds in a software
+       * renderer); a letter still missing after that is lost. */
+      missingLetters: () => { text: string; missing: string }[];
+      shown: () => {
+        satellites: number; satelliteNames: number; paint: boolean; eventsDrawn: number; events: number;
+        namesReady: boolean; placeNames: number; placeSign: boolean; earthShareOfHeight: number;
+      };
       /** Where a point on Earth is drawn, in page pixels; null when it falls outside the canvas. Not tested for being
        * hidden behind the Earth: use it for points on the near side. */
       pageXYOf: (lon: number, lat: number, heightM: number) => { x: number; y: number } | null;
@@ -35,12 +47,40 @@ declare global {
 /** What the hook reads of the live picture on screen: a point's scene or a fire's pair. */
 type LivePicture = { progress: { bytes: number; requests: number; budget: number }; state: { kind: string }; stats: () => TileStats | null };
 
-export function useTestHook(viewer: CesiumWidget | null, satellites: SatelliteLayer | null, events: EventLayer | null, refreshClock: () => void,
-  scene: LivePicture): void {
-  const satellitesRef = useRef(satellites);
-  const eventsRef = useRef(events);
+/** The globe's layers the hook reads, and whether the place sign is drawn. */
+type Layers = { satellites: SatelliteLayer | null; events: EventLayer | null; names: MapLayer | null; sign: boolean };
+
+/** How much of the canvas's height the Earth's disc spans: its apparent diameter over the vertical field of view. */
+function earthShare(viewer: CesiumWidget): number {
+  const frustum = viewer.camera.frustum;
+  const fovy = (frustum instanceof PerspectiveFrustum ? frustum.fovy : undefined) ?? Math.PI / 3;
+  const distance = Cartesian3.magnitude(viewer.camera.positionWC);
+  if (!(distance > EARTH_RADIUS_M)) return Number.POSITIVE_INFINITY;
+  return Math.tan(Math.asin(EARTH_RADIUS_M / distance)) / Math.tan(fovy / 2);
+}
+
+/** The private shape of Cesium's entity labels read here: each label's glyphs and the billboard drawing each. */
+type GlyphLabel = { show: boolean; text: string; _glyphs: { billboard?: { ready: boolean } }[] };
+
+function missingLetters(viewer: CesiumWidget): { text: string; missing: string }[] {
+  const clustering = viewer.dataSourceDisplay.defaultDataSource.clustering as unknown as { _labelCollection?: { length: number; get: (i: number) => GlyphLabel } };
+  const labels = clustering._labelCollection;
+  if (!labels) return [];
+  const out: { text: string; missing: string }[] = [];
+  for (let i = 0; i < labels.length; i++) {
+    const label = labels.get(i);
+    if (!label.show) continue;
+    const chars = Array.from(label.text);
+    const missing = chars.filter((c, k) => c.trim() !== "" && !label._glyphs[k]?.billboard?.ready).join("");
+    if (missing) out.push({ text: label.text, missing });
+  }
+  return out;
+}
+
+export function useTestHook(viewer: CesiumWidget | null, layers: Layers, refreshClock: () => void, scene: LivePicture): void {
+  const layersRef = useRef(layers);
   const sceneRef = useRef(scene);
-  useEffect(() => { satellitesRef.current = satellites; eventsRef.current = events; sceneRef.current = scene; }, [satellites, events, scene]);
+  useEffect(() => { layersRef.current = layers; sceneRef.current = scene; }, [layers, scene]);
   useEffect(() => {
     // Only for the development server and automated browsers (Playwright sets navigator.webdriver): a visitor's page
     // carries no handle that reads its canvas back or moves its clock.
@@ -51,8 +91,23 @@ export function useTestHook(viewer: CesiumWidget | null, satellites: SatelliteLa
       jumpDays: (d) => { viewer.clock.currentTime = JulianDate.addDays(viewer.clock.currentTime, d, new JulianDate()); refreshClock(); },
       cameraHeightKm: () => cameraHeightKm(viewer),
       clockDay: () => JulianDate.toDate(viewer.clock.currentTime).toISOString().slice(0, 10),
-      satellitePoints: () => satellitesRef.current?.screenPoints() ?? [],
-      eventPoints: () => eventsRef.current?.screenPoints() ?? [],
+      satellitePoints: () => layersRef.current.satellites?.screenPoints() ?? [],
+      eventPoints: () => layersRef.current.events?.screenPoints() ?? [],
+      missingLetters: () => missingLetters(viewer),
+      shown: () => {
+        const { satellites, events, names, sign } = layersRef.current;
+        return {
+          satellites: satellites?.screenPoints().length ?? 0,
+          satelliteNames: satellites?.shownNames() ?? 0,
+          paint: satellites?.painting() ?? false,
+          eventsDrawn: events?.drawnCount() ?? 0,
+          events: events?.screenPoints().length ?? 0,
+          namesReady: names !== null,
+          placeNames: names?.nameCount() ?? 0,
+          placeSign: sign,
+          earthShareOfHeight: earthShare(viewer),
+        };
+      },
       pageXYOf: (lon, lat, heightM) => {
         const at = SceneTransforms.worldToWindowCoordinates(viewer.scene, Cartesian3.fromDegrees(lon, lat, heightM));
         const box = viewer.canvas.getBoundingClientRect();

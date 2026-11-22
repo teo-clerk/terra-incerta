@@ -35,7 +35,12 @@ const MIN_FACING = 0.3;
 interface Source { id: string; text: string; kind: LabelKind; value: number; lat: number; lon: number; position: Cartesian3 }
 
 export interface MapLayer {
+  /** The names layer switched on or off in the Layers list. */
   setVisible: (on: boolean) => void;
+  /** How far the names and borders are let in, 0 (held back, as on the landing globe) to 1 (globe/reveal.ts). */
+  setReveal: (level: number) => void;
+  /** How many names are printed now: for the tests. */
+  nameCount: () => number;
   setPlaces: (index: PlaceIndex | null) => void;
   stop: () => void;
 }
@@ -80,9 +85,14 @@ export function addMapLayer(viewer: CesiumWidget, basemap: Basemap, taken: () =>
   for (const p of [labels, dots, polylines, coasts]) scene.primitives.lowerToBottom(p);
   const fixed = staticSources(basemap);
   let cities: Source[] = [];
-  const shown = new Map<string, { label: Label; dot?: PointPrimitive }>();
+  const shown = new Map<string, { label: Label; kind: LabelKind; dot?: PointPrimitive }>();
   let last = Number.NEGATIVE_INFINITY;
   let visible = true;
+  let level = 0;
+  const showing = () => visible && level > 0;
+  const fill = (kind: LabelKind) => Color.fromCssColorString(kind === "sea" ? INK.label2 : INK.label).withAlpha((kind === "sea" ? 0.55 : kind === "country" ? 0.8 : 0.95) * level);
+  const halo = () => Color.fromCssColorString(INK.halo).withAlpha(0.85 * level);
+  const dotFill = () => Color.fromCssColorString(INK.label).withAlpha(level);
 
   const add = (s: Source) => {
     const isCity = s.kind === "city";
@@ -90,8 +100,8 @@ export function addMapLayer(viewer: CesiumWidget, basemap: Basemap, taken: () =>
       position: s.position,
       text: s.text,
       font: FONT[s.kind],
-      fillColor: Color.fromCssColorString(s.kind === "sea" ? INK.label2 : INK.label).withAlpha(s.kind === "sea" ? 0.55 : s.kind === "country" ? 0.8 : 0.95),
-      outlineColor: Color.fromCssColorString(INK.halo).withAlpha(0.85),
+      fillColor: fill(s.kind),
+      outlineColor: halo(),
       outlineWidth: s.kind === "sea" ? 2 : 3,
       style: LabelStyle.FILL_AND_OUTLINE,
       horizontalOrigin: isCity ? HorizontalOrigin.LEFT : HorizontalOrigin.CENTER,
@@ -101,14 +111,29 @@ export function addMapLayer(viewer: CesiumWidget, basemap: Basemap, taken: () =>
       eyeOffset: NAME_EYE_OFFSET,
     });
     const dot = isCity
-      ? dots.add({ position: s.position, pixelSize: 4, color: Color.fromCssColorString(INK.label), outlineColor: Color.fromCssColorString(INK.halo), outlineWidth: 1.5 })
+      ? dots.add({ position: s.position, pixelSize: 4, color: dotFill(), outlineColor: halo(), outlineWidth: 1.5 })
       : undefined;
-    shown.set(s.id, { label, dot });
+    shown.set(s.id, { label, kind: s.kind, dot });
+  };
+  const removeAll = () => {
+    for (const item of shown.values()) {
+      labels.remove(item.label);
+      if (item.dot) dots.remove(item.dot);
+    }
+    shown.clear();
+  };
+  const applyShow = () => {
+    const on = showing();
+    polylines.show = on;
+    labels.show = on;
+    dots.show = on;
+    if (!on) { coasts.show = false; removeAll(); }
+    last = Number.NEGATIVE_INFINITY;
   };
 
   const layout = () => {
     const wall = performance.now();
-    if (!visible || wall - last < LAYOUT_MS) return;
+    if (!showing() || wall - last < LAYOUT_MS) return;
     last = wall;
     const camera = viewer.camera;
     const heightKm = camera.positionCartographic.height / 1000;
@@ -146,16 +171,22 @@ export function addMapLayer(viewer: CesiumWidget, basemap: Basemap, taken: () =>
     for (const id of keep) if (!shown.has(id)) add(byId.get(id)!);
   };
   const stopLayout = scene.preRender.addEventListener(layout);
+  applyShow();
 
   return {
-    setVisible: (on) => {
-      visible = on;
-      polylines.show = on;
-      coasts.show = on;
-      labels.show = on;
-      dots.show = on;
-      last = Number.NEGATIVE_INFINITY;
+    setVisible: (on) => { visible = on; applyShow(); },
+    setReveal: (next) => {
+      const clamped = Math.min(1, Math.max(0, next));
+      if (clamped === level) return;
+      level = clamped;
+      for (const item of shown.values()) {
+        item.label.fillColor = fill(item.kind);
+        item.label.outlineColor = halo();
+        if (item.dot) { item.dot.color = dotFill(); item.dot.outlineColor = halo(); }
+      }
+      applyShow();
     },
+    nameCount: () => shown.size,
     setPlaces: (index) => { cities = citySources(index); last = Number.NEGATIVE_INFINITY; },
     stop: () => {
       stopLayout();

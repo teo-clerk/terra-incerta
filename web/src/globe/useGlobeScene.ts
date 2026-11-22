@@ -57,11 +57,12 @@ export function useSatelliteLayer(viewer: CesiumWidget | null, ready: boolean, t
   return layer;
 }
 
-export function usePlaceSign(viewer: CesiumWidget | null, ready: boolean, point: GroundPoint, text: string): void {
+/** The open card's place, as a dot with its name on a pill; nothing while no card is open (the landing globe). */
+export function usePlaceSign(viewer: CesiumWidget | null, ready: boolean, point: GroundPoint, text: string, shown: boolean): void {
   useEffect(() => {
-    if (!viewer || !ready) return;
+    if (!viewer || !ready || !shown) return;
     return addPlaceSign(viewer, point, text);
-  }, [viewer, ready, point, text]);
+  }, [viewer, ready, point, text, shown]);
 }
 
 export interface PickHandlers {
@@ -161,10 +162,11 @@ function signBox(viewer: CesiumWidget, sign: { point: GroundPoint; text: string 
   return [{ x: win.x - w / 2, y: win.y - 60, w, h: 72 }];
 }
 
-/** Borders, coastlines and names drawn by the page (mapLayer.ts), shown while the names layer is on. A failed
- * download leaves the globe without them and says nothing more: the imagery still shows where things are. */
-export function useMapLayer(viewer: CesiumWidget | null, fontsReady: boolean, on: boolean, places: PlaceIndex | null, satellites: SatelliteLayer | null,
-  sign: { point: GroundPoint; text: string } | null): boolean {
+/** Borders, coastlines and names drawn by the page (mapLayer.ts), shown while the names layer is on and let in as far
+ * as ``level`` says (globe/reveal.ts: held back on the landing globe). A failed download leaves the globe without them
+ * and says nothing more: the imagery still shows where things are. */
+export function useMapLayer(viewer: CesiumWidget | null, fontsReady: boolean, on: boolean, level: number, places: PlaceIndex | null,
+  satellites: SatelliteLayer | null, sign: { point: GroundPoint; text: string } | null): { failed: boolean; layer: MapLayer | null } {
   const [layer, setLayer] = useState<MapLayer | null>(null);
   const [failed, setFailed] = useState(false);
   const satellitesRef = useRef(satellites);
@@ -187,6 +189,7 @@ export function useMapLayer(viewer: CesiumWidget | null, fontsReady: boolean, on
     return () => { controller.abort(); made?.stop(); setLayer(null); };
   }, [viewer, fontsReady]);
   useEffect(() => { layer?.setVisible(on); }, [layer, on]);
+  useEffect(() => { layer?.setReveal(level); }, [layer, level]);
   useEffect(() => { layer?.setPlaces(places); }, [layer, places]);
-  return failed;
+  return { failed, layer };
 }

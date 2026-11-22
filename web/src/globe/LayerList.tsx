@@ -60,7 +60,9 @@ function LayerCard({ layer, on, alpha, isFailing, date, names, describedBy, onTo
   // Drawn by the page from a bundled file, not tiles: no opacity, and a failure means the file, not a provider.
   const drawn = layer.tiles.type === "none";
   const where = layer.lighting === "night" ? "Night side only" : layer.lighting === "day" ? "Sunlit side only" : null;
-  const summary = [date, layer.resolution_m ? `${resolutionText(layer.resolution_m)} pixels` : null].filter(Boolean).join(" · ");
+  // The page's own names and borders are held back on the landing globe (globe/reveal.ts): say when they appear.
+  const summary = [date, layer.resolution_m ? `${resolutionText(layer.resolution_m)} pixels` : null,
+    drawn ? "shown as you come closer, and while this list is open" : null].filter(Boolean).join(" · ");
   return (
     <li className={on ? "layer-card on" : "layer-card"}>
       <div className="layer-title">

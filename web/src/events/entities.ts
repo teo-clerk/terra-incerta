@@ -88,6 +88,10 @@ export interface EventLayer {
   screenPoints: () => ScreenPoint[];
   highlight: (selected: string | null, hovered: string | null) => void;
   setKinds: (kinds: Readonly<Record<EventKind, boolean>>) => void;
+  /** Whether the marks are drawn at all (globe/reveal.ts decides); hidden marks cannot be hovered or clicked. */
+  setVisible: (on: boolean) => void;
+  /** How many events are loaded, drawn or not: for the tests. */
+  drawnCount: () => number;
   /** Draws these events: new ones are added, gone ones removed, unchanged ones left alone (a feed arriving or
    * being asked again rebuilds nothing). */
   update: (events: readonly EarthEvent[]) => void;
@@ -115,7 +119,8 @@ export function addEvents(viewer: CesiumWidget): EventLayer {
   const pinned = new Set<string>();
   const drawn = new Map<string, { event: EarthEvent; entities: Entity[] }>();
   let selected: string | null = null;
-  const shownAt = (e: EarthEvent, ms: number) => kinds[e.kind] && appearsBy(e, ms);
+  let visible = false;
+  const shownAt = (e: EarthEvent, ms: number) => visible && kinds[e.kind] && appearsBy(e, ms);
   const where = (e: EarthEvent, ms: number, result?: Cartesian3) => {
     const p = positionAt(e.reports, ms);
     return Cartesian3.fromDegrees(p.lon, p.lat, 0, undefined, result);
@@ -192,6 +197,11 @@ export function addEvents(viewer: CesiumWidget): EventLayer {
       Object.assign(kinds, next);
       viewer.scene.requestRender();
     },
+    setVisible: (on) => {
+      visible = on;
+      viewer.scene.requestRender();
+    },
+    drawnCount: () => drawn.size,
     update: (events) => {
       const next = new Map(events.map((e) => [e.id, e]));
       for (const [id, known] of [...drawn]) if (next.get(id) !== known.event) remove(id);

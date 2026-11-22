@@ -72,6 +72,12 @@ export function homeHeight(width: number, height: number, fov: number, radius = 
   return radius / Math.sin(Math.atan(tanAlpha)) - radius;
 }
 
+/** The landing view's pitch (radians, −π/2 straight down): looking at the Earth's centre with north up, tilted north
+ * just enough that the centre shows in the middle of the band (px from the canvas's top) the chrome leaves uncovered. */
+export function landingPitch(canvasHeight: number, top: number, bottom: number, fovy: number): number {
+  return -Math.PI / 2 - liftAngle(bandLift(canvasHeight, top, bottom), canvasHeight, fovy);
+}
+
 /** The camera height, looking straight down, at which a strip ``widthM`` wide fills the view's width (with a
  * margin). Cesium's ``fov`` is horizontal on a wide view and vertical on a tall one, where the width sees less. */
 export function heightToFit(widthM: number, fov: number, aspect: number, margin = 1.15): number {

@@ -31,6 +31,17 @@ function uncoveredBand(viewer: CesiumWidget): { height: number; top: number; bot
   return { height: canvas.height, top: Math.max(whole.top, below(wrap.querySelector(".hud-tabs"))), bottom: canvas.height - sheet };
 }
 
+/** The band of the canvas the landing globe has to itself: below the glass header on a wide screen (the search, tabs
+ * and clock sit in the corners); on a phone, below the clock, which sits under the full-width search and tabs. */
+export function landingBand(viewer: CesiumWidget): { height: number; top: number; bottom: number } {
+  const canvas = viewer.canvas.getBoundingClientRect();
+  const below = (el: Element | null | undefined) => (el ? Math.max(0, el.getBoundingClientRect().bottom - canvas.top) : 0);
+  const top = below(document.querySelector(".topbar"));
+  const wrap = viewer.container.closest(".globe-wrap");
+  if (!wrap || !window.matchMedia(ONE_SHEET_QUERY).matches) return { height: canvas.height, top, bottom: canvas.height };
+  return { height: canvas.height, top: Math.max(top, below(wrap.querySelector(".hud-tabs")), below(wrap.querySelector(".clock-pill"))), bottom: canvas.height };
+}
+
 /** How far (radians) the camera must look below a point for it to show in the middle of the uncovered band. */
 function liftFor(viewer: CesiumWidget): number {
   const band = uncoveredBand(viewer);

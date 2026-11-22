@@ -580,3 +580,49 @@ test("a visitor who asks for more contrast gets solid panels, header and clock i
     expect(style, selector).toEqual({ background: "rgb(28, 28, 30)", blur: "none" });
   }
 });
+
+const shown = (page: Page) => page.evaluate(() => window.__eoatlas!.shown());
+
+/** Waits until the satellites, the events and the place names are all loaded, so that "none shown" means held back. */
+async function everythingLoaded(page: Page) {
+  await expect.poll(async () => {
+    const s = await shown(page);
+    return s.satellites > 0 && s.eventsDrawn > 0 && s.namesReady;
+  }).toBe(true);
+}
+
+test("the landing globe is quiet: satellites as dots, no names, strips, events or place names, and the Earth large", async ({ page }) => {
+  await openGlobe(page);
+  await everythingLoaded(page);
+  // Several layout passes, so a name that was going to be placed would have been.
+  await page.waitForTimeout(1500);
+  const s = await shown(page);
+  expect(s).toMatchObject({ satelliteNames: 0, paint: false, events: 0, placeNames: 0, placeSign: false });
+  expect(s.earthShareOfHeight).toBeGreaterThan(0.7);
+});
+
+test("opening Satellites names them and paints their strips; opening Events draws the marks", async ({ page }) => {
+  await openGlobe(page);
+  await everythingLoaded(page);
+  await openDrawer(page, "Satellites");
+  await expect.poll(async () => (await shown(page)).paint).toBe(true);
+  await expect.poll(async () => (await shown(page)).satelliteNames).toBeGreaterThan(0);
+  // Cesium adds a letter to its atlas a frame after a name first needs it: every letter arrives.
+  await expect.poll(() => page.evaluate(() => window.__eoatlas!.missingLetters())).toEqual([]);
+  await openDrawer(page, "Satellites");
+  await expect.poll(async () => (await shown(page)).satelliteNames).toBe(0);
+  await openDrawer(page, "Events");
+  await expect.poll(async () => (await shown(page)).events).toBeGreaterThan(0);
+});
+
+test("a hidden event cannot be clicked: the ground under it opens instead", async ({ page }) => {
+  await openGlobe(page);
+  await everythingLoaded(page);
+  const etna = await page.evaluate(() => window.__eoatlas!.pageXYOf(14.999, 37.748, 0));
+  expect(etna).not.toBeNull();
+  await page.mouse.click(etna!.x, etna!.y);
+  await expect(page.getByRole("complementary")).toBeVisible();
+  await expect(card(page, "Etna Volcano, Italy")).toHaveCount(0);
+  // An open card names its place with a dot and a sign.
+  await expect.poll(async () => (await shown(page)).placeSign).toBe(true);
+});

@@ -18,25 +18,33 @@ import "@cesium/engine/Source/Widget/CesiumWidget.css";
 import { tileUrlFor } from "../layers/days";
 import { lightingFadeFor, NIGHT_LIGHTS_MIN_VIEW_KM, resolutionScaleFor, viewFade } from "./closeIn";
 import { skipTurnsAboutNoAxis } from "./cameraGuard";
+import { homeHeight } from "./framing";
 import { createTerrain, type Terrain } from "./terrain";
 import { framingLon } from "../satellites/sun";
 import type { Layer } from "../lib/types";
 
 /** ESA's Earth-observation centre at Frascati: where the page opens, with the whole Earth in view. */
 export const HOME = { lat: 41.83, lon: 12.67, name: "ESA ESRIN, Frascati" } as const;
+/** Used only while the window has no size yet; framing.ts's homeHeight fits the Earth to the window. */
 const HOME_HEIGHT_M = 2.45e7;
-/** In a portrait window the field of view is vertical, so the camera comes closer to keep the Earth large. */
-const HOME_HEIGHT_PORTRAIT_M = 1.45e7;
+/** Cesium's default field of view, across the longer side. */
+const DEFAULT_FOV = Math.PI / 3;
 
 /** How far the opening view may turn toward the day-night line: less on a narrow window, where a long turn
  * pushes ESRIN's sign off the edge. */
 const FRAMING_SHIFT_DEG = 45;
 const FRAMING_SHIFT_PORTRAIT_DEG = 18;
 
+/** The landing view's camera height (m) for a window this size: the Earth fills about 80 % of a landscape window's
+ * height, 115 % of a portrait one's width (framing.ts). */
+export const homeHeightM = (width: number, height: number, fov = DEFAULT_FOV): number => homeHeight(width, height, fov) ?? HOME_HEIGHT_M;
+
 /** The opening view: the whole Earth, centred near ESRIN but turned toward the nearer day-night line. */
-export const homeView = (at: Date = new Date(), portrait = false): Cartesian3 =>
-  Cartesian3.fromDegrees(framingLon(HOME.lon, at, portrait ? FRAMING_SHIFT_PORTRAIT_DEG : FRAMING_SHIFT_DEG),
-    HOME.lat - (portrait ? 6 : 10), portrait ? HOME_HEIGHT_PORTRAIT_M : HOME_HEIGHT_M);
+export const homeView = (at: Date, width: number, height: number, fov = DEFAULT_FOV): Cartesian3 => {
+  const portrait = height > width;
+  return Cartesian3.fromDegrees(framingLon(HOME.lon, at, portrait ? FRAMING_SHIFT_PORTRAIT_DEG : FRAMING_SHIFT_DEG),
+    HOME.lat - (portrait ? 6 : 10), homeHeightM(width, height, fov));
+};
 
 /** The real sun's shading (and the ground atmosphere, which fades with it) lifts as the camera comes down past the
  * height where the city lights step aside (closeIn.ts): the night places, the Nile at night among them, are seen
@@ -99,6 +107,8 @@ export function createViewer(container: HTMLElement, creditContainer?: HTMLEleme
     // recommended resolution halves the globe's sharpness, labels and lines included.
     useBrowserRecommendedResolution: false,
     terrainProvider: terrain.provider,
+    // No stock star photograph: the landing globe hangs in plain black (a real sky comes with the looks, phase 2).
+    skyBox: false,
     // Credits sit in the page's own corner, under the caption at the bottom left, clear of the clock and the card.
     ...(creditContainer ? { creditContainer } : {}),
   });
@@ -107,6 +117,9 @@ export function createViewer(container: HTMLElement, creditContainer?: HTMLEleme
   skipTurnsAboutNoAxis(viewer.camera);
   followPixelRatio(viewer);
   const { scene } = viewer;
+  // The sun and moon discs go with the stars; the globe is still lit by the real sun (scene.light), not by the disc.
+  if (scene.sun) scene.sun.show = false;
+  if (scene.moon) scene.moon.show = false;
   const globe = scene.globe;
   globe.baseColor = Color.fromCssColorString("#0b1016");
   globe.enableLighting = true;
@@ -129,7 +142,7 @@ export function createViewer(container: HTMLElement, creditContainer?: HTMLEleme
   ];
   controller.minimumZoomDistance = MIN_ZOOM_M;
   controller.maximumZoomDistance = MAX_ZOOM_M;
-  viewer.camera.setView({ destination: homeView(new Date(), container.clientHeight > container.clientWidth) });
+  viewer.camera.setView({ destination: homeView(new Date(), container.clientWidth, container.clientHeight) });
   return viewer;
 }
 

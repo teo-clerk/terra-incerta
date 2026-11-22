@@ -41,7 +41,7 @@ import { heightToFit } from "./framing";
 import { Chooser } from "./Chooser";
 import { FirstRun, firstRunSeen, rememberFirstRun } from "./FirstRun";
 import { LayerKey } from "../layers/LayerKey";
-import { nowShowing, useCameraHeight, useCameraPitch, useClockDate, useSettledDay, useViewCentre, useViewer } from "./hooks";
+import { nowShowing, useCameraHeight, useCameraPitch, useClockDate, useHomeFraming, useSettledDay, useViewCentre, useViewer } from "./hooks";
 import { LayerList } from "./LayerList";
 import { NowShowing } from "./NowShowing";
 import type { ScreenPoint } from "./picking";
@@ -52,7 +52,7 @@ import { useFontsReady, useMapLayer, usePicking, usePlaceSign, useSatelliteLayer
 import { useImagery } from "./useImagery";
 import { useLayerKey } from "./useLayerKey";
 import { useRideAlong } from "./useRideAlong";
-import type { Drawer } from "./reveal";
+import { reveal, type Drawer } from "./reveal";
 import { useTestHook } from "./useTestHook";
 
 type Props = { registry: Loaded<LayerRegistry>; elements: Loaded<ElementsFile> };
@@ -74,9 +74,6 @@ const TABS: { id: Drawer; label: string; icon: "layers" | "pulse" | "satellite" 
   { id: "places", label: "Places", icon: "pin" },
 ];
 const NAMES_LAYER = "natural_earth_names";
-/** The satellites paint their strips at all times until the clean landing globe (stage 4 of the calm shell) holds them
- * back; their key follows what is painted. */
-const PAINT_SHOWN = true;
 const HOME_PLACE: Place = { lat: HOME.lat, lon: HOME.lon, name: HOME.name };
 const ALL_KINDS = Object.fromEntries(EVENT_KINDS.map((k) => [k, true])) as Record<EventKind, boolean>;
 
@@ -93,6 +90,7 @@ export default function GlobeView({ registry, elements }: Props) {
   const reduceMotion = usePrefersReducedMotion();
   const [clockDate, refreshClock] = useClockDate(viewer);
   const heightKm = useCameraHeight(viewer);
+  const homeKm = useHomeFraming(viewer);
   const centre = useViewCentre(viewer);
   const tilted = useCameraPitch(viewer) > TILTED_ABOVE_DEG;
   const layers = registry.status === "ready" ? registry.data.layers : null;
@@ -130,6 +128,11 @@ export default function GlobeView({ registry, elements }: Props) {
   const satTracked = selectedNorad === null ? null : fleet.tracked.find((t) => t.record.norad === selectedNorad) ?? null;
   const eventId = current?.kind === "event" ? current.id : null;
   const selectedEvent = useMemo(() => (eventId ? live.events.find((e) => e.id === eventId) ?? null : null), [eventId, live.events]);
+  const hasCard = (current?.kind === "satellite" && !!satRecord) || (current?.kind === "event" && !!selectedEvent) || current?.kind === "point";
+  // What the globe draws at a glance and what waits for a tab, a card or a closer look (reveal.ts). Names fade in steps
+  // of a tenth, so zooming does not restyle every name on every camera change.
+  const revealed = reveal({ drawer, card: hasCard && current ? current.kind : null, heightKm, homeKm: homeKm ?? 0 });
+  const namesLevel = Math.round(revealed.names * 10) / 10;
   const feedsReady = Object.values(live.feeds).every((f) => f.status === "ready");
   const feedFailed = Object.values(live.feeds).some((f) => f.status === "error");
   const layerIds = useMemo(() => new Set(layers?.map((l) => l.id) ?? []), [layers]);
@@ -139,10 +142,13 @@ export default function GlobeView({ registry, elements }: Props) {
     .map((r) => [r.norad, r.name.replace(" Michael Freilich", "")])), [fleet.tracked, fleet.missing]);
 
   const satLayer = useSatelliteLayer(viewer, fontsReady, fleet.tracked, setClockWindow);
+  useEffect(() => { satLayer?.setDetail(revealed.satelliteDetail); }, [satLayer, revealed.satelliteDetail]);
+  useEffect(() => { eventLayer?.setVisible(revealed.events); }, [eventLayer, revealed.events]);
   const signText = place.mine ? "You are here" : place.name;
-  usePlaceSign(viewer, fontsReady, point, signText);
-  const sign = useMemo(() => ({ point, text: signText }), [point, signText]);
-  const namesFailed = useMapLayer(viewer, fontsReady, imagery.enabled[NAMES_LAYER] ?? false, places.index, satLayer, sign);
+  usePlaceSign(viewer, fontsReady, point, signText, hasCard);
+  const sign = useMemo(() => (hasCard ? { point, text: signText } : null), [hasCard, point, signText]);
+  const names = useMapLayer(viewer, fontsReady, imagery.enabled[NAMES_LAYER] ?? false, namesLevel, places.index, satLayer, sign);
+  const namesFailed = names.failed;
   // A volcano or sea ice is pictured at its last reported place, as a point would be; a fire as a pair.
   const eventPoint = useMemo(() => {
     if (selectedEvent?.kind !== "volcano" && selectedEvent?.kind !== "ice") return null;
@@ -164,7 +170,8 @@ export default function GlobeView({ registry, elements }: Props) {
   const scenePoint = current?.kind === "point" ? point : current?.kind === "event" ? eventPoint : null;
   const scene = useScene(viewer, scenePoint, sceneAsked, clockDate.getTime(), shownSceneMode);
   const pair = usePair(viewer, current?.kind === "event" ? fireTarget : null, sceneAsked, clockDate.getTime(), pairMode);
-  useTestHook(viewer, satLayer, eventLayer, refreshClock, current?.kind === "event" && fireTarget ? pair : scene);
+  useTestHook(viewer, { satellites: satLayer, events: eventLayer, names: names.layer, sign: !!sign }, refreshClock,
+    current?.kind === "event" && fireTarget ? pair : scene);
 
   // An open event is the place its passes and sign are for: where it was last reported. Keyed on the values, not the
   // event object, which a refreshed feed replaces (that would cancel a fly-in waiting for the pictures).
@@ -264,7 +271,6 @@ export default function GlobeView({ registry, elements }: Props) {
     if (elements.status === "ready" && selectedNorad !== null && !satRecord) close();
   }, [elements.status, selectedNorad, satRecord, close]);
 
-  const hasCard = (current?.kind === "satellite" && !!satRecord) || (current?.kind === "event" && !!selectedEvent) || current?.kind === "point";
   // Opening anything ends the first-run hint for good.
   useEffect(() => {
     if (hasCard && !hinted) { setHinted(true); rememberFirstRun(); }
@@ -506,7 +512,7 @@ export default function GlobeView({ registry, elements }: Props) {
       <div className="hud-foot">
         <div className="hud-corner">
           <NowShowing layer={showing} shown={showing ? imagery.shown[showing.id] ?? null : null}
-            loading={showing ? imagery.loading[showing.id] ?? null : null} paint={PAINT_SHOWN} onOpenLayers={() => showDrawer("layers")}>
+            loading={showing ? imagery.loading[showing.id] ?? null : null} paint={revealed.satelliteDetail} onOpenLayers={() => showDrawer("layers")}>
             <PairKey viewer={viewer} view={pair} active={!drawer} />
             <SceneKey viewer={viewer} view={scene} active={!drawer} />
             {key && (

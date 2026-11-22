@@ -173,7 +173,7 @@ Text must stay readable over anything the globe can put behind it, snow, cloud a
 
 ### Not yet built
 
-This is the system as of stage 3 of the calm shell. These are planned (docs/plans/2026-11-fusion.md, Phase 1) and are not rules yet: the clean landing globe that hides labels and the painted strips until asked (today the strips and their key always show), the invitation that replaces the first-run sign, calmer cards and enter/exit motion.
+This is the system as of stage 4 of the calm shell. These are planned (docs/plans/2026-11-fusion.md, Phase 1) and are not rules yet: the invitation that replaces the first-run sign, calmer cards and enter/exit motion.
 
 ## Colors
 
@@ -234,6 +234,7 @@ Spacing steps are 8, 12, 16, 24 and 40 px; panel padding is 16 px (20 px inside 
 
 ### Named Rules
 **The Chrome Recedes Rule.** Chrome sits in the corners at its content width; the middle of the globe stays clear. Add a control only if it earns a corner place.
+**The Quiet Landing Rule.** The landing globe is a large Earth (about 80 % of a landscape window's height, 115 % of a portrait one's width), centred in the band the chrome leaves free, in plain black, with the satellites as dots. Their names, tracks and painted strips wait for the Satellites tab or a satellite's card; event marks for the Events tab, an event's card or a closer look (below 60 % of the landing height); place names and borders fade in below 75 % of it, or while the Layers list is open. A hovered or selected satellite always keeps its own name and track, and a place sign shows only while a card is open.
 **The Keyboard Path Rule.** Every mark on the globe is also reachable from a drawer list; the drawers are the keyboard route, not an extra.
 
 ## Elevation & Depth
