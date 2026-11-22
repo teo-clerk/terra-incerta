@@ -6,7 +6,9 @@
 // The camera is set only during a flight. A chapter's flight starts from wherever the camera is when it starts (so a
 // view the visitor moved during a pause is flown on from, not jumped back from), and a flight paused half way goes on
 // from the camera's place when play resumes. A chapter entered while paused, or any with reduced motion, is a cut.
-// A stepped clock (format.ts) is set beside the camera, from the story's own time, so it pauses and steps with it.
+// A stepped or sweeping clock (format.ts) is set beside the camera, from the story's own time, so it pauses and steps
+// with it. A ride chapter hands the camera to Cesium's tracked entity (the ride-along) and the story lets go of it on
+// every way out: the next chapter, Previous, the end.
 
 import { JulianDate } from "@cesium/core";
 import type { CesiumWidget } from "@cesium/engine";
@@ -14,7 +16,7 @@ import { useEffect, useMemo, useReducer, useRef, useState, type Dispatch, type R
 import { governorOf } from "../globe/renderGovernor";
 import { poseAt, type Pose } from "./camera";
 import { poseOf, setPose } from "./cameraPose";
-import { stepAt, type Chapter, type Story } from "./format";
+import { stepAt, sweepAt, type Chapter, type Story } from "./format";
 import type { PictureGate } from "./gate";
 import { START, step, type PlaybackAction, type PlaybackState } from "./playback";
 import { chapterTiming, seek, type Timed } from "./timeline";
@@ -51,17 +53,18 @@ export function usePlayback({ viewer, story, reduceMotion, apply, setStatus, key
   // It plays at once: the press that started the story was the visitor's.
   const [state, dispatch] = useReducer((s: PlaybackState, a: PlaybackAction) => step(s, a, timed), { ...START, playing: true });
   const flight = useRef<Flight | null>(null);
-  const stepped = useRef<number | null>(null);
+  // The clock time the story last set, held against the visitor's own clock controls (below).
+  const heldAt = useRef<number | null>(null);
   const gate = gateOf(story.chapters[state.index]);
 
   const place = (elapsedSec: number) => {
     const f = flight.current;
     const s = seek(timed, totalSec > 0 ? elapsedSec / totalSec : 0, start);
     const clock = s ? story.chapters[s.index].clock : "keep";
-    if (s && clock !== "keep" && clock.steps) {
-      const at = stepAt(clock.steps, s.holdProgress);
-      if (stepped.current !== at) { stepped.current = at; stepClock(at); }
-    }
+    const at = !s || clock === "keep" ? null
+      : clock.steps ? stepAt(clock.steps, s.holdProgress)
+        : clock.untilMs !== undefined ? sweepAt({ atMs: clock.atMs, untilMs: clock.untilMs }, s.holdProgress) : null;
+    if (at !== null && heldAt.current !== at) { heldAt.current = at; stepClock(at); }
     if (!f || f.done || !s || !isPose(story.chapters[s.index].camera)) return;
     const p = f.p0 >= 1 ? 1 : clamp01((s.cameraProgress - f.p0) / (1 - f.p0));
     setPose(viewer, poseAt(f.from, timed[s.index].camera, p));
@@ -77,23 +80,37 @@ export function usePlayback({ viewer, story, reduceMotion, apply, setStatus, key
     apply(c);
     setStatus(`Chapter ${state.index + 1} of ${story.chapters.length}: ${c.title}. ${c.text}`);
     flight.current = { from: poseOf(viewer), p0: state.playing ? 0 : 1, done: false };
-    stepped.current = null;
+    heldAt.current = null;
     place(state.elapsedSec);
     // ``place`` reads this render's flight and times; the chapter is entered once per visit, not per render.
   }, [state.visit, state.index, state.playing, state.elapsedSec, story, apply, setStatus, viewer]);
 
-  // A stepped chapter holds its step against the visitor's own clock controls, playing or paused: the clock's
-  // tick puts it back (a running clock keeps the globe drawing, so the tick comes while it runs).
+  // A stepped or sweeping chapter holds its time against the visitor's own clock controls, playing or paused: the
+  // clock's tick puts it back (a running clock keeps the globe drawing, so the tick comes while it runs).
   const chapterClock = story.chapters[state.index].clock;
-  const steps = chapterClock !== "keep" ? chapterClock.steps : undefined;
+  const held = chapterClock !== "keep" && (chapterClock.steps !== undefined || chapterClock.untilMs !== undefined);
   useEffect(() => {
-    if (!steps) return;
+    if (!held) return;
     const hold = () => {
-      const at = stepped.current;
+      const at = heldAt.current;
       if (at !== null && Math.abs(JulianDate.toDate(viewer.clock.currentTime).getTime() - at) > 1) stepClock(at);
     };
     return viewer.clock.onTick.addEventListener(hold);
-  }, [viewer, steps, stepClock]);
+  }, [viewer, held, stepClock]);
+  // A ride chapter hands the camera to the satellite's tracked entity for its visit. Leaving it (the next chapter,
+  // Previous, the end) lets go, before the next chapter's entry reads where the camera is (React runs every effect's
+  // cleanup before any effect's setup); Cesium puts the camera back in the Earth's frame as it lets go. Only the
+  // story's own ride is let go: something else tracked since is left alone.
+  const chapterCamera = story.chapters[state.index].camera;
+  const rideNorad = "ride" in chapterCamera ? chapterCamera.ride : null;
+  useEffect(() => {
+    if (rideNorad === null) return;
+    const entity = viewer.entities.getById(`sat-${rideNorad}`);
+    if (!entity) return;
+    viewer.camera.cancelFlight();
+    viewer.trackedEntity = entity;
+    return () => { if (!viewer.isDestroyed() && viewer.trackedEntity === entity) viewer.trackedEntity = undefined; };
+  }, [viewer, rideNorad, state.visit]);
 
   // The globe keeps drawing while the story's time moves.
   useEffect(() => { governorOf(viewer)?.hold("story", state.playing && !gate); }, [viewer, state.playing, gate]);

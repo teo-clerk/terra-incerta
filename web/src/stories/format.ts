@@ -18,8 +18,9 @@ export interface Chapter {
   camera: Pose | { ride: number };
   /** The clock's time (held, or running at ``speed``), or left as the chapter before set it. ``steps``: held times
    * landed on in turn over the hold (the first is ``atMs``), so a track can be told point by point as fast as the
-   * story moves, not the clock's speeds; the story's own pause, steps and reduced motion hold them too. */
-  clock: { atMs: number; speed?: number; steps?: readonly number[] } | "keep";
+   * story moves, not the clock's speeds; ``untilMs``: the clock swept from ``atMs`` to it over the hold (an orbit
+   * in twenty seconds). Both follow the story's own time, so its pause, steps and reduced motion hold them too. */
+  clock: { atMs: number; speed?: number; steps?: readonly number[]; untilMs?: number } | "keep";
   /** Registry rows drawn over the visitor's switches. */
   layers: readonly string[];
   wind?: boolean;
@@ -52,7 +53,7 @@ export interface StoryContext {
 /** The site's feeds, by the names their files have. */
 export const FEEDS: ReadonlySet<string> = new Set(["catalogue", "launches", "perimeters", "fires", "cyclones-gdacs", "cyclones-nhc", "wind"]);
 /** Sources that are neither a row nor a feed: NASA's event tracker, read by the page, and the Sentinel-2 archive. */
-const OTHER_SOURCES: ReadonlySet<string> = new Set(["eonet", "sentinel2"]);
+const OTHER_SOURCES: ReadonlySet<string> = new Set(["eonet", "sentinel2", "elements"]);
 const MAX_CHAPTERS = 8;
 const MAX_TEXT = 500;
 const MAX_TITLE = 80;
@@ -98,8 +99,28 @@ function chapterProblems(c: Chapter, ctx: StoryContext): string[] {
       if (span && (atMs < span.fromMs || atMs > span.toMs)) out.push(`${f} has nothing at its time`);
     }
     if (c.clock.steps) out.push(...stepProblems(c.clock, c.families ?? [], ctx));
+    if (c.clock.untilMs !== undefined) out.push(...sweepProblems(c.clock, c.holdSec, ctx));
   }
   return out;
+}
+
+function sweepProblems(clock: { atMs: number; speed?: number; steps?: readonly number[]; untilMs?: number }, holdSec: number, ctx: StoryContext): string[] {
+  const until = Number(clock.untilMs);
+  const out: string[] = [];
+  if (clock.speed !== undefined && clock.speed > 0) out.push("its clock both runs and sweeps");
+  if (clock.steps) out.push("its clock both steps and sweeps");
+  if (!Number.isFinite(until) || until <= clock.atMs) return [...out, "its clock's sweep does not move forward"];
+  const w = ctx.window;
+  if (w && until > w.stopMs) out.push("its sweep ends outside the clock's window");
+  if (!(holdSec > 0) || (until - clock.atMs) / 1000 / holdSec > MAX_SPEED) out.push(`its sweep is faster than ${MAX_SPEED} times`);
+  return out;
+}
+
+/** Where a sweeping clock is, ``holdProgress`` (0 to 1) through its chapter's hold: at its time through the flight,
+ * at its end as the hold ends. */
+export function sweepAt(clock: { atMs: number; untilMs: number }, holdProgress: number): number {
+  const p = Math.max(0, Math.min(1, Number(holdProgress) || 0));
+  return clock.atMs + (clock.untilMs - clock.atMs) * p;
 }
 
 function stepProblems(clock: { atMs: number; speed?: number; steps?: readonly number[] }, families: readonly Family[], ctx: StoryContext): string[] {

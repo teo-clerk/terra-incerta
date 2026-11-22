@@ -21,7 +21,8 @@ import { lastLocalTime, sightById, type Sight } from "../place/sights";
 import { SearchBox } from "../place/SearchBox";
 import { useElevation } from "../place/useElevation";
 import { usePlaceIndex } from "../place/usePlaceIndex";
-import { positionUnreliable, subPoint } from "../satellites/orbit";
+import { gate, positionUnreliable, subPoint, type Tracked } from "../satellites/orbit";
+import type { StorySubject } from "../stories/handle";
 import { solarElevationDeg } from "../satellites/sun";
 import type { Mode } from "../sentinel2/bands";
 import { PairKey } from "../sentinel2/PairKey";
@@ -215,7 +216,8 @@ export default function GlobeView({ registry, elements }: Props) {
     .map((r) => [r.norad, r.name.replace(" Michael Freilich", "")])), [fleet.tracked, fleet.missing]);
 
   const satLayer = useSatelliteLayer(viewer, fontsReady, fleet.tracked, fleet.errorModel, setClockWindow);
-  useEffect(() => { satLayer?.setDetail(revealed.satelliteDetail); }, [satLayer, revealed.satelliteDetail]);
+  const painted = revealed.satelliteDetail || telling.paint;
+  useEffect(() => { satLayer?.setDetail(painted); }, [satLayer, painted]);
   useEffect(() => { eventLayer?.setVisible(revealed.events); }, [eventLayer, revealed.events]);
   const signText = place.mine ? "You are here" : place.name;
   // The open card's place, named on the globe; an event's card has its own mark and label there instead.
@@ -513,11 +515,9 @@ export default function GlobeView({ registry, elements }: Props) {
     openEvent(event, false);
     seeFromOrbit(event);
   };
-  // "Play the story": today's wildfire or storm told in chapters. Whatever moves the camera now stops, so it is not fought.
-  const playStory = (s: Story) => {
-    if (s.kind !== "event" || !viewer) return;
-    const event = live.events.find((e) => e.id === s.event.id) ?? s.event;
-    if (event.kind !== "fire" && event.kind !== "storm") return;
+  // A story starts: whatever moves the camera now stops, so it is not fought.
+  const startStory = (subject: StorySubject) => {
+    if (!viewer) return;
     setStory(null);
     endFirstVisit();
     ride.stop();
@@ -525,7 +525,23 @@ export default function GlobeView({ registry, elements }: Props) {
     viewer.camera.cancelFlight();
     // A card's yes still waiting for its pictures must not fly the camera off in the middle of the story.
     flyWhenFound.current = false;
-    telling.begin({ kind: event.kind === "storm" ? "storm" : "wildfire", event });
+    telling.begin(subject);
+  };
+  // "Play the story": today's wildfire or storm told in chapters.
+  const playStory = (s: Story) => {
+    if (s.kind !== "event") return;
+    const event = live.events.find((e) => e.id === s.event.id) ?? s.event;
+    if (event.kind === "fire" || event.kind === "storm") startStory({ kind: event.kind === "storm" ? "storm" : "wildfire", event });
+  };
+  // "Ride one orbit", from the satellite's card: the card and any drawer close (either open ends a story), and the
+  // card's place and row go with it, so the story's pass is the card's.
+  const rideOrbit = (t: Tracked) => {
+    if (!viewer) return;
+    const startMs = JulianDate.toDate(viewer.clock.currentTime).getTime();
+    close();
+    setDrawer(null);
+    startStory({ kind: "satellite", satellite: t, place: { lat: place.lat, lon: place.lon, name: place.mine ? "your location" : place.name },
+      row: rows.find((r) => r.key === String(t.record.norad)) ?? null, startMs });
   };
   // The story's own yes is the card's, without the card's first flight: the chapter has its own camera.
   const storyAsk = () => { flyWhenFound.current = false; setSceneAsked(true); };
@@ -699,7 +715,8 @@ export default function GlobeView({ registry, elements }: Props) {
       {current?.kind === "satellite" && satRecord && (
         <SatelliteSlot {...common} record={satRecord} t={satTracked} placeName={place.mine ? "your location" : place.name}
           riding={ride.riding === satRecord.norad} enabled={imagery.enabled}
-          onRide={(on) => (on ? ride.start(satRecord.norad) : ride.stop())} onBeneath={() => seeBeneath(satTracked)} onLayers={setLayers} />
+          onRide={(on) => (on ? ride.start(satRecord.norad) : ride.stop())} onBeneath={() => seeBeneath(satTracked)} onLayers={setLayers}
+          onOrbit={satTracked && satRecord.swath.kind !== "track" && gate(satTracked, clockDate).draw ? () => rideOrbit(satTracked) : null} />
       )}
       {current?.kind === "object" && objectRecord && objectLoaded && (
         <ObjectCard key={`${objectLoaded.feed}-${objectRecord.norad}`} object={objectRecord} loaded={objectLoaded} at={clockDate} now={new Date()}
@@ -725,7 +742,7 @@ export default function GlobeView({ registry, elements }: Props) {
           onPlay={offered.kind === "event" && (offered.event.kind === "fire" || offered.event.kind === "storm") ? () => playStory(offered) : undefined} />}
         <div className="hud-corner">
           <NowShowing layer={showing} shown={showing ? imagery.shown[showing.id] ?? null : null}
-            loading={showing ? imagery.loading[showing.id] ?? null : null} clockMs={clockMs} paint={revealed.satelliteDetail} onOpenLayers={() => showDrawer("layers")}
+            loading={showing ? imagery.loading[showing.id] ?? null : null} clockMs={clockMs} paint={painted} onOpenLayers={() => showDrawer("layers")}
             lookText={lookText}>
             <PairKey viewer={viewer} view={pair} active={!drawer} />
             <SceneKey viewer={viewer} view={scene} active={!drawer} />

@@ -13,6 +13,7 @@ const FEED_WORDS: Readonly<Record<string, string>> = {
   "cyclones-nhc": "NOAA's National Hurricane Center",
   wind: "NOAA's GFS wind forecast",
   sentinel2: "Copernicus Sentinel-2 pictures",
+  elements: "CelesTrak's orbit elements",
 };
 
 const list = (items: readonly string[]) =>

@@ -3,7 +3,7 @@
 
 import { Cartesian3, Math as CesiumMath } from "@cesium/core";
 import { PerspectiveFrustum, type CesiumWidget } from "@cesium/engine";
-import { fitInBand, type Rect } from "../globe/framing";
+import { EARTH_RADIUS_M, fitInBand, landingPitch, type Rect } from "../globe/framing";
 import { ONE_SHEET_QUERY } from "../globe/flight";
 import { metresPerDegreeLon } from "../sentinel2/grid";
 import { regionAround } from "../sentinel2/stac";
@@ -65,6 +65,28 @@ export function viewOver(viewer: CesiumWidget, r: { west: number; south: number;
     lat: Math.max(-89, Math.min(89, (r.north + r.south) / 2 + f.northM / METRES_PER_DEGREE_LAT)),
     lon: normalizeLongitude((r.east + r.west) / 2 + f.eastM / metresPerDegreeLon(mid)),
     alt: f.alt,
+  };
+}
+
+/** The share of the room beside the panel that the whole Earth's disc spans. */
+const DISC_SHARE = 0.9;
+
+/** The whole Earth's disc beside the story's panel, centred on a point: the camera above it at the height where the
+ * disc fills the band's height (or the room either side of the canvas's middle, where the disc's centre stays), tilted
+ * past straight down so the centre shows in the band's middle, as the landing view is (framing.ts, landingPitch). A
+ * box this size cannot be framed flat (viewOver): looking straight down, the Earth's centre is always the canvas's. */
+export function discBeside(viewer: CesiumWidget, lat: number, lon: number): Pose {
+  const band = storyBand(viewer);
+  const width = viewer.canvas.clientWidth, height = viewer.canvas.clientHeight;
+  const frustum = viewer.camera.frustum;
+  const fovy = (frustum instanceof PerspectiveFrustum ? frustum.fovy : undefined) ?? Math.PI / 3;
+  const focal = height / 2 / Math.tan(fovy / 2);
+  const middle = width / 2;
+  const room = Math.min((band.bottom - band.top) / 2, band.right > middle ? band.right - middle : Infinity, middle > band.left ? middle - band.left : Infinity);
+  const alpha = Math.atan(Math.max(20, DISC_SHARE * room) / focal);
+  return {
+    lat: Math.max(-89, Math.min(89, lat)), lon: normalizeLongitude(lon), alt: EARTH_RADIUS_M / Math.sin(alpha) - EARTH_RADIUS_M,
+    heading: 0, pitch: CesiumMath.toDegrees(landingPitch(height, band.top, band.bottom, fovy)), roll: 0,
   };
 }
 

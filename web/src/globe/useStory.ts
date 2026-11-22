@@ -39,8 +39,11 @@ export interface Telling {
   pairMode: Mode | null;
   /** Holds the clock at a moment (a 10 m picture's), if the clock's window reaches it; false if it does not. */
   holdClock: (ms: number) => boolean;
-  /** Sets the clock to a stepped chapter's step and holds it there (the visitor's play may have set it running). */
+  /** Sets the clock to a stepped chapter's step, or a sweeping one's moment, and holds it there (the visitor's play
+   * may have set it running). */
   stepClock: (ms: number) => void;
+  /** A satellite's story paints the strips beneath the satellites, as their card does (globe/reveal.ts). */
+  paint: boolean;
   handle: MutableRefObject<StoryHandle | null>;
   begin: (subject: StorySubject) => void;
   apply: (chapter: Chapter) => void;
@@ -53,7 +56,7 @@ type GiveBack = { clockMs: number; multiplier: number; animate: boolean; speed: 
 const NONE: readonly string[] = [];
 const sameIds = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((id, i) => id === b[i]);
 /** The files a subject's story may tell of: fetched when it starts, so its chapters can be built. */
-const WANTS: Readonly<Record<StorySubject["kind"], readonly Family[]>> = { wildfire: ["fires"], storm: ["cyclones"] };
+const WANTS: Readonly<Record<StorySubject["kind"], readonly Family[]>> = { wildfire: ["fires"], storm: ["cyclones"], satellite: [] };
 const wantsOf = (s: StorySubject | null): readonly Family[] => (s ? WANTS[s.kind] : NONE as readonly Family[]);
 
 export function useStory({ viewer, refreshClock, clockWindow, speed, playing, setSpeed, setPlaying }: Deps): Telling {
@@ -65,6 +68,8 @@ export function useStory({ viewer, refreshClock, clockWindow, speed, playing, se
   const [picture, setPicture] = useState<Chapter["picture"] | null>(null);
   const handle = useRef<StoryHandle | null>(null);
   const giveBack = useRef<GiveBack | null>(null);
+  // Between the end and the player's unmount a clock tick may still ask to hold the story's time: it is not held.
+  const telling = useRef(false);
 
   const setClockTo = useCallback((ms: number) => {
     if (!viewer) return;
@@ -76,6 +81,7 @@ export function useStory({ viewer, refreshClock, clockWindow, speed, playing, se
   const begin = useCallback((s: StorySubject) => {
     if (!viewer) return;
     // A second story started over a first keeps the first's record: what is given back is what the visitor had.
+    telling.current = true;
     giveBack.current ??= {
       clockMs: JulianDate.toDate(viewer.clock.currentTime).getTime(), multiplier: viewer.clock.multiplier,
       animate: viewer.clock.shouldAnimate, speed, playing, wallMs: Date.now(),
@@ -100,6 +106,7 @@ export function useStory({ viewer, refreshClock, clockWindow, speed, playing, se
   const end = useCallback(() => {
     const g = giveBack.current;
     giveBack.current = null;
+    telling.current = false;
     setSubject(null);
     setLayers(NONE);
     setWind(false);
@@ -122,12 +129,15 @@ export function useStory({ viewer, refreshClock, clockWindow, speed, playing, se
     return true;
   }, [viewer, clockWindow, setClockTo, setPlaying]);
 
+  // Set every frame while a chapter sweeps, so the panels' clock is left to its own sampling (useClockDate) rather than
+  // re-rendering the page each frame.
   const stepClock = useCallback((ms: number) => {
-    if (!viewer) return;
-    setClockTo(ms);
+    if (!viewer || !telling.current) return;
+    const lo = clockWindow?.start.getTime() ?? Number.NEGATIVE_INFINITY, hi = clockWindow?.stop.getTime() ?? Number.POSITIVE_INFINITY;
+    viewer.clock.currentTime = JulianDate.fromDate(new Date(Math.min(hi, Math.max(lo, ms))));
     viewer.clock.shouldAnimate = false;
-    setPlaying(false);
-  }, [viewer, setClockTo, setPlaying]);
+    if (playing) setPlaying(false);
+  }, [viewer, clockWindow, playing, setPlaying]);
 
   const event = picture && subject?.kind === "wildfire" ? subject.event : null;
   const pairTarget = useMemo<FireTarget | null>(() => {
@@ -139,5 +149,5 @@ export function useStory({ viewer, refreshClock, clockWindow, speed, playing, se
 
   const wantsKey = wantsOf(subject).join(",");
   const families = useMemo(() => ({ wants: wantsKey ? (wantsKey.split(",") as Family[]) : (NONE as readonly Family[]), shows }), [wantsKey, shows]);
-  return { subject, layers, wind, families, status, pairTarget, pairMode, holdClock, stepClock, handle, begin, apply, end, setStatus };
+  return { subject, layers, wind, families, status, pairTarget, pairMode, holdClock, stepClock, paint: subject?.kind === "satellite", handle, begin, apply, end, setStatus };
 }

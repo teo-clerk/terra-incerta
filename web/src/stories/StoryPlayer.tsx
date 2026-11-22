@@ -17,7 +17,8 @@ import { regionAround } from "../sentinel2/stac";
 import type { PairView } from "../sentinel2/usePair";
 import { boxText } from "../sentinel2/words";
 import { Icon } from "../ui/Icon";
-import { pictureView, viewOver } from "./cameraPose";
+import { discBeside, pictureView, viewOver } from "./cameraPose";
+import { satelliteStory } from "./satelliteStory";
 import { storyProblems, type Story } from "./format";
 import { pictureGate } from "./gate";
 import type { StoryReport, StorySubject } from "./handle";
@@ -54,10 +55,18 @@ const REPORT_BASE = { id: null, chapters: [], problems: [], note: null, index: 0
 
 type Gathered = { fires: FiresView["storyFires"]; cyclones: CyclonesView["storyCyclones"] };
 
+/** The story's name and its kicker's word: the event's, or the satellite's. */
+const titleOf = (s: StorySubject) => (s.kind === "satellite" ? s.satellite.record.name : s.event.title);
+const kindOf = (s: StorySubject) => (s.kind === "satellite" ? "Satellite" : kindWord(s.event));
+
 /** The story, once what it is built from has arrived; null until then. Its cameras are framed beside the panel on
  * this screen, measured now. */
 function build(viewer: CesiumWidget, subject: StorySubject, gathered: Gathered, window: { startMs: number; stopMs: number } | null,
-  layers: readonly Layer[]): Built | null {
+  layers: readonly Layer[], reduceMotion: boolean): Built | null {
+  if (subject.kind === "satellite") {
+    const story = satelliteStory(subject, { window, frame: (box) => viewOver(viewer, box), disc: (lat, lon) => discBeside(viewer, lat, lon), reduceMotion });
+    return { story, problems: storyProblems(story, { layers, window }) };
+  }
   if (subject.kind === "storm") {
     if (gathered.cyclones === "loading") return null;
     const cyclones = gathered.cyclones === "failed" ? null : gathered.cyclones;
@@ -80,7 +89,7 @@ export default function StoryPlayer({ viewer, telling, subject, layers, clockWin
   const [built, setBuilt] = useState<Built | null>(null);
   if (!built && !windowPending) {
     const window = clockWindow ? { startMs: clockWindow.start.getTime(), stopMs: clockWindow.stop.getTime() } : null;
-    const b = build(viewer, subject, { fires, cyclones }, window, layers);
+    const b = build(viewer, subject, { fires, cyclones }, window, layers, reduceMotion);
     if (b) setBuilt(b);
   }
   const report = useRef<StoryReport>({ ...REPORT_BASE, phase: "preparing" });
@@ -90,7 +99,8 @@ export default function StoryPlayer({ viewer, telling, subject, layers, clockWin
     return () => { handle.current = null; };
   }, [handle]);
   const panel = useRef<HTMLElement | null>(null);
-  const kicker = `Story · ${kindWord(subject.event)}`;
+  const kicker = `Story · ${kindOf(subject)}`;
+  const title = titleOf(subject);
   const waiting = !built || built.problems.length > 0;
   const refusal = built && built.problems.length > 0 ? `This story can't be played as it stands: ${built.problems.join("; ")}.` : null;
   const { setStatus } = telling;
@@ -105,10 +115,10 @@ export default function StoryPlayer({ viewer, telling, subject, layers, clockWin
   });
   if (waiting) {
     return (
-      <section ref={panel} className="story-panel" aria-label={`Story: ${subject.event.title}`} tabIndex={-1}>
+      <section ref={panel} className="story-panel" aria-label={`Story: ${title}`} tabIndex={-1}>
         <header className="story-head">
           <p className="story-kicker">{kicker}</p>
-          <h2 className="story-title">{subject.event.title}</h2>
+          <h2 className="story-title">{title}</h2>
           <button type="button" className="tile-button icon-only story-close" onClick={onEnd} aria-label="End the story" title="End the story (Escape)">
             <Icon name="close" size={16} />
           </button>
@@ -136,8 +146,9 @@ function Playing({ viewer, telling, subject, story, kicker, layers, reduceMotion
   const gateOf = (c: Story["chapters"][number]) => pictureGate(c, { asked, pair: view.state.kind, burn: view.burn.kind, severity });
   const playback = usePlayback({ viewer, story, reduceMotion, apply, setStatus, keyScope, panel, gateOf, stepClock });
   const { state, dispatch, totalSec, gate } = playback;
-  const at = latestReport(subject.event);
-  const box = boxText(regionAround(at.lat, at.lon));
+  // Only an event's story has 10 m chapters, over the box around its latest report.
+  const at = subject.kind === "satellite" ? null : latestReport(subject.event);
+  const box = at ? boxText(regionAround(at.lat, at.lon)) : "";
   const shown = usePictureChapter({ story, state, gate, view, box, holdClock, setStatus });
   const retry = shown?.retry === "search" ? view.retry : shown?.retry === "count" ? view.remeasure : null;
   const playButton = useRef<HTMLButtonElement | null>(null);

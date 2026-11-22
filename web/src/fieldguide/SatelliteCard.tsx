@@ -30,6 +30,8 @@ type Props = {
   onRide: (on: boolean) => void;
   /** While riding, "See the newest picture here": the ground beneath, in the point card (null when not offered). */
   onBeneath: (() => void) | null;
+  /** "Ride one orbit": its story (stories/satelliteStory.ts); null for a satellite with no strip, or not drawn now. */
+  onOrbit: (() => void) | null;
   onSee: (layerIds: string[], on: boolean) => void;
   onBack: (() => void) | null;
   onClose: () => void;
@@ -82,7 +84,7 @@ function HowSure({ t, record, now, errorModel }: { t: Tracked | null; record: Sa
   );
 }
 
-export function SatelliteCard({ t, record, now, errorModel, rows, issued, placeName, places, riding, seeing, onRide, onBeneath, onSee, onBack, onClose }: Props) {
+export function SatelliteCard({ t, record, now, errorModel, rows, issued, placeName, places, riding, seeing, onRide, onBeneath, onOrbit, onSee, onBack, onClose }: Props) {
   const mission = missionFor(record);
   const status = satelliteStatus(t, record, now);
   const facts = t ? orbitFacts(t, now) : null;
@@ -96,6 +98,11 @@ export function SatelliteCard({ t, record, now, errorModel, rows, issued, placeN
         {flying && (
           <button type="button" className={riding ? "tile-button" : "sign-button small"} aria-pressed={riding} onClick={() => onRide(!riding)}>
             <Icon name="follow" size={18} /><span>Ride along</span>
+          </button>
+        )}
+        {flying && onOrbit && (
+          <button type="button" className="tile-button" onClick={onOrbit}>
+            <Icon name="satellite" size={18} /><span>Ride one orbit</span>
           </button>
         )}
         {riding && onBeneath && (

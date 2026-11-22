@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { stepAt, storyProblems, type Chapter, type Story, type StoryContext } from "./format";
+import { stepAt, storyProblems, sweepAt, type Chapter, type Story, type StoryContext } from "./format";
 
 const registry = JSON.parse(readFileSync(new URL("../../public/data/layers.json", import.meta.url), "utf8")) as { layers: StoryContext["layers"] };
 const DAY = 86_400_000;
@@ -68,6 +68,30 @@ describe("a story the player may play", () => {
     expect(storyProblems(story([chapter({ camera: { ride: 0 } })]), CTX)).toEqual(["chapter 1: it rides no satellite"]);
     expect(storyProblems(story(Array.from({ length: 9 }, () => chapter())), CTX)).toEqual(["a story has 1 to 8 chapters"]);
     expect(storyProblems(story([]), CTX)).toEqual(["a story has 1 to 8 chapters"]);
+  });
+});
+
+describe("a clock that sweeps through a span over the chapter's hold", () => {
+  const H = 3_600_000;
+  it("may play when it moves forward, inside the window, no faster than 3600 times", () => {
+    expect(storyProblems(story([chapter({ clock: { atMs: NOW, untilMs: NOW + H }, holdSec: 10 })]), CTX)).toEqual([]);
+  });
+
+  it("refuses a sweep that stands still or goes back, ends outside the window, races, or also runs or steps", () => {
+    expect(storyProblems(story([chapter({ clock: { atMs: NOW, untilMs: NOW } })]), CTX)).toEqual(["chapter 1: its clock's sweep does not move forward"]);
+    expect(storyProblems(story([chapter({ clock: { atMs: NOW + 6 * DAY + 23 * H, untilMs: NOW + 7 * DAY + H }, holdSec: 10 })]), CTX))
+      .toEqual(["chapter 1: its sweep ends outside the clock's window"]);
+    expect(storyProblems(story([chapter({ clock: { atMs: NOW, untilMs: NOW + 11 * H }, holdSec: 10 })]), CTX))
+      .toEqual(["chapter 1: its sweep is faster than 3600 times"]);
+    expect(storyProblems(story([chapter({ clock: { atMs: NOW, untilMs: NOW + H }, holdSec: 0 })]), CTX)).toEqual(["chapter 1: its sweep is faster than 3600 times"]);
+    expect(storyProblems(story([chapter({ clock: { atMs: NOW, untilMs: NOW + H, speed: 60 }, holdSec: 10 })]), CTX)).toEqual(["chapter 1: its clock both runs and sweeps"]);
+    expect(storyProblems(story([chapter({ clock: { atMs: NOW, untilMs: NOW + H, steps: [NOW] }, holdSec: 10 })]), CTX)).toEqual(["chapter 1: its clock both steps and sweeps"]);
+  });
+
+  it("is at its time through the flight and at its end as the hold ends", () => {
+    const clock = { atMs: 1000, untilMs: 2000 };
+    expect([0, 0.25, 0.5, 1, 1.5, -1].map((p) => sweepAt(clock, p))).toEqual([1000, 1250, 1500, 2000, 2000, 1000]);
+    expect(sweepAt(clock, Number.NaN)).toBe(1000);
   });
 });
 

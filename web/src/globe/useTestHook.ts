@@ -23,6 +23,8 @@ declare global {
       frameStats: () => FrameStats;
       /** Whether the globe's tiles for this view have all loaded (Cesium's own count), whatever the hour's lighting. */
       tilesLoaded: () => boolean;
+      /** The entity the camera rides (Cesium's tracked entity), or null. */
+      trackedId: () => string | null;
       /** What the cyclone layer draws now (cyclones/cycloneLayer.ts), or null before it is added. */
       cyclonesDrawn: () => { marks: number; tracks: number; forecasts: number; cones: number } | null;
       jumpDays: (d: number) => void;
@@ -129,6 +131,7 @@ export function useTestHook(viewer: CesiumWidget | null, layers: Layers, refresh
     window.__eoatlas = {
       frameStats: frames.stats,
       tilesLoaded: () => viewer.scene.globe.tilesLoaded,
+      trackedId: () => viewer.trackedEntity?.id ?? null,
       cyclonesDrawn: () => {
         type Counted = { drawn: () => { marks: number; tracks: number; forecasts: number; cones: number } };
         const layer = layersRef.current.families.find((l): l is Nearable & Counted => typeof (l as Partial<Counted>).drawn === "function");

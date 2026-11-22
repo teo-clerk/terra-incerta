@@ -38,17 +38,18 @@ type SatelliteSlot = Common & {
   onRide: (on: boolean) => void;
   /** While riding: opens the point card at the ground beneath (offered for Sentinel-2, whose pictures this site reads). */
   onBeneath: () => void;
+  onOrbit: (() => void) | null;
   onLayers: (ids: string[], on: boolean) => void;
 };
 
-export function SatelliteSlot({ record, t, now, rows, fleet, places, placeName, riding, enabled, onRide, onBeneath, onLayers, onBack, onClose }: SatelliteSlot) {
+export function SatelliteSlot({ record, t, now, rows, fleet, places, placeName, riding, enabled, onRide, onBeneath, onOrbit, onLayers, onBack, onClose }: SatelliteSlot) {
   const mission = missionFor(record);
   const sees = mission?.seesLayers ?? [];
   const own = useMemo(() => rows.filter((r) => r.key === String(record.norad)), [rows, record.norad]);
   return (
     <SatelliteCard key={record.norad} t={t} record={record} now={now} errorModel={fleet.errorModel} rows={own} issued={fleet.issued}
       placeName={placeName} places={places} riding={riding} seeing={sees.length > 0 && sees.every((id) => enabled[id])}
-      onRide={onRide} onBeneath={mission?.key === "Sentinel-2" ? onBeneath : null} onSee={onLayers} onBack={onBack} onClose={onClose} />
+      onRide={onRide} onBeneath={mission?.key === "Sentinel-2" ? onBeneath : null} onOrbit={onOrbit} onSee={onLayers} onBack={onBack} onClose={onClose} />
   );
 }
 
