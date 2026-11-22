@@ -31,3 +31,23 @@ export function stepped(value: number, key: string): number | null {
   if (key === "End") return SPLIT_STEPS;
   return key in STEP ? clamp(value + STEP[key]) : null;
 }
+
+/** The globes whose divider the visitor has moved since its pictures were laid (usePair.ts forgets it then): from then
+ * on it stays where they put it, coming back from severity too. */
+export const dividerMoved = new WeakSet<object>();
+
+/** The divider is kept this share of the width from either edge, so both pictures always show. */
+const START_EDGE = 0.1;
+
+/** Where the divider starts, as a share of the width, for the box's middle ``x`` pixels from the canvas's left: null
+ * (leave it where it is) when that middle is off the screen. */
+export function startShare(x: number | null, width: number): number | null {
+  if (x === null || !Number.isFinite(x) || !(width > 0) || x < 0 || x > width) return null;
+  return Math.min(1 - START_EDGE, Math.max(START_EDGE, x / width));
+}
+
+/** A box's middle; its longitudes may run past 180° (a box over the antimeridian), the middle's is brought back. */
+export function boxMiddle(r: { west: number; south: number; east: number; north: number }): { lon: number; lat: number } {
+  const lon = (r.west + r.east) / 2;
+  return { lon: lon > 180 ? lon - 360 : lon < -180 ? lon + 360 : lon, lat: (r.south + r.north) / 2 };
+}

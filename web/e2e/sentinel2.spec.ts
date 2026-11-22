@@ -10,6 +10,17 @@ import { card, CORS, isoSecond, NOW_MS, openGlobe, searchFor, seriousProblems } 
 // fixture COGs written in GDAL's layout (make s2-fixtures), so the test checks the bytes, the geometry and the words.
 
 type Rgb = [number, number, number];
+
+/** The divider's place, from its spoken value, in percent of the globe's width. */
+const dividerPercent = async (page: Page) =>
+  Number((await page.getByRole("slider", { name: "Before and after divider" }).getAttribute("aria-valuetext"))!.match(/^(\d+) %/)![1]);
+/** Where the middle of the fire's box (41.80–42.00° N, 12.35–12.65° E) is on screen, in percent of the globe's width. */
+const boxMiddlePercent = (page: Page) => page.evaluate(() => {
+  const p = window.__eoatlas!.pageXYOf(12.5, 41.9, 0);
+  const c = document.querySelector(".cesium-widget canvas")!.getBoundingClientRect();
+  return p ? ((p.x - c.left) / c.width) * 100 : Number.NaN;
+});
+
 const S2_PREFIX = "https://e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com/sentinel-2-c1-l2a/";
 const STAC = "https://earth-search.aws.element84.com/v1/search";
 type Role = "red" | "nir" | "nir08" | "swir22";
@@ -338,7 +349,9 @@ test("a fire's pictures before and after lie side by side under a divider the ke
   const divider = page.getByRole("slider", { name: "Before and after divider" });
   await fire.getByRole("button", { name: "Move it with the keys" }).click();
   await expect(divider).toBeFocused();
-  await expect(divider).toHaveAttribute("aria-valuetext", `50 %: before ${formatDate(BEFORE)} to the left, after ${formatDate(AFTER)} to the right`);
+  await expect(divider).toHaveAttribute("aria-valuetext", new RegExp(`^\\d+ %: before ${formatDate(BEFORE)} to the left, after ${formatDate(AFTER)} to the right$`));
+  // It starts through the middle of the box on screen, wherever the card's flight framed it.
+  await expect.poll(async () => Math.abs((await dividerPercent(page)) - (await boxMiddlePercent(page)))).toBeLessThanOrEqual(2);
   await page.keyboard.press("Home");
   await expect.poll(() => rgbAtBurn(page).then((c) => close(c, infraredOf(SCENE.after.burnt))), { timeout: 30_000 }).toBe(true);
   await page.keyboard.press("End");
@@ -452,6 +465,10 @@ test("agreed, the story's 10 m chapters show the pair at the card's box, then th
   await expect.poll(async () => Math.abs((await page.evaluate(() => window.__eoatlas!.clockMs())) - AFTER.getTime())).toBeLessThanOrEqual(1);
   await expect.poll(() => page.evaluate(() => window.__eoatlas!.cameraHeightKm()), { timeout: 30_000 }).toBeLessThan(60);
   await expect(page.getByRole("slider", { name: "Before and after divider" })).toBeVisible();
+  // Framed beside the panel, off the globe's middle, the box still has the divider through its middle, so both
+  // pictures show.
+  await expect.poll(async () => Math.abs((await dividerPercent(page)) - (await boxMiddlePercent(page))), { timeout: 30_000 }).toBeLessThanOrEqual(2);
+  expect(await boxMiddlePercent(page)).toBeLessThan(45);
   await expect.poll(() => rgbAtBurn(page).then((c) => close(c, infraredOf(SCENE.reflectance.nw))), { timeout: 45_000 }).toBe(true);
 
   // Severity: its time waits for the count, then the square is High and the area is given by class.

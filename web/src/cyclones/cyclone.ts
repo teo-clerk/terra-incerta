@@ -4,6 +4,7 @@
 // the clock's time, which part of its track and forecast existed then, and its cone's ink by the forecast's age.
 
 import { stormKey } from "../events/match";
+import { cleanName } from "../globe/selection";
 import { greatCircleKm } from "../events/track";
 import { isHttpsOrNull } from "../feeds/links";
 import { CYCLONE_TRACKLESS_WITHIN_MS } from "../families/clockRules";
@@ -93,8 +94,14 @@ function isCycloneRecord(v: unknown): v is CycloneRecord {
 export const isCycloneRecords = (v: unknown): v is CycloneRecord[] =>
   Array.isArray(v) && v.length <= MAX_CYCLONES && v.every(isCycloneRecord) && hasUniqueIds(v);
 
+/** The file's words as they will be printed (chapters, cards, names on the globe): control and direction-override
+ * characters gone, whitespace collapsed, no longer than the file may hold (a name, 80 characters; selection.ts cleanName);
+ * the file is checked, not trusted. */
+const words = (v: string | null): string | null => (v === null ? null : cleanName(v, MAX_TEXT) || null);
+
 export const decodeCyclones = (records: readonly CycloneRecord[], source: CycloneSource): Cyclone[] => records.map((r) => ({
-  ...r, source, key: stormKey(r.name), issuedMs: r.issued ? Date.parse(r.issued) : null,
+  ...r, name: cleanName(r.name) || r.id, title: words(r.title), countries: words(r.countries), agency: words(r.agency), severity: words(r.severity),
+  source, key: stormKey(cleanName(r.name)), issuedMs: r.issued ? Date.parse(r.issued) : null,
   trackMs: r.track.map((p) => Date.parse(p.at)), forecastMs: r.forecast.map((p) => Date.parse(p.at)),
 }));
 

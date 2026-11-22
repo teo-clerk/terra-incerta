@@ -36,10 +36,10 @@ const SAME_POINT_DEG = 1e-4;
 const COORD_DIGITS = 4;
 
 /** A name from a link, made safe to print: control and direction-override characters removed, whitespace
- * collapsed, and cut to MAX_NAME characters without splitting one in half. */
-export function cleanName(text: string): string {
+ * collapsed, and cut to ``max`` characters (MAX_NAME for a name) without splitting one in half. */
+export function cleanName(text: string, max = MAX_NAME): string {
   const visible = text.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, " ").replace(/\s+/g, " ").trim();
-  return Array.from(visible).slice(0, MAX_NAME).join("");
+  return Array.from(visible).slice(0, max).join("");
 }
 
 export function parseDeepLink(hash: string): Selection | null {

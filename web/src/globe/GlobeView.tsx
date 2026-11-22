@@ -650,8 +650,8 @@ export default function GlobeView({ registry, elements }: Props) {
   return (
     <div className={`globe-wrap front-${front}${hasCard ? " has-card" : ""}${drawer ? " has-drawer" : ""}${cardLeaving ? " card-leaving" : ""}${drawerLeaving ? " drawer-leaving" : ""}`}>
       <div ref={container} className="globe" role="application" tabIndex={0} onKeyDown={handleGlobeKey}
-        aria-keyshortcuts={consoleOn ? "0 1 2 3 4 5 Plus -" : "Plus -"}
-        aria-label={`Globe lit by the real sun. Click a satellite, an event or a place to open its card, or use the Layers, Events, Satellites and Places lists. Plus and minus keys zoom.${consoleOn ? " Number keys 1 to 4 choose a styled look, 5 the measured thermal view, 0 the plain picture." : ""}`} />
+        aria-keyshortcuts={`${consoleOn ? "0 1 2 3 4 5 " : ""}Plus -${storyOn ? " Space ArrowLeft ArrowRight Escape" : ""}`}
+        aria-label={`Globe lit by the real sun. Click a satellite, an event or a place to open its card, or use the Layers, Events, Satellites and Places lists. Plus and minus keys zoom.${storyOn ? " While a story plays, Space pauses it, the arrow keys step its chapters and Escape ends it." : ""}${consoleOn ? " Number keys 1 to 4 choose a styled look, 5 the measured thermal view, 0 the plain picture." : ""}`} />
       <SplitHandle viewer={viewer} view={pair} onLeave={focusGlobe} />
       {consoleOn && <ConsoleHud viewer={viewer} at={clockDate} look={storyOn ? null : look} offered={lookOffered} onLook={setLook} />}
       {/* Shown on a phone only while a sheet hides the display and the plates (narrow.css). */}

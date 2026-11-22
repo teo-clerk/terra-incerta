@@ -71,6 +71,16 @@ export function usePlayback({ viewer, story, reduceMotion, apply, setStatus, key
     if (p >= 1) f.done = true;
   };
 
+  // Pausing, playing again and the end are said in the live region too, not only shown. Before the chapter's entry
+  // below, so a chapter entered in the same moment is what is said.
+  // The end is said however it is reached: by the story's own time, or by Next on its last chapter while paused.
+  const said = useRef({ playing: state.playing, ended: state.ended });
+  useEffect(() => {
+    if (said.current.playing === state.playing && said.current.ended === state.ended) return;
+    said.current = { playing: state.playing, ended: state.ended };
+    setStatus(state.ended ? "The end of the story. The play button plays it again." : state.playing ? "Playing." : "Paused.");
+  }, [state.playing, state.ended, setStatus]);
+
   // Each entry into a chapter: its layers, wind, families and clock, its words for the live region, and its flight.
   const entered = useRef(-1);
   useEffect(() => {

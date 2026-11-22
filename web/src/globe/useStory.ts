@@ -87,6 +87,8 @@ export function useStory({ viewer, refreshClock, clockWindow, speed, playing, se
       animate: viewer.clock.shouldAnimate, speed, playing, wallMs: Date.now(),
     };
     setSubject(s);
+    // Said while the player's own code loads; the player says what it gathers once it is in.
+    setStatus("Loading the story.");
   }, [viewer, speed, playing]);
 
   const apply = useCallback((c: Chapter) => {

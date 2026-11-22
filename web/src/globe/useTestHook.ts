@@ -17,8 +17,9 @@ import type { Nearable, ScreenPoint } from "./picking";
 
 declare global {
   interface Window {
-    /** Read by the end-to-end tests and the frame-time report. It reads state and moves the clock; it sends
-     * nothing anywhere and holds nothing private, so it ships in the built page the tests run against. */
+    /** Read by the end-to-end tests and the frame-time report. It reads state, moves the clock and drives a story's
+     * playback (never its 10 m question); it sends nothing anywhere and holds nothing private. Its code is in the built
+     * page, but it is set up only on the development server or in an automated browser (navigator.webdriver, below). */
     __eoatlas?: {
       frameStats: () => FrameStats;
       /** Whether the globe's tiles for this view have all loaded (Cesium's own count), whatever the hour's lighting. */

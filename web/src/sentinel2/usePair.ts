@@ -15,6 +15,7 @@ import { sceneProvider } from "./provider";
 import { boxKey, clearShown, CREDIT, startLater, VISIT, visitSpentText, FAILING_AFTER, followClock, hiddenAt, keepOnTop, message, NO_PROGRESS, nothingShown, pictureLayer,
   progressPublisher, useGroundClear, viewSwapper, type SceneProgress, type Shown } from "./session";
 import { regionAreaKm2 } from "./severity";
+import { dividerMoved } from "./split";
 import { ASSET_PREFIX, regionParts, type Region } from "./stac";
 import { SceneTiles, type TileStats } from "./tiles";
 import { readingText } from "./words";
@@ -108,6 +109,7 @@ function layPair(viewer: CesiumWidget, found: Found2, broker: Broker, live: Live
     });
     // The divider starts mid-globe before the two pictures are added, so the after one never covers it all.
     viewer.scene.splitPosition = 0.5;
+    dividerMoved.delete(viewer);
     const swapper = viewSwapper(viewer, live, (m) => (m === "severity"
       ? layers(after, m, SplitDirection.NONE) : [...layers(before, m, SplitDirection.LEFT), ...layers(after, m, SplitDirection.RIGHT)]));
     live.show = swapper.show;

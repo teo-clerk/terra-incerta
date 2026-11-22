@@ -165,8 +165,9 @@ export default function About({ registry, elements }: Props) {
       </p>
       <p>
         A wildfire's story stops at its 10 m chapter and asks the same question in the same words; its yes is the card's,
-        for the rest of the visit, and the story's own &ldquo;Stop sending places&rdquo; ends it as the card's does. A story
-        left at its question sends nothing. The storm and satellite stories send no place at all. While a story plays, the
+        for the rest of the visit, and the story's own &ldquo;Stop sending places&rdquo; ends it as the card's does. A yes
+        given on a card covers a story's 10 m chapter too: it then shows its pictures without asking again, and says what
+        it sent. A story left at its question sends nothing. The storm and satellite stories send no place at all. While a story plays, the
         address names it (its event, or its satellite's number), never your place, so copying the address shares only
         the story.
       </p>

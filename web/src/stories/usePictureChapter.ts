@@ -35,13 +35,14 @@ export function usePictureChapter({ story, state, gate, view, box, holdClock, se
   const said = useRef({ visit: -1, sent: false });
   useEffect(() => {
     const now = ask ? `It asks before it shows them: ${ask}` : line;
+    // On entering a chapter the playback says its words (usePlayback.ts) and this says them again with what it adds,
+    // in the same moment, so only this is heard; anything this adds later is said alone.
+    const entering = said.current.visit !== visit;
+    if (entering) said.current = { visit, sent: false };
     if (!now) return;
     const c = story.chapters[index];
     const parts: string[] = [];
-    if (said.current.visit !== visit) {
-      parts.push(`Chapter ${index + 1} of ${story.chapters.length}: ${c.title}. ${c.text}`);
-      said.current = { visit, sent: false };
-    }
+    if (entering) parts.push(`Chapter ${index + 1} of ${story.chapters.length}: ${c.title}. ${c.text}`);
     if (sent && !said.current.sent) {
       parts.push(sent);
       said.current = { visit, sent: true };

@@ -35,6 +35,17 @@ describe("reading a cyclones file", () => {
   it("keys each by its name, as EONET's storm titles hold it", () => {
     expect(decodeCyclones([record()], "GDACS")[0].key).toBe("xavier");
   });
+
+  it("cleans the file's words before they are printed: no control or direction-override characters, and short", () => {
+    const [c] = decodeCyclones([record({ agency: "JT\u202eWC\u0007", name: "XAV\u200fIER-26", countries: "Fiji\n\nTonga", title: null })], "GDACS");
+    expect(c.agency).toBe("JT WC");
+    expect(c.name).toBe("XAV IER-26");
+    expect(c.countries).toBe("Fiji Tonga");
+    expect(c.title).toBeNull();
+    // A long list of countries is kept whole, up to what the file may hold.
+    const many = "Philippines, Taiwan, China, Vietnam, Laos, Thailand, Myanmar, Bangladesh, India";
+    expect(decodeCyclones([record({ countries: many })], "GDACS")[0].countries).toBe(many);
+  });
 });
 
 describe("a cyclone at the clock's time", () => {

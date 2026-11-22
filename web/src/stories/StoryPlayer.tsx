@@ -152,7 +152,11 @@ function Playing({ viewer, telling, subject, story, kicker, layers, reduceMotion
   const shown = usePictureChapter({ story, state, gate, view, box, holdClock, setStatus });
   const retry = shown?.retry === "search" ? view.retry : shown?.retry === "count" ? view.remeasure : null;
   const playButton = useRef<HTMLButtonElement | null>(null);
-  useEffect(() => { playButton.current?.focus({ preventScroll: true }); }, []);
+  // Once it plays, the focus comes to the play button, unless the visitor has put it somewhere else meanwhile.
+  useEffect(() => {
+    const active = document.activeElement;
+    if (!active || active === document.body || panel.current?.contains(active)) playButton.current?.focus({ preventScroll: true });
+  }, [panel]);
   useEffect(() => {
     act.current = dispatch;
     return () => { act.current = null; };

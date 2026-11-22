@@ -104,6 +104,8 @@ test("a wildfire's story plays from the invitation: where it was first reported,
   await p.getByRole("button", { name: "Next chapter" }).click();
   await expect(p).toContainText("The end of the story");
   expect((await story(page))!.ended).toBe(true);
+  // Reached with Next while paused, the end is said too, not only shown.
+  await expect(page.getByRole("status").filter({ hasText: /^The end of the story\./ })).toHaveCount(1);
   await expect(p.getByRole("button", { name: "Play the story again" })).toBeVisible();
   await p.getByRole("button", { name: "Done" }).click();
   await expect(p).toBeHidden();
@@ -213,6 +215,67 @@ test("with the fire file already loaded the story plays at once, its play button
   await expect.poll(async () => (await story(page))!.playing).toBe(false);
   expect(firesAsked.length).toBe(1);
 });
+
+test("moving into a chapter's words pauses the story, says so, and stepping a chapter keeps the focus on the words", async ({ page }) => {
+  await openWithFire(page);
+  await play(page);
+  const p = panel(page);
+  await expect.poll(async () => (await story(page))!.playing).toBe(true);
+  await p.getByRole("region", { name: "The chapter's words" }).focus();
+  await expect.poll(async () => (await story(page))!.playing).toBe(false);
+  await expect(page.getByRole("status").filter({ hasText: /^Paused\.$/ })).toHaveCount(1);
+  const at = (await story(page))!.index;
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(async () => (await story(page))!.index).toBe(at + 1);
+  // The words were replaced by the next chapter's, and the focus went to them, not to the page.
+  await expect(p.getByRole("region", { name: "The chapter's words" })).toBeFocused();
+  await expect(page.getByRole("status").filter({ hasText: `Chapter ${at + 2} of 4:` })).toHaveCount(1);
+  await page.keyboard.press("Space");
+  await expect.poll(async () => (await story(page))!.playing).toBe(false);
+});
+
+/** Whether the point at the middle of an element is the element: in sight, not cut by a scroller, not covered. */
+const reachable = (l: import("@playwright/test").Locator) => l.evaluate((el) => {
+  const r = el.getBoundingClientRect();
+  const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+  return r.width > 0 && r.height > 0 && !!hit && el.contains(hit);
+});
+
+test("on a phone the 10 m question's buttons stay in sight, its words scrolling beneath them", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openWithFire(page);
+  await play(page);
+  await page.evaluate(() => { window.__eoatlas!.storyAct({ type: "pause" }); window.__eoatlas!.storyAct({ type: "chapter", index: 2 }); });
+  const p = panel(page);
+  const show = p.getByRole("button", { name: "Show the pictures" });
+  await expect(show).toBeVisible();
+  // Once the panel has come in.
+  await expect.poll(() => reachable(show)).toBe(true);
+  expect(await reachable(p.getByRole("button", { name: "End the story here" }))).toBe(true);
+  expect(await reachable(p.getByRole("button", { name: "Play the story" }))).toBe(true);
+});
+
+for (const size of [{ width: 568, height: 320 }, { width: 320, height: 256 }]) {
+  test(`in a window ${size.width} by ${size.height} the whole panel scrolls, so no part of it is squeezed out`, async ({ page }) => {
+    await page.setViewportSize(size);
+    // From its link: in a window this small the invitation has no room (written down in the phase's plan).
+    await page.route("**/data/feeds/fires.json", (route) => route.fulfill({ json: FIRES }));
+    await openGlobe(page, "/#/?story=wildfire:eonet-EONET_9100", { extraEvents: [OLD_FIRE] });
+    await expect(panel(page)).toBeVisible({ timeout: 30_000 });
+    await expect.poll(async () => (await story(page))?.phase, { timeout: 30_000 }).toBe("ready");
+    await page.evaluate(() => { window.__eoatlas!.storyAct({ type: "pause" }); window.__eoatlas!.storyAct({ type: "chapter", index: 1 }); });
+    const p = panel(page);
+    // The words are laid out whole (they do not scroll inside a squeezed box)...
+    const words = p.getByRole("region", { name: "The chapter's words" });
+    expect(await words.evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
+    expect(await words.evaluate((el) => el.clientHeight)).toBeGreaterThan(60);
+    // ...and each part of the panel can be brought into sight.
+    for (const part of [p.getByRole("heading", { name: "Heat seen from orbit" }), p.getByText(/NASA FIRMS has 6 detections/), p.getByRole("button", { name: "Play the story" })]) {
+      await part.scrollIntoViewIfNeeded();
+      expect(await reachable(part)).toBe(true);
+    }
+  });
+}
 
 test("a quake's invitation offers no story to play", async ({ page }) => {
   await openGlobe(page, "/#/");

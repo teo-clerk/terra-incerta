@@ -3,7 +3,7 @@
 // out only: the playback is usePlayback.ts's. The chapter's words are announced by the page's own live region. A 10 m
 // chapter adds its question (in the fire card's words), or what its pictures showed and the colours of the classes.
 
-import type { Dispatch, RefObject } from "react";
+import { useLayoutEffect, useRef, type Dispatch, type FocusEvent, type RefObject } from "react";
 import { Icon } from "../ui/Icon";
 import type { Story } from "./format";
 import type { PictureShown } from "./picturePart";
@@ -28,6 +28,43 @@ type Props = {
   onRetry: (() => void) | null;
 };
 
+/** A chapter's words are replaced when the chapter changes, so focus inside them would fall to the page: it goes to
+ * the new words if the words themselves held it, else to the play button. Moving into the words to read them pauses
+ * the story, so they are not replaced while read. */
+function useWordsFocus(visit: number, playing: boolean, dispatch: Dispatch<PlaybackAction>, playButton: RefObject<HTMLButtonElement | null>) {
+  const words = useRef<HTMLDivElement | null>(null);
+  const held = useRef<"words" | "inside" | null>(null);
+  // Focus put back by this hook is not the visitor moving into the words: it does not pause the story.
+  const restoring = useRef(false);
+  useLayoutEffect(() => {
+    const was = held.current;
+    held.current = null;
+    const active = document.activeElement;
+    if (!was || (active && active !== document.body)) return;
+    restoring.current = true;
+    (was === "words" ? words.current : playButton.current)?.focus({ preventScroll: true });
+    restoring.current = false;
+  }, [visit, playButton]);
+  const onFocus = (e: FocusEvent<HTMLDivElement>) => {
+    const own = e.target === e.currentTarget;
+    held.current = own ? "words" : "inside";
+    if (own && playing && !restoring.current) dispatch({ type: "pause" });
+  };
+  const onBlur = (e: FocusEvent<HTMLDivElement>) => {
+    if (e.relatedTarget instanceof Node) {
+      if (!e.currentTarget.contains(e.relatedTarget)) held.current = null;
+      return;
+    }
+    // Focus went nowhere: a click on blank space, or on a button a browser does not focus (Safari). The words are
+    // left, unless they were taken away by the chapter changing (they are then no longer in the page).
+    const el = e.currentTarget;
+    requestAnimationFrame(() => {
+      if (el.isConnected && document.hasFocus() && document.activeElement === document.body) held.current = null;
+    });
+  };
+  return { words, onFocus, onBlur };
+}
+
 export function StoryPanel({ story, kicker, rows, state, dispatch, timed, totalSec, panel, playButton, onEnd, picture, onAsk, onStop, onRetry }: Props) {
   // A button that goes once pressed hands the focus to the play button rather than letting it fall to the page.
   const thenFocusPlay = (f: () => void) => () => { f(); requestAnimationFrame(() => playButton.current?.focus({ preventScroll: true })); };
@@ -36,6 +73,7 @@ export function StoryPanel({ story, kicker, rows, state, dispatch, timed, totalS
   const sure = confidenceWords(chapter.confidence);
   const time = elapsedWords(elapsedSec, totalSec);
   const playLabel = playing ? "Pause the story" : ended ? "Play the story again" : "Play the story";
+  const { words, onFocus, onBlur } = useWordsFocus(state.visit, playing, dispatch, playButton);
   return (
     <section ref={panel} className="story-panel" aria-label={`Story: ${story.title}`} tabIndex={-1}>
       <header className="story-head">
@@ -61,8 +99,8 @@ export function StoryPanel({ story, kicker, rows, state, dispatch, timed, totalS
         })}
       </ol>
       {/* The words scroll when they are taller than the panel may be (story.css), so the pictures stay in sight; a new
-          chapter starts them at the top. */}
-      <div className="story-body" key={state.visit}>
+          chapter starts them at the top. A tab stop of their own, so they scroll from the keyboard in every browser. */}
+      <div ref={words} className="story-body" key={state.visit} tabIndex={0} role="region" aria-label="The chapter's words" onFocus={onFocus} onBlur={onBlur}>
       <div className="story-chapter">
         <p className="story-count">{ended ? "The end of the story" : `Chapter ${index + 1} of ${story.chapters.length}`}</p>
         <h3 className="story-chapter-title">{chapter.title}</h3>
