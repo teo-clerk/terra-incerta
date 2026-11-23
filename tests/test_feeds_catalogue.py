@@ -1,6 +1,7 @@
 """The catalogue feed: CelesTrak's groups joined into one columnar file, Starlink into its own."""
 
 import json
+import logging
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -111,6 +112,23 @@ def test_the_command_writes_the_published_feed_and_the_fleet_cache_from_saved_an
     restored = tmp_path / "restored.json"
     assert cli.main(["unpack", "--cache", str(restored), "--packed", str(tmp_path / "state.gz")]) == 0
     assert json.loads(restored.read_text()) == json.loads(cache.read_text())
+
+
+def test_a_catalogue_missing_groups_says_so_in_a_warning(tmp_path, caplog):
+    from eoatlas.feeds import cli
+
+    saved = tmp_path / "saved"
+    saved.mkdir()
+    (saved / "geo.json").write_text(json.dumps([omm(1, "A")]))
+    cache = tmp_path / "orbits" / "gp_groups.json"
+    assert cli.main(["celestrak", "--cache", str(cache), "--seed", str(saved)]) == 0
+    with caplog.at_level(logging.INFO, logger="eoatlas.feeds"):
+        assert cli.main(["catalogue", "--cache", str(cache), "--out", str(tmp_path / "feeds")]) == 0
+    missing = json.loads((tmp_path / "feeds" / "catalogue.json").read_text())["partial"]
+    assert missing and "geo" not in missing
+    (warning,) = [r.getMessage() for r in caplog.records
+                  if r.levelno == logging.WARNING and r.getMessage().startswith("catalogue")]
+    assert "partial" in warning and all(group in warning for group in missing)
 
 
 def test_the_fleet_queries_are_asked_first_and_each_url_once():

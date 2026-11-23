@@ -97,7 +97,9 @@ def main(argv: list[str] | None = None) -> int:
         if feed not in catalogue.PUBLISHED:
             continue
         write_json_atomic(args.out / f"{feed}.json", data)
-        log.info("%s: %d objects, true at %s, partial %s", feed, data["records"]["count"], data["true_at"], data["partial"])
+        log.info("%s: %d objects, true at %s", feed, data["records"]["count"], data["true_at"])
+        if data["partial"]:
+            log.warning("%s: partial, no CelesTrak answer yet for %s", feed, ", ".join(data["partial"]))
     return 0
 
 
