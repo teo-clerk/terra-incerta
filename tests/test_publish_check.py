@@ -132,3 +132,22 @@ def test_the_check_accepts_every_cell_the_job_can_write(tmp_path, counts):
     doc["records"]["scan"]["degraded"] = sum(c["degraded"] for c in cells)
     path.write_text(json.dumps(doc))
     exec(compile(_check_script(root), "publish-check", "exec"), {})
+
+
+@pytest.mark.parametrize(("change", "words"), [
+    (lambda r: r["id"].__setitem__(0, "C1503"), "odd or repeated camera"),
+    (lambda r: r["id"].__setitem__(1, r["id"][0]), "odd or repeated camera"),
+    (lambda r: r["name"].__setitem__(0, "x" * 61), "odd camera name"),
+    (lambda r: r["name"].__setitem__(0, "Inkoo\n<b>"), "odd camera name"),
+    (lambda r: r["road"].__setitem__(0, True), "odd road"),
+    (lambda r: r["lat"].__setitem__(0, 52.5), "not in Finland"),
+    (lambda r: r["views"].__setitem__(0, ["../x"]), "odd view"),
+    (lambda r: r["views"].__setitem__(0, ["C9999901"]), "odd view"),
+    (lambda r: r["views"].__setitem__(0, []), "odd view"),
+    (lambda r: r["lon"].pop(), "different lengths"),
+])
+def test_the_check_refuses_a_camera_list_the_page_could_not_open(tmp_path, change, words):
+    root = _artifact(tmp_path)
+    _edit_records(root, "cameras.json", change)
+    with pytest.raises(AssertionError, match=words):
+        exec(compile(_check_script(root), "publish-check", "exec"), {})

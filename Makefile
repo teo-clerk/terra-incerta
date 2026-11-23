@@ -2,7 +2,7 @@
 PY      := uv run --no-sync
 WEB     := cd web &&
 
-.PHONY: help install test lint cov synth arena-synth lab registry places basemap legends elements feeds event-feeds gdacs-feed s2-fixtures s2-oracle s2-ledger web-install web-test web-build e2e bundle-audit check wind-feed air-feed
+.PHONY: help install test lint cov synth arena-synth lab registry places basemap legends elements feeds event-feeds gdacs-feed s2-fixtures s2-oracle s2-ledger web-install web-test web-build e2e bundle-audit check wind-feed air-feed cameras-feed
 
 help:            ## list targets
 	@grep -E '^[a-z0-9-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*## /\t/'
@@ -73,6 +73,8 @@ wind-feed:       ## NETWORK: ask NOAA's GFS bucket (seven inventories, fourteen 
 
 air-feed:        ## NETWORK: ask adsb.lol for 18 circles over Europe, 8 s apart (18 of its 500 keyless requests a day), and write gnss.json and aircraft.json
 	$(PY) python -m eoatlas.feeds.cli air
+cameras-feed:    ## NETWORK: ask Digitraffic for Finland's road camera list (one request) and write cameras.json; no picture is fetched
+	$(PY) python -m eoatlas.feeds.cli cameras
 
 gdacs-feed:      ## NETWORK: ask GDACS, a minute between requests, only between 04:00 and 06:45 UTC (it refuses otherwise)
 	$(PY) python -m eoatlas.feeds.cli gdacs

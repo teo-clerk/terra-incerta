@@ -1,0 +1,361 @@
+{
+ "type": "FeatureCollection",
+ "dataUpdatedTime": "2026-11-22T19:18:39Z",
+ "features": [
+  {
+   "type": "Feature",
+   "id": "C01503",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.99616,
+     60.05374,
+     0.0
+    ]
+   },
+   "properties": {
+    "id": "C01503",
+    "name": "kt51_Inkoo",
+    "collectionStatus": "GATHERING",
+    "dataUpdatedTime": "2026-11-22T15:25:46Z",
+    "presets": [
+     {
+      "id": "C0150301",
+      "inCollection": true
+     },
+     {
+      "id": "C0150302",
+      "inCollection": true
+     },
+     {
+      "id": "C0150309",
+      "inCollection": true
+     }
+    ],
+    "state": null
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "C01504",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     24.235601,
+     60.536727,
+     0.0
+    ]
+   },
+   "properties": {
+    "id": "C01504",
+    "name": "vt2_Karkkila_Korpi",
+    "collectionStatus": "GATHERING",
+    "dataUpdatedTime": "2026-11-22T15:27:40Z",
+    "presets": [
+     {
+      "id": "C0150401",
+      "inCollection": true
+     },
+     {
+      "id": "C0150402",
+      "inCollection": true
+     },
+     {
+      "id": "C0150409",
+      "inCollection": true
+     }
+    ],
+    "state": null
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "C01521",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     24.809299,
+     60.199721,
+     0.0
+    ]
+   },
+   "properties": {
+    "id": "C01521",
+    "name": "st101_Turvesuontie",
+    "collectionStatus": "GATHERING",
+    "dataUpdatedTime": "2026-11-22T15:28:27Z",
+    "presets": [
+     {
+      "id": "C0152101",
+      "inCollection": true
+     },
+     {
+      "id": "C0152102",
+      "inCollection": true
+     },
+     {
+      "id": "C0152104",
+      "inCollection": true
+     },
+     {
+      "id": "C0152105",
+      "inCollection": true
+     },
+     {
+      "id": "C0152109",
+      "inCollection": true
+     }
+    ],
+    "state": null
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "C01539",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     25.170316,
+     60.224998,
+     0.0
+    ]
+   },
+   "properties": {
+    "id": "C01539",
+    "name": "VUO_SAT",
+    "collectionStatus": "REMOVED_TEMPORARILY",
+    "dataUpdatedTime": "2026-11-22T15:27:14Z",
+    "presets": [
+     {
+      "id": "C0153900",
+      "inCollection": true
+     }
+    ],
+    "state": null
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "C01555",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     25.14726,
+     60.245129,
+     0.0
+    ]
+   },
+   "properties": {
+    "id": "C01555",
+    "name": "Tie 170 Vuosaari Itäväylä",
+    "collectionStatus": "GATHERING",
+    "dataUpdatedTime": "2026-11-22T15:26:42Z",
+    "presets": [
+     {
+      "id": "C0155500",
+      "inCollection": true
+     }
+    ],
+    "state": null
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "C01556",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     25.160012,
+     60.220715,
+     0.0
+    ]
+   },
+   "properties": {
+    "id": "C01556",
+    "name": "Tie 103 Vuosaari, Niinisaarentie",
+    "collectionStatus": "GATHERING",
+    "dataUpdatedTime": "2026-11-22T15:26:40Z",
+    "presets": [
+     {
+      "id": "C0155601",
+      "inCollection": true
+     }
+    ],
+    "state": null
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "C02590",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     19.618722,
+     60.211657,
+     0.0
+    ]
+   },
+   "properties": {
+    "id": "C02590",
+    "name": "Åland_Eckerö",
+    "collectionStatus": "GATHERING",
+    "dataUpdatedTime": "2026-11-22T15:26:04Z",
+    "presets": [
+     {
+      "id": "C0259001",
+      "inCollection": true
+     },
+     {
+      "id": "C0259002",
+      "inCollection": true
+     },
+     {
+      "id": "C0259009",
+      "inCollection": true
+     }
+    ],
+    "state": null
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "C04769",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     25.281987,
+     61.004725,
+     1.0
+    ]
+   },
+   "properties": {
+    "id": "C04769",
+    "name": "vt12 Hollola Hämeenkoski",
+    "collectionStatus": "GATHERING",
+    "dataUpdatedTime": "2026-11-22T15:25:39Z",
+    "presets": [
+     {
+      "id": "C0476901",
+      "inCollection": true
+     },
+     {
+      "id": "C0476902",
+      "inCollection": true
+     },
+     {
+      "id": "C0476909",
+      "inCollection": true
+     }
+    ],
+    "state": null
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "C12628",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     25.84053,
+     64.884172,
+     0.0
+    ]
+   },
+   "properties": {
+    "id": "C12628",
+    "name": " vt22_Muhos_Kosulankylä",
+    "collectionStatus": "GATHERING",
+    "dataUpdatedTime": "2026-11-22T15:28:20Z",
+    "presets": [
+     {
+      "id": "C1262801",
+      "inCollection": true
+     },
+     {
+      "id": "C1262802",
+      "inCollection": true
+     },
+     {
+      "id": "C1262809",
+      "inCollection": true
+     }
+    ],
+    "state": null
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "C12629",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     26.192121,
+     65.189479,
+     100.0
+    ]
+   },
+   "properties": {
+    "id": "C12629",
+    "name": "TEST_vt20_Oulu_Arkala_B5100i",
+    "collectionStatus": "GATHERING",
+    "dataUpdatedTime": "2026-11-22T15:27:38Z",
+    "presets": [
+     {
+      "id": "C1262901",
+      "inCollection": true
+     },
+     {
+      "id": "C1262902",
+      "inCollection": true
+     },
+     {
+      "id": "C1262906",
+      "inCollection": true
+     },
+     {
+      "id": "C1262907",
+      "inCollection": true
+     },
+     {
+      "id": "C1262909",
+      "inCollection": true
+     }
+    ],
+    "state": null
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "C14597",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.695745,
+     66.365118,
+     0.0
+    ]
+   },
+   "properties": {
+    "id": "C14597",
+    "name": "vt_21_Ylitornio_Aavasaksa",
+    "collectionStatus": "GATHERING",
+    "dataUpdatedTime": "2026-11-22T15:26:53Z",
+    "presets": [
+     {
+      "id": "C1459701",
+      "inCollection": true
+     },
+     {
+      "id": "C1459702",
+      "inCollection": true
+     },
+     {
+      "id": "C1459709",
+      "inCollection": true
+     }
+    ],
+    "state": null
+   }
+  }
+ ]
+}

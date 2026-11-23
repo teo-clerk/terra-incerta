@@ -870,3 +870,21 @@ User-Agent and no personal detail in any request.
 - **Words.** A cell's card gives what was measured first (aircraft heard, how many reported low accuracy, when),
   then gpsjam.org's band, then the reading as suspected interference, never as fact. An aircraft's card gives what
   its own report said and how far it would have flown since: the mark is where it was heard.
+
+## Addendum, 2026-11-23 (phase 8, stage 1: Finland's road cameras, the list)
+
+- **Source.** Fintraffic's road weather cameras, from Digitraffic's station list
+  (`tie.digitraffic.fi/api/weathercam/v1/stations`), one request each run of `feeds.yml` (every three hours), with a
+  generic `Digitraffic-User` and User-Agent. **Licence:** CC BY 4.0, credited "Source: Fintraffic / digitraffic.fi,
+  license CC 4.0 BY", as for the ships.
+- **What is kept** (`cameras.json`, `src/eoatlas/feeds/cameras.py`): each camera's id, its place and road taken from
+  its name (`kt51_Inkoo` is road 51, Inkoo; the rest of the station's details would need one request per station),
+  its position to 4 decimals, and the ids of the views it takes. Cameras that are not gathering, whose name starts
+  "TEST", that lie outside Finland or that take no view are left out. On 2026-11-23: 808 of 810 stations, 2,264
+  views, 65 kB.
+- **No picture.** The job never fetches a picture; a camera's card asks `weathercam.digitraffic.fi` for the newest
+  one when it opens (stage 2). The privacy review is in `docs/plans/2026-11-fusion-phase8.md`.
+- **Checks.** Under 200 cameras kept is refused (the last file stays). The publish check types every column, keeps
+  each camera in Finland, and lets a view's id be only `C` and seven digits beginning with its camera's id, since it
+  is the only part of a picture's address.
+

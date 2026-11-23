@@ -64,7 +64,7 @@ jobs:
           if [ "$found" -eq 0 ]; then
             git fetch --depth 1 origin feeds
             git show FETCH_HEAD:state/gp_groups.json.gz > feeds-state/gp_groups.json.gz || true
-            for f in launches perimeters fires cyclones-gdacs cyclones-nhc wind gnss aircraft; do
+            for f in launches perimeters fires cyclones-gdacs cyclones-nhc wind gnss aircraft cameras; do
               git show "FETCH_HEAD:data/feeds/$f.json" > "$RUNNER_TEMP/$f.json" 2>/dev/null && mv "$RUNNER_TEMP/$f.json" "out/data/feeds/$f.json" || true
             done
           elif [ "$found" -ne 2 ]; then
@@ -102,6 +102,10 @@ jobs:
         continue-on-error: true
         timeout-minutes: 8
         run: uv run --no-sync python -m eoatlas.feeds.cli air --out out/data/feeds
+      - name: Road cameras (Digitraffic's camera list, one request; no picture is fetched)
+        continue-on-error: true
+        timeout-minutes: 3
+        run: uv run --no-sync python -m eoatlas.feeds.cli cameras --out out/data/feeds
       - name: Cyclones from GDACS (its daily run only, a minute between requests)
         if: github.event.schedule == '7 4 * * *'
         continue-on-error: true
@@ -149,7 +153,7 @@ jobs:
           assert all(isinstance(s["norad"], int) and isinstance(s["name"], str) and len(s["name"]) <= 64 for s in d["satellites"]), "odd satellite fields"
           feeds = sorted((root / "data" / "feeds").iterdir())
           names = {p.name for p in feeds}
-          known = {f"{n}.json" for n in ("catalogue", "launches", "perimeters", "fires", "cyclones-gdacs", "cyclones-nhc", "wind", "gnss", "aircraft")}
+          known = {f"{n}.json" for n in ("catalogue", "launches", "perimeters", "fires", "cyclones-gdacs", "cyclones-nhc", "wind", "gnss", "aircraft", "cameras")}
           assert "catalogue.json" in names and names <= known, sorted(names)
           instant = re.compile(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z$")
           for p in feeds:
@@ -166,6 +170,18 @@ jobs:
                   assert all(len(rec[c]) == rec["count"] for c in ("norad", "name", "epoch", "n", "e", "i")), p.name
               elif p.name == "fires.json":
                   assert all(len(rec[c]) == len(rec["id"]) for c in ("lat", "lon", "n", "frp_sum", "first", "last")), p.name
+              elif p.name == "cameras.json":
+                  # As the page reads it (web/src/cameras/file.ts). A view's id is the only part of a picture's address.
+                  assert p.stat().st_size <= 1024 * 1024, "cameras.json is over 1 MB"
+                  num = lambda x: type(x) in (int, float) and math.isfinite(x)
+                  cols = ("id", "name", "road", "lat", "lon", "views")
+                  assert all(isinstance(rec.get(k), list) for k in cols) and len({len(rec[k]) for k in cols}) == 1, "the camera columns have different lengths"
+                  ids = rec["id"]
+                  assert 1 <= len(ids) <= 5000 and len(set(ids)) == len(ids) and all(isinstance(i, str) and re.fullmatch(r"C\d{5}", i) for i in ids), "an odd or repeated camera"
+                  assert all(isinstance(n, str) and 1 <= len(n) <= 60 and n.isprintable() and n == n.strip() for n in rec["name"]), "an odd camera name"
+                  assert all(r is None or (type(r) is int and 1 <= r <= 99999) for r in rec["road"]), "an odd road"
+                  assert all(num(a) and num(b) and 59.4 <= a <= 70.3 and 19.0 <= b <= 31.8 for a, b in zip(rec["lat"], rec["lon"])), "a camera not in Finland"
+                  assert all(isinstance(v, list) and 1 <= len(v) <= 9 and len(set(v)) == len(v) and all(isinstance(x, str) and re.fullmatch(r"C\d{7}", x) and x.startswith(i) for x in v) for i, v in zip(ids, rec["views"])), "an odd view"
               elif p.name == "gnss.json":
                   assert p.stat().st_size <= 2 * 1024 * 1024, "gnss.json is over 2 MB"
                   scan, cells = rec["scan"], rec["cells"]
