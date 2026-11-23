@@ -52,7 +52,7 @@ make gdacs-feed       # GDACS cyclones, only between 04:00 and 06:45 UTC
 | `reports/synthetic/` | the synthetic protocol, the full 14-row run and its paired comparisons |
 | `reports/orbits/sgp4_error.json` | SGP4 measured against ESA precise orbits for 21 days, which sets t* |
 | `reports/s2_render.json` | the live 10 m picture timed on the real archive (desktop, and a phone slowed ×4): bytes, draw and inflate times, frames; and why the GPU renderer was not shipped (`make s2-ledger`) |
-| `web/` | the globe (CesiumJS engine, no ion): a card for every satellite, live event, point and place worth a look; science layers that follow the clock, with keys and a reading under the cursor; NASA EONET and USGS events; 3D relief; the coverage paint; a place's newest clear Sentinel-2 picture streamed at 10 m from the Copernicus archive on AWS, read by the page's own cloud-optimised GeoTIFF reader (`web/src/sentinel2/`); then The Lab and the Arena page. `docs/PRODUCT.md` says what a visitor can do and how each requirement is checked |
+| `web/` | the globe (CesiumJS engine, no ion): a card for every satellite, live event, point and place worth a look; science layers that follow the clock, with keys and a reading under the cursor; NASA EONET and USGS events; 3D relief; the coverage paint; a place's newest clear Sentinel-2 picture streamed at 10 m from the Copernicus archive on AWS, read by the page's own cloud-optimised GeoTIFF reader (`web/src/sentinel2/`); then The Lab and the Arena page. From the fusion with God's Eye View (`docs/plans/2026-11-fusion.md`), each off until asked for: sensor looks and a real star sky; the satellite catalogue and riding a satellite; "What is watching this place?" with Sky tonight and Galileo over your head; launches, fires and cyclones; wind; evidence stories; Baltic ships, the interference map and a still of Europe's air traffic; road cameras and street photos. `docs/PRODUCT.md` says what a visitor can do and how each requirement is checked, as of 14 Nov, before the fusion |
 | `SOURCES.md` | every source with licence, access and the date it was read |
 | `docs/ACCOUNTS.md` | which accounts the real-data phases need, and how to create them |
 
@@ -70,8 +70,9 @@ secret (`.github/workflows/pages.yml`):
    that keeps CelesTrak's once-per-update rule on a fresh runner): the satellite catalogue, launches, fire perimeters
    and detections, NHC cyclones, the GFS wind, the air scan (interference map and aircraft) and the road camera
    list; GDACS has its own daily run at 04:07 UTC. Each outside feed is its own step, and one that fails keeps its
-   last file. It then starts the *pages* workflow again, which lays the feeds over the site; so the swaths and feeds
-   never age out on the published site. It runs as two
+   last file. It then starts the *pages* workflow again, which lays the feeds over the site; so the swaths never age
+   out on the published site. The other feeds are only as fresh as the last run that reached them: one whose step
+   fails keeps ageing, and the aircraft, dropped 3 h after their scan, can go blank late in a cycle. It runs as two
    jobs: *fetch* installs the project and asks the sources with a read-only token; *publish* installs nothing, checks
    the files it is handed, commits, replaces the `feeds` branch and starts *pages*. Only *publish* holds the two
    write permissions (contents, to commit; actions, to start *pages*); an organisation that caps workflow tokens at
@@ -85,9 +86,9 @@ To check a build before publishing: `cd web && GITHUB_REPOSITORY=<owner>/<reposi
 `npx vite preview` and open the printed address; the share tags in `dist/index.html` then carry the Pages address.
 
 Nothing else is configured: the page reads only open services straight from the visitor's browser, as its
-Content-Security-Policy (`web/vite.config.ts`) lists them. At landing these are the map tiles (EOX,
-Terrascope, OpenStreetMap, NASA GIBS), AWS Terrain Tiles for the relief, NASA EONET and USGS (`web/e2e/landing.spec.ts`
-fails on any other). The rest are asked only after a press or switch that names them: Element 84 Earth Search and
+Content-Security-Policy (`web/vite.config.ts`) lists them. At landing the page may contact only the map tiles
+(EOX, Terrascope, OpenStreetMap, NASA GIBS), AWS Terrain Tiles for the relief, NASA EONET and USGS
+(`web/e2e/landing.spec.ts` fails on any other). The rest are asked only after a press or switch that names them: Element 84 Earth Search and
 the Sentinel-2 bucket on AWS (the 10 m pictures), EUMETSAT's view service (Meteosat), Digitraffic (Baltic ships and
 Finland's road camera pictures) and Panoramax with IGN's photo storage (street photos).
 
