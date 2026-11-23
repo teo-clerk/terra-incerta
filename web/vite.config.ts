@@ -19,6 +19,10 @@ const SHIP_HOSTS = ["https://meri.digitraffic.fi/api/ais/v1/"];
 /** A road camera's newest picture (src/cameras/picture.ts), read with fetch only when its card opens. The pictures sit
  * at the host's root (C0150301.jpg), so the source is the host; fetch is the only way in (img-src does not name it). */
 const CAMERA_HOSTS = ["https://weathercam.digitraffic.fi"];
+/** Street photos (src/streetPhotos/), each asked by a press in the point card: Panoramax's search (that path only),
+ * and the thumbnails and screen-sized pictures of the instances shown (instances.ts: IGN's, under /derivates/, so
+ * never its full-size pictures). Both by fetch only; the pictures are shown from blob URLs. */
+const STREET_PHOTO_HOSTS = ["https://api.panoramax.xyz/api/search", "https://panoramax-storage-public-fast.s3.gra.perf.cloud.ovh.net/derivates/"];
 /** Live events (src/events/useEvents.ts): NASA EONET and the USGS earthquake feed, read with fetch. */
 const EVENT_HOSTS = ["https://eonet.gsfc.nasa.gov", "https://earthquake.usgs.gov"];
 
@@ -32,7 +36,7 @@ function contentSecurityPolicy(apiUrl: string | undefined): Plugin {
     "worker-src 'self' blob:",
     "style-src 'self' 'unsafe-inline'",
     `img-src 'self' data: blob: ${TILE_HOSTS.join(" ")} ${ASKED_HOSTS.join(" ")}`,
-    `connect-src 'self' ${TILE_HOSTS.join(" ")} ${ASKED_HOSTS.join(" ")} ${SENTINEL2_HOSTS.join(" ")} ${TERRAIN_HOST} ${EVENT_HOSTS.join(" ")} ${SHIP_HOSTS.join(" ")} ${CAMERA_HOSTS.join(" ")} ${api}`.trim(),
+    `connect-src 'self' ${TILE_HOSTS.join(" ")} ${ASKED_HOSTS.join(" ")} ${SENTINEL2_HOSTS.join(" ")} ${TERRAIN_HOST} ${EVENT_HOSTS.join(" ")} ${SHIP_HOSTS.join(" ")} ${CAMERA_HOSTS.join(" ")} ${STREET_PHOTO_HOSTS.join(" ")} ${api}`.trim(),
     "font-src 'self'",
     "base-uri 'none'",
     "form-action 'none'",

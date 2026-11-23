@@ -20,6 +20,7 @@ import { regionAround } from "../sentinel2/stac";
 import type { Mode } from "../sentinel2/bands";
 import type { SceneView } from "../sentinel2/useScene";
 import { boxSentText, boxText } from "../sentinel2/words";
+import { StreetPhotosSection } from "../streetPhotos/StreetPhotosSection";
 
 /** What the static build cannot know yet, said in so many words (doc 00 §6: abstain, do not guess). */
 const NOT_YET: { title: string; reason: string }[] = [
@@ -93,7 +94,7 @@ function Privacy({ online, overlay, lat }: { online: boolean; overlay: OverlayHe
     <p className="sheet-small sheet-privacy">
       {online
         ? `Coordinates are rounded to about 1 km before they are sent to the observatory API, and logged no finer. ${fetched}.`
-        : `Passes are computed in your browser. ${fetched}: the point itself is not sent unless you ask for the picture.`}
+        : `Passes are computed in your browser. ${fetched}: the point itself is not sent unless you ask for the picture or for street photos.`}
     </p>
   );
 }
@@ -154,6 +155,7 @@ export function PointCard({ place, sight, title, sub, elevation, overlay, rows, 
       <h3 className="sheet-h">Who photographs it next</h3>
       <NextPasses rows={rows} now={now} issued={issued} onSatellite={onSatellite} label="Next images of this place by each satellite" />
       {watching}
+      <StreetPhotosSection lat={place.lat} lon={place.lon} />
       <Deeper title="What this observatory cannot say yet">
         <NotYet place={place} online={online} />
       </Deeper>

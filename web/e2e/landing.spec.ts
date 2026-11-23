@@ -1,5 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
+import { SHOWN_INSTANCES } from "../src/streetPhotos/instances";
+import { searchUrl } from "../src/streetPhotos/search";
 import { openGlobe } from "./globe-helpers";
 
 // What the landing page costs (fusion phase 4, stage 0): phase 3 grew it through static imports without a test noticing,
@@ -54,6 +56,8 @@ test("the landing page contacts only its known hosts, and never EUMETSAT's or Di
   expect(hosts.has("view.eumetsat.int")).toBe(false);
   expect(hosts.has("meri.digitraffic.fi")).toBe(false);
   expect(hosts.has("weathercam.digitraffic.fi")).toBe(false);
+  expect(hosts.has("api.panoramax.xyz")).toBe(false);
+  expect(hosts.has("panoramax-storage-public-fast.s3.gra.perf.cloud.ovh.net")).toBe(false);
   // No early hand-shake with any host a later press would ask (privacy review, phase 8).
   expect(await page.locator('link[rel="preconnect"], link[rel="dns-prefetch"]').count()).toBe(0);
 });
@@ -65,9 +69,12 @@ test("the built page's CSP lets in every host the registry's tiles come from, fo
   const registry = JSON.parse(readFileSync("public/data/layers.json", "utf8")) as { layers: { tiles: { url?: string | null } }[] };
   const tiles = registry.layers.flatMap((l) => (l.tiles.url ? [new URL(l.tiles.url.replace(/\{[^}]+\}/g, "0"))] : []));
   expect(tiles.length).toBeGreaterThan(0);
-  // A source is an origin, or a path under it ending in "/" that the tile's path must start with (CSP matching).
-  const lets = (directive: string, url: URL) => sources(directive).some((s) =>
-    s === url.origin || (s.endsWith("/") && `${url.origin}${url.pathname}`.startsWith(s)));
+  // A source is an origin, a path ending in "/" that the address's path must start with, or a path it must equal
+  // (CSP matching; the query is not part of it).
+  const lets = (directive: string, url: URL) => sources(directive).some((s) => {
+    const at = `${url.origin}${url.pathname}`;
+    return s === url.origin || (s.endsWith("/") ? at.startsWith(s) : s.startsWith(`${url.origin}/`) && at === s);
+  });
   for (const url of tiles) {
     expect(lets("img-src", url), url.href).toBe(true);
     expect(lets("connect-src", url), url.href).toBe(true);
@@ -78,4 +85,13 @@ test("the built page's CSP lets in every host the registry's tiles come from, fo
   // A road camera's picture, by fetch only (its card turns it into a blob): never as an image source.
   expect(lets("connect-src", new URL("https://weathercam.digitraffic.fi/C0150301.jpg"))).toBe(true);
   expect(lets("img-src", new URL("https://weathercam.digitraffic.fi/C0150301.jpg"))).toBe(false);
+  // Street photos: the search's path only, and each shown instance's pictures under its own path, by fetch only.
+  expect(lets("connect-src", new URL(searchUrl(48.86, 2.35)))).toBe(true);
+  expect(lets("connect-src", new URL("https://api.panoramax.xyz/api/collections/x/items"))).toBe(false);
+  for (const i of SHOWN_INSTANCES) {
+    const thumb = new URL(`${i.pictures}9a/47/98/35/1331-4b8a-adce-f2173f61ffc8/thumb.jpg`);
+    expect(lets("connect-src", thumb), thumb.href).toBe(true);
+    expect(lets("img-src", thumb), thumb.href).toBe(false);
+  }
+  expect(lets("connect-src", new URL("https://panoramax-storage-public-fast.s3.gra.perf.cloud.ovh.net/main-pictures/9a/47/98/35/1331-4b8a-adce-f2173f61ffc8.jpg"))).toBe(false);
 });

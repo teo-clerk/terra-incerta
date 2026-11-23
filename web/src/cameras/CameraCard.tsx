@@ -3,8 +3,9 @@
 // Opened from a shared link, it waits for a press first. No timer asks again: "Newest picture" does, when pressed.
 // The picture is shown from a blob URL that is let go once it is off the screen, and nothing of it is kept.
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Card, Deeper } from "../ui/Card";
+import { useBlobPicture } from "../ui/useBlobPicture";
 import type { Camera, LoadedCameras } from "./file";
 import { fetchPicture } from "./picture";
 import { cameraTitle, takenWords, viewLabel } from "./words";
@@ -23,9 +24,6 @@ type Props = {
   onClose: () => void;
 };
 
-type Shown = { url: string; takenMs: number | null };
-type PictureState = { shown: Shown | null; loading: boolean; error: string | null };
-
 const CREDIT = "Source: Fintraffic / digitraffic.fi, license CC 4.0 BY.";
 const HOST = "weathercam.digitraffic.fi";
 
@@ -35,34 +33,14 @@ function failureWords(e: unknown): string {
   return e instanceof Error ? e.message : "The picture did not come.";
 }
 
-/** The view's newest picture, asked once on mount and again on each `ask()`. The last picture stays on screen until
- * the next one replaces it; its blob URL is let go after it has left the screen (or on unmount). */
-function usePicture(viewId: string): { state: PictureState; ask: () => void } {
-  const [asked, setAsked] = useState(0);
-  const [state, setState] = useState<PictureState>({ shown: null, loading: true, error: null });
-  useEffect(() => {
-    const stop = new AbortController();
-    fetchPicture(viewId, stop.signal).then((p) => {
-      if (stop.signal.aborted) return;
-      setState({ shown: { url: URL.createObjectURL(p.blob), takenMs: p.takenMs }, loading: false, error: null });
-    }, (e: unknown) => {
-      if (!stop.signal.aborted) setState((s) => ({ ...s, loading: false, error: failureWords(e) }));
-    });
-    return () => stop.abort();
-  }, [viewId, asked]);
-  const url = state.shown?.url;
-  useEffect(() => (url ? () => URL.revokeObjectURL(url) : undefined), [url]);
-  const ask = () => { setState((s) => ({ ...s, loading: true, error: null })); setAsked((n) => n + 1); };
-  return { state, ask };
-}
-
 function ViewPicture({ camera, view, now }: { camera: Camera; view: number; now: Date }) {
-  const { state, ask } = usePicture(camera.views[view]);
+  // The view's newest picture (ui/useBlobPicture.ts): asked on mount and on each press, kept on screen until replaced.
+  const { state, ask } = useBlobPicture(camera.views[view], fetchPicture, failureWords);
   const [broken, setBroken] = useState<string | null>(null);
   const label = viewLabel(view, camera.views.length);
   const shown = state.shown && state.shown.url !== broken ? state.shown : null;
   const error = state.error ?? (state.shown && !shown ? "The picture could not be shown." : null);
-  const status = state.loading ? "Asking Digitraffic for the newest picture…" : error ?? (shown ? takenWords(shown.takenMs, now) : "");
+  const status = state.loading ? "Asking Digitraffic for the newest picture…" : error ?? (shown ? takenWords(shown.picture.takenMs, now) : "");
   return (
     <div className="camera-view" aria-busy={state.loading}>
       {shown && (

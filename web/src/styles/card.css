@@ -51,6 +51,21 @@
 .deeper[open] > summary::before { transform: rotate(45deg) translate(-1px, -1px); }
 .deeper-body { padding-top: var(--s2); font-size: 14px; line-height: 21px; color: var(--label-2); }
 .deeper-body strong { color: var(--label); }
+/* Street photos (streetPhotos/): thumbnails in a grid, one larger, the rest as lines. */
+.street-photos { display: grid; gap: var(--s3); margin-top: var(--s3); }
+.street-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); }
+.street-thumb { display: grid; gap: 4px; width: 100%; padding: 0; border: 0; background: none; color: var(--label-2); font: inherit; font-size: 12px; line-height: 16px; text-align: left; cursor: pointer; }
+.street-thumb img, .street-thumb-empty { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-row); background: var(--surface-2); }
+.street-thumb-empty { display: grid; place-items: center; }
+.street-thumb[aria-pressed="true"] img, .street-thumb[aria-pressed="true"] .street-thumb-empty { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.street-larger { margin: 0; display: grid; gap: 6px; }
+.street-larger img { display: block; width: 100%; height: auto; border-radius: var(--radius-row); background: var(--surface-2); }
+.street-larger[aria-busy="true"] img { opacity: 0.6; }
+.street-larger figcaption { display: grid; gap: 2px; }
+.street-when { color: var(--label); }
+.street-lines { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); font-size: 13px; line-height: 18px; }
+.street-lines li { display: grid; gap: 2px; }
+.street-failed { margin: 0; color: var(--warn); }
 .layer-card .deeper { border-top: 0; padding-top: 0; font-size: 13px; color: var(--label-2); }
 .layer-card .deeper > summary { font-weight: 590; font-size: 13px; min-height: 22px; }
 

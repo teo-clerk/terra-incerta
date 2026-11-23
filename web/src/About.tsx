@@ -117,6 +117,14 @@ export default function About({ registry, elements }: Props) {
           browser when its card opens. This site keeps no picture.
         </li>
         <li>
+          <strong>Street photos</strong>: Panoramax, the federation of open street-photo servers, asked by your browser when
+          you press &ldquo;Find street photos&rdquo; on a point. Each photo is under its own licence (Licence Ouverte 2.0 for
+          IGN&rsquo;s, CC BY-SA 4.0 for many others), credited to its authors as its licence asks. Pictures are shown only from
+          instances whose terms say faces and number plates are blurred before a photo is published, today IGN&rsquo;s; any
+          other photo is a link to it on its instance. This site keeps no photo and does no face or plate processing of its
+          own.
+        </li>
+        <li>
           <strong>Wind</strong>: NOAA's Global Forecast System, through the NOAA Open Data Dissemination program, open to the
           public with attribution requested. Contains modified NOAA GFS data: the wind is rounded to 0.1 m/s, and between
           the forecast's steps it is blended here.
@@ -177,7 +185,11 @@ export default function About({ registry, elements }: Props) {
         cameras&rsquo; list; opening a camera&rsquo;s card asks Digitraffic (weathercam.digitraffic.fi) for that camera&rsquo;s
         newest picture, and so does choosing another of its views or pressing &ldquo;Newest picture&rdquo;, with no cookie and no
         referrer, so it sees your IP address and which camera and view. A card opened from a shared link waits for a press
-        first. Nothing asks it again by itself, and the picture is not kept.
+        first. Nothing asks it again by itself, and the picture is not kept. &ldquo;Find street photos&rdquo; on a point sends
+        that point, rounded to about 10 m, to Panoramax&rsquo;s catalogue (api.panoramax.xyz), which sees it with 40 m around it
+        and your IP address; each press is one search, and none is remembered. The photos shown are then read from
+        IGN&rsquo;s picture storage, which sees which photos you look at. Links to a photo on its instance open with no
+        referrer.
         Clicking a point computes its passes in your browser; its height and the reading of a layer under the cursor come from
         the tiles around it (about 10 km across for the height, narrower away from the equator), so those hosts can
         tell the area, though the point itself is not sent{API_ON ? " to them" : ""}. &ldquo;Use my location&rdquo;

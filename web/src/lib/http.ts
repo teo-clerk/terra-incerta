@@ -34,3 +34,6 @@ export async function readAtMost(response: Response, max: number, what: string):
   for (const c of chunks) { out.set(c, at); at += c.byteLength; }
   return out;
 }
+
+/** Whether bytes begin as every JPEG does (FF D8 FF), whatever the answer's headers said. */
+export const startsLikeJpeg = (bytes: Uint8Array): boolean => bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
