@@ -41,5 +41,7 @@ export function authorsWords(authors: string[], more: number): string {
   return `By ${names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`}`;
 }
 
-export const photoAlt = (p: StreetPhoto, i: number, n: number): string =>
-  `Street photo ${i + 1} of ${n}, ${p.takenMs === null ? "date not given" : `taken on ${dayOf(p.takenMs)}`}, ${distanceWords(p.distanceM)} from the point.`;
+/** A thumbnail's caption: its day and distance, the first words of its button's name too (Label in Name). */
+export const thumbCaption = (p: StreetPhoto): string => `${takenDay(p.takenMs)}, ${distanceWords(p.distanceM)} away`;
+
+export const photoAlt = (p: StreetPhoto, i: number, n: number): string => `${thumbCaption(p)}. Street photo ${i + 1} of ${n}.`;

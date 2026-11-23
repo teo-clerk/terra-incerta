@@ -3,13 +3,14 @@
 // larger when chosen, and the others as lines with a link, their pictures not loaded. The full-size picture is
 // never asked for, no photo is kept, and nothing asks again by itself.
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Deeper } from "../ui/Card";
+import { usePrefersReducedMotion } from "../ui/motion";
 import { useBlobPicture } from "../ui/useBlobPicture";
 import { SHOWN_INSTANCES } from "./instances";
 import { fetchPhotoPicture } from "./picture";
 import { photosOf, searchPhotos, type Found, type Licence, type StreetPhoto } from "./search";
-import { ASKING_WORDS, authorsWords, distanceWords, foundWords, photoAlt, photoWords, takenDay } from "./words";
+import { ASKING_WORDS, authorsWords, distanceWords, foundWords, photoAlt, photoWords, takenDay, thumbCaption } from "./words";
 
 type Props = {
   lat: number;
@@ -40,15 +41,16 @@ function Thumb({ photo, index, n, open, onOpen }: { photo: StreetPhoto; index: n
   // The one shown larger is the current one, not a toggle: pressing it again does not close it.
   return (
     <button type="button" className="street-thumb" aria-current={open ? "true" : undefined}
-      aria-label={`${photoAlt(photo, index, n)} ${open ? "Shown larger below." : "Show it larger."}`} onClick={onOpen}>
+      aria-label={`${photoAlt(photo, index, n)}${state.error ? " Its picture did not load." : ""} ${open ? "Shown larger below." : "Show it larger."}`} onClick={onOpen}>
       {state.shown ? <img src={state.shown.url} alt="" /> : <span className="street-thumb-empty">{state.error ? "Not loaded" : ""}</span>}
-      <span className="street-thumb-day" aria-hidden="true">{takenDay(photo.takenMs)} · {distanceWords(photo.distanceM)}</span>
+      <span className="street-thumb-day">{thumbCaption(photo)}</span>
+      {open && <span className="street-thumb-shown">Shown larger</span>}
     </button>
   );
 }
 
 /** The chosen photo's screen-sized picture, with when, how far, whose and under which licence. */
-function Larger({ photo, onStatus, onFailed }: { photo: StreetPhoto; onStatus: (words: string) => void; onFailed: (failed: boolean) => void }) {
+function Larger({ photo, label, onStatus, onFailed }: { photo: StreetPhoto; label: string; onStatus: (words: string) => void; onFailed: (failed: boolean) => void }) {
   const pictures = photo.pictures!;
   const { state } = useBlobPicture(pictures.sd, fetchPhotoPicture, pictureFailure);
   const [broken, setBroken] = useState<string | null>(null);
@@ -58,10 +60,14 @@ function Larger({ photo, onStatus, onFailed }: { photo: StreetPhoto; onStatus: (
   useEffect(() => onStatus(status), [status, onStatus]);
   const failed = !state.loading && error !== null;
   useEffect(() => onFailed(failed), [failed, onFailed]);
+  // Brought into view when chosen (on a phone it may sit below the fold); the keyboard's focus stays on the thumbnail.
+  const figure = useRef<HTMLElement>(null);
+  const still = usePrefersReducedMotion();
+  useEffect(() => { figure.current?.scrollIntoView?.({ block: "nearest", behavior: still ? "auto" : "smooth" }); }, [still]);
   return (
-    <figure className="street-larger" aria-busy={state.loading}>
+    <figure ref={figure} className="street-larger" aria-busy={state.loading}>
       {/* A short name: the caption below says when, how far and whose. */}
-      {shown && <img src={shown.url} alt="The street photo, larger." onError={() => setBroken(shown.url)} />}
+      {shown && <img src={shown.url} alt={label} onError={() => setBroken(shown.url)} />}
       {!shown && <p className={error ? "street-failed" : "drawer-note"} aria-hidden="true">{status}</p>}
       <figcaption>
         <span className="street-when">{photoWords(photo)}</span>
@@ -139,7 +145,8 @@ function Results({ found, onStatus }: { found: Found; onStatus: (words: string) 
           ))}
         </ul>
       )}
-      {chosen && open && <Larger key={`${chosen.id}-${open.n}`} photo={chosen} onStatus={onStatus} onFailed={onFailed} />}
+      {chosen && open && <Larger key={`${chosen.id}-${open.n}`} photo={chosen} onStatus={onStatus} onFailed={onFailed}
+        label={`Street photo ${found.shown.indexOf(chosen) + 1} of ${found.shown.length}, larger.`} />}
       {found.listed.length > 0 && <Listed photos={found.listed} />}
     </>
   );

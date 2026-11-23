@@ -90,14 +90,15 @@ test("street photos ask Panoramax nothing before the press, then send the rounde
 
   const thumbs = point.getByRole("list", { name: "Street photos shown here" }).getByRole("button");
   await expect(thumbs).toHaveCount(2);
-  await expect(thumbs.first()).toHaveAccessibleName("Street photo 1 of 2, taken on 8 May 2025, 3 m from the point. Show it larger.");
+  await expect(thumbs.first()).toHaveAccessibleName("8 May 2025, 3 m away. Street photo 1 of 2. Show it larger.");
   await expect(thumbs.first().locator("img")).toBeVisible();
   await expect.poll(() => [...pictures].sort()).toEqual([`/derivates/${laidOut(id(1))}/thumb.jpg`, `/derivates/${laidOut(id(2))}/thumb.jpg`]);
 
   await thumbs.first().click();
   await expect(thumbs.first()).toHaveAttribute("aria-current", "true");
-  await expect(thumbs.first()).toHaveAccessibleName("Street photo 1 of 2, taken on 8 May 2025, 3 m from the point. Shown larger below.");
-  await expect(point.getByRole("img", { name: "The street photo, larger." })).toBeVisible();
+  await expect(thumbs.first()).toHaveAccessibleName("8 May 2025, 3 m away. Street photo 1 of 2. Shown larger below.");
+  await expect(thumbs.first()).toContainText("Shown larger");
+  await expect(point.getByRole("img", { name: "Street photo 1 of 2, larger." })).toBeVisible();
   await expect(point.locator(".street-larger figcaption")).toContainText("Taken on 8 May 2025 at 09:22 UTC, 3 m from the point. A 360° photo, shown flat.");
   // Choosing the open one again asks nothing more while its picture is shown.
   await thumbs.first().click();

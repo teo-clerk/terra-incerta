@@ -117,9 +117,19 @@ test("a link to a camera turns the cameras on and flies there, and asks for its 
   await expect.poll(async () => (await drawn(page))?.selected).toBe(INKOO.id);
   await expect(cam.getByText("Opened from a link. Showing its picture asks weathercam.digitraffic.fi, which sees your IP address and which camera.")).toBeVisible();
   expect(opened).toEqual([]);
-  await cam.getByRole("button", { name: "Show its newest picture" }).click();
+  // By keyboard: the press goes once used, and the keyboard's focus moves to the picture's own press.
+  const show = cam.getByRole("button", { name: "Show its newest picture" });
+  await show.focus();
+  await show.press("Enter");
   await expect(cam.getByRole("img", { name: /view 1 of 3\.$/ })).toBeVisible();
+  await expect(cam.getByRole("button", { name: "Newest picture" })).toBeFocused();
   expect(asked.map((r) => new URL(r.url()).pathname)).toEqual(["/C0150301.jpg"]);
+  // Another view keeps the one live region and says the new view's time there.
+  const status = cam.getByRole("status");
+  await cam.getByRole("radio", { name: "View 3" }).check();
+  await expect(cam.getByRole("img", { name: /view 3 of 3\.$/ })).toBeVisible();
+  await expect(status).toHaveCount(1);
+  await expect(status).toContainText("as Digitraffic's server says.");
 });
 
 test("a place in Finland offers the road cameras, then names the nearest, whose card opens by keyboard", async ({ page }) => {

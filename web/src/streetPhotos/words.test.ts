@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { authorsWords, distanceWords, foundWords, headingWords, photoAlt, photoWords, PRESS_WORDS, takenDay } from "./words";
+import { authorsWords, distanceWords, foundWords, headingWords, photoAlt, photoWords, PRESS_WORDS, takenDay, thumbCaption } from "./words";
 import type { Found, StreetPhoto } from "./search";
 
 const photo = (o: Partial<StreetPhoto> = {}): StreetPhoto => ({
@@ -44,6 +44,7 @@ describe("street photos in words", () => {
   });
 
   it("describe each thumbnail for a screen reader", () => {
-    expect(photoAlt(photo(), 0, 2)).toBe("Street photo 1 of 2, taken on 8 May 2025, 12 m from the point.");
+    expect(photoAlt(photo(), 0, 2)).toBe("8 May 2025, 12 m away. Street photo 1 of 2.");
+    expect(thumbCaption(photo({ takenMs: null, distanceM: 0.2 }))).toBe("Date not given, under 1 m away");
   });
 });

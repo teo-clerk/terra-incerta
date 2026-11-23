@@ -3,7 +3,7 @@
 // Opened from a shared link, it waits for a press first. No timer asks again: "Newest picture" does, when pressed.
 // The picture is shown from a blob URL that is let go once it is off the screen, and nothing of it is kept.
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Card, Deeper } from "../ui/Card";
 import { useBlobPicture } from "../ui/useBlobPicture";
 import type { Camera, LoadedCameras } from "./file";
@@ -33,16 +33,21 @@ function failureWords(e: unknown): string {
   return e instanceof Error ? e.message : "The picture did not come.";
 }
 
-function ViewPicture({ camera, view, now }: { camera: Camera; view: number; now: Date }) {
+/** The chosen view's newest picture, its time in a live region and the press that asks again. It stays mounted when
+ * the view changes (the hook starts afresh), so the live region does too and the new view's words are heard. */
+function ViewPicture({ camera, view, now, takeFocus }: { camera: Camera; view: number; now: Date; takeFocus: boolean }) {
   // The view's newest picture (ui/useBlobPicture.ts): asked on mount and on each press, kept on screen until replaced.
   const { state, ask } = useBlobPicture(camera.views[view], fetchPicture, failureWords);
+  // Shown by "Show its newest picture", whose button has gone: the keyboard's focus moves to this one's press.
+  const press = useRef<HTMLButtonElement>(null);
+  useEffect(() => { if (takeFocus) press.current?.focus(); }, [takeFocus]);
   const [broken, setBroken] = useState<string | null>(null);
   const label = viewLabel(view, camera.views.length);
   const shown = state.shown && state.shown.url !== broken ? state.shown : null;
   const error = state.error ?? (state.shown && !shown ? "The picture could not be shown." : null);
   const status = state.loading ? "Asking Digitraffic for the newest picture…" : error ?? (shown ? takenWords(shown.picture.takenMs, now) : "");
   return (
-    <div className="camera-view" aria-busy={state.loading}>
+    <div className={state.loading ? "camera-view is-loading" : "camera-view"}>
       {shown && (
         <img src={shown.url} alt={`The newest picture from road camera ${cameraTitle(camera)}, ${label.toLowerCase()}.`}
           width={1280} height={720} onError={() => setBroken(shown.url)} />
@@ -51,7 +56,7 @@ function ViewPicture({ camera, view, now }: { camera: Camera; view: number; now:
       <p className={error ? "caveat" : "camera-when"} role="status">{status}</p>
       <div className="card-actions">
         {/* Not disabled while asking (a disabled button may lose the keyboard's focus): a press then does nothing. */}
-        <button type="button" className="link-button" aria-disabled={state.loading}
+        <button ref={press} type="button" className="link-button" aria-disabled={state.loading}
           onClick={() => { if (state.loading) return; setBroken(null); ask(); }}>
           {error ? "Try again" : "Newest picture"}
         </button>
@@ -73,6 +78,7 @@ function CamerasOff({ onTurnOn }: { onTurnOn: () => void }) {
 export function CameraCard({ id, camera, on, waitForPress, now, onTurnOn, onBack, onClose }: Props) {
   const [view, setView] = useState(0);
   const [pressed, setPressed] = useState(!waitForPress);
+  const [focusPicture, setFocusPicture] = useState(false);
   if (!camera) {
     return (
       <Card cardKey={`cam-${id}`} kicker="Road camera" title={`Road camera ${id}`} onBack={onBack} onClose={onClose}
@@ -96,10 +102,10 @@ export function CameraCard({ id, camera, on, waitForPress, now, onTurnOn, onBack
           ))}
         </fieldset>
       )}
-      {pressed ? <ViewPicture key={camera.views[view]} camera={camera} view={view} now={now} /> : (
+      {pressed ? <ViewPicture camera={camera} view={view} now={now} takeFocus={focusPicture} /> : (
         <div className="card-actions">
           <p className="card-plain">Opened from a link. Showing its picture asks {HOST}, which sees your IP address and which camera.</p>
-          <button type="button" className="tile-button" onClick={() => setPressed(true)}>Show its newest picture</button>
+          <button type="button" className="tile-button" onClick={() => { setPressed(true); setFocusPicture(true); }}>Show its newest picture</button>
         </div>
       )}
       {!on && <CamerasOff onTurnOn={onTurnOn} />}
