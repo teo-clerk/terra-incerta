@@ -813,3 +813,28 @@ User-Agent and no personal detail in any request.
 - **The link.** `#/?ship=<mmsi>`, nine digits or nothing. Opened while ships are off, it loads only the ships' code from
   this site; the card says ships are off and names meri.digitraffic.fi beside "Turn ships on". Nothing is asked of
   Digitraffic before that press.
+
+## Addendum, 2026-11-23 (phase 7, stage 3: the air scan and the interference map's file)
+
+- **adsb.lol** (`https://api.adsb.lol/v2/lat/{lat}/lon/{lon}/dist/250`), aircraft heard by its community's receivers
+  within 250 nautical miles of a point. **Licence**, on its open-data page: "license: ODbL 1.0". `gnss.json` is a
+  derived database and is offered under ODbL 1.0, credited "Aircraft data: adsb.lol contributors, ODbL 1.0".
+  - **Access.** Without a key, 500 requests a day per address, counted from 00:00 UTC (`x-ratelimit-limit: 500,
+    500;w=86400`). There is also a burst limit its headers do not announce: twelve requests a second apart drew a 429
+    with `Retry-After: 37` (2026-11-23). It sends no CORS header, so only the job asks it, never a browser. The job
+    sends a generic User-Agent (`globe-feed-job/1.0`) that names no person and no project.
+  - **The scan.** 18 circles, 8 s apart, every three hours in `feeds.yml` (144 requests a day; at most 432 if it ran
+    hourly). They cover 10.59 million km² of Europe and its hot areas (`src/eoatlas/feeds/adsblol.py`).
+  - **The classifier**, ported from God's Eye View (`gnss.py`). An aircraft counts as degraded if it reports NIC
+    under 7 (unless NIC 0, unknown, with NACp 10 or more), or NACp under 8, or readsb's `gpsOkBefore` flag. Only
+    ADS-B versions 1–2, from `adsb_icao` or `mlat`, airborne, with a position at most 60 s old, and only fields the
+    aircraft reported itself (not TIS-B or MLAT-derived) count. The NIC and NACp thresholds come from the US ADS-B Out
+    minima (14 CFR 91.227(c)), which are not an interference classifier. The rule is God's Eye View's, not validated
+    against known events.
+  - **The cells.** gpsjam.org's formula and bands: 100 × max(0, degraded − 1) / aircraft, under 2 % low, 2–10 %
+    medium, over 10 % high. They are the job's own equal-area hexagons, not H3, and each aircraft is counted once
+    across the scan. What the cells show first is low navigation accuracy reported by aircraft. Interference is a
+    second, unvalidated reading, since avionics faults report low values too.
+  - **Measured, night of 2026-11-23** (01:29 UTC, 12 circles). 226 qualifying aircraft, 17 degraded, along
+    north-eastern Turkey's coast, Georgia and near the Syrian border. The median cell held one aircraft at every size
+    tried, so the cell size is settled only from a daytime scan.

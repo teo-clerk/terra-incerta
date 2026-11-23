@@ -23,6 +23,8 @@ name: feeds
 # schedule (04:07 UTC) and nowhere else; its command refuses to ask outside that window.
 # Phase 5 adds the wind: NOAA GFS's newest complete cycle (a new one every six hours), seven inventories and
 # fourteen range requests of about 78 kB on NOAA's open data bucket, decoded by the project's own GRIB2 reader.
+# Phase 7 adds the air scan: adsb.lol's aircraft within 250 nautical miles of 18 points over Europe, 8 s apart (its
+# keyless allowance is 500 requests a day per address), binned into the interference map (gnss.json, ODbL 1.0).
 on:
   schedule:
     - cron: "41 */3 * * *"
@@ -61,7 +63,7 @@ jobs:
           if [ "$found" -eq 0 ]; then
             git fetch --depth 1 origin feeds
             git show FETCH_HEAD:state/gp_groups.json.gz > feeds-state/gp_groups.json.gz || true
-            for f in launches perimeters fires cyclones-gdacs cyclones-nhc wind; do
+            for f in launches perimeters fires cyclones-gdacs cyclones-nhc wind gnss; do
               git show "FETCH_HEAD:data/feeds/$f.json" > "$RUNNER_TEMP/$f.json" 2>/dev/null && mv "$RUNNER_TEMP/$f.json" "out/data/feeds/$f.json" || true
             done
           elif [ "$found" -ne 2 ]; then
@@ -95,6 +97,10 @@ jobs:
         continue-on-error: true
         timeout-minutes: 6
         run: uv run --no-sync python -m eoatlas.feeds.cli wind --out out/data/feeds
+      - name: Air (adsb.lol, 18 circles 8 s apart; the interference map)
+        continue-on-error: true
+        timeout-minutes: 8
+        run: uv run --no-sync python -m eoatlas.feeds.cli air --out out/data/feeds
       - name: Cyclones from GDACS (its daily run only, a minute between requests)
         if: github.event.schedule == '7 4 * * *'
         continue-on-error: true
@@ -141,7 +147,7 @@ jobs:
           assert all(isinstance(s["norad"], int) and isinstance(s["name"], str) and len(s["name"]) <= 64 for s in d["satellites"]), "odd satellite fields"
           feeds = sorted((root / "data" / "feeds").iterdir())
           names = {p.name for p in feeds}
-          known = {f"{n}.json" for n in ("catalogue", "launches", "perimeters", "fires", "cyclones-gdacs", "cyclones-nhc", "wind")}
+          known = {f"{n}.json" for n in ("catalogue", "launches", "perimeters", "fires", "cyclones-gdacs", "cyclones-nhc", "wind", "gnss")}
           assert "catalogue.json" in names and names <= known, sorted(names)
           instant = re.compile(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z$")
           for p in feeds:
@@ -158,6 +164,13 @@ jobs:
                   assert all(len(rec[c]) == rec["count"] for c in ("norad", "name", "epoch", "n", "e", "i")), p.name
               elif p.name == "fires.json":
                   assert all(len(rec[c]) == len(rec["id"]) for c in ("lat", "lon", "n", "frp_sum", "first", "last")), p.name
+              elif p.name == "gnss.json":
+                  assert p.stat().st_size <= 2 * 1024 * 1024, "gnss.json is over 2 MB"
+                  scan, cells = rec["scan"], rec["cells"]
+                  assert 9 <= len(scan["circles"]) <= scan["circles_asked"] <= 18, "not one scan of the circles"
+                  assert len({c["id"] for c in cells}) == len(cells), "a repeated cell"
+                  assert all(c["level"] in ("low", "medium", "high") and 0 <= c["degraded"] <= c["aircraft"] and len(c["ring"]) == 6 for c in cells), "an odd cell"
+                  assert sum(c["aircraft"] for c in cells) == scan["aircraft"], "cells and scan disagree"
               elif p.name == "wind.json":
                   assert p.stat().st_size <= 5 * 1024 * 1024, "wind.json is over 5 MB"
                   assert rec["grid"] == {"nx": 360, "ny": 181, "lo1": 0.0, "la1": 90.0, "dx": 1.0, "dy": 1.0}, "not the 1° grid"
