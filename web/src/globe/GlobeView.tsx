@@ -22,7 +22,10 @@ import { usePlaceIndex } from "../place/usePlaceIndex";
 import { positionUnreliable, subPoint } from "../satellites/orbit";
 import { canRideOrbit } from "./useStoryLink";
 import { useStoryWiring } from "./useStoryWiring";
-import { ConsoleHud, EventList, LayersDrawer, PlaceFinder, preloadDrawer, SatelliteList, StoryPlayer } from "./lazyParts";
+import {
+  ConsoleHud, EventList, EventSlot, LayersDrawer, ObjectCard, PlaceFinder, PointSlot, preloadCards, preloadDrawer, SatelliteList, SatelliteSlot,
+  StoryPlayer, WatchingSection,
+} from "./lazyParts";
 import { StoryGone } from "./StoryGone";
 import { solarElevationDeg } from "../satellites/sun";
 import type { Mode } from "../sentinel2/bands";
@@ -37,12 +40,9 @@ import { Icon } from "../ui/Icon";
 import { Clock } from "../ui/Clock";
 import { CatalogueSwitches } from "../catalogue/CatalogueSwitches";
 import type { CatalogueObject, FeedName } from "../catalogue/decode";
-import { ObjectCard } from "../catalogue/ObjectCard";
 import { useCatalogue } from "../catalogue/useCatalogue";
 import { inkAt } from "../catalogue/tally";
 import { whereIs } from "../catalogue/where";
-import { WatchingSection } from "../watching/WatchingSection";
-import { EventSlot, PointSlot, SatelliteSlot } from "./CardSlot";
 import { cameraHeightKm, HOME, tiltView, zoomStep } from "./cesium";
 import { useHolds } from "./useHolds";
 import { useStory } from "./useStory";
@@ -622,7 +622,8 @@ export default function GlobeView({ registry, elements }: Props) {
 
   return (
     <div className={`globe-wrap front-${front}${hasCard ? " has-card" : ""}${drawer ? " has-drawer" : ""}${cardLeaving ? " card-leaving" : ""}${drawerLeaving ? " drawer-leaving" : ""}`}>
-      <div ref={container} className="globe" role="application" tabIndex={0} onKeyDown={handleGlobeKey}
+      <div ref={container} className="globe" role="application" tabIndex={0} onKeyDown={(e) => { preloadCards(); handleGlobeKey(e); }}
+        onPointerMove={preloadCards} onPointerDown={preloadCards}
         aria-keyshortcuts={`${consoleOn ? "0 1 2 3 4 5 " : ""}Plus -${storyOn ? " Space ArrowLeft ArrowRight Escape" : ""}`}
         aria-label={`Globe lit by the real sun. Click a satellite, an event or a place to open its card, or use the Layers, Events, Satellites and Places lists. Plus and minus keys zoom.${storyOn ? " While a story plays, Space pauses it, the arrow keys step its chapters and Escape ends it." : ""}${consoleOn ? " Number keys 1 to 4 choose a styled look, 5 the measured thermal view, 0 the plain picture." : ""}`} />
       <SplitHandle viewer={viewer} view={pair} onLeave={focusGlobe} />
@@ -713,6 +714,8 @@ export default function GlobeView({ registry, elements }: Props) {
         <Chooser key={`${chooser.x},${chooser.y}`} hits={chooser.hits} x={chooser.x} y={chooser.y} onClose={dismissChooser}
           onChoose={(h) => { setChooser(null); openHit(h); }} />
       )}
+      {/* Keyed by the card shown, so a card that failed does not keep the next one from showing. */}
+      <ErrorBoundary key={cardId ?? "none"} part="The card" remedy={RELOAD_IT}><Suspense fallback={null}>
       {current?.kind === "satellite" && satRecord && (
         <SatelliteSlot {...common} record={satRecord} t={satTracked} placeName={place.mine ? "your location" : place.name}
           riding={ride.riding === satRecord.norad} enabled={imagery.enabled}
@@ -739,6 +742,7 @@ export default function GlobeView({ registry, elements }: Props) {
           onSceneMoment={() => sceneFound && holdAt(sceneFound.scene.taken.getTime(), [])} onSceneMode={setSceneMode} onSatellite={(n) => openSatellite(n, true)}
           watching={<WatchingSection latDeg={place.lat} lonDeg={place.lon} at={clockDate} view={catalogue} onOpen={(feed, norad) => openObject(feed, norad, true)} />} />
       )}
+      </Suspense></ErrorBoundary>
       <div className="hud-foot">
         {offered && <Invitation story={offered} firstVisit={firstVisit} now={Date.now()} onTake={() => takeStory(offered)} onDismiss={() => dismissStory(offered)}
           onPlay={offered.kind === "event" && (offered.event.kind === "fire" || offered.event.kind === "storm") ? () => playStory(offered) : undefined} />}
