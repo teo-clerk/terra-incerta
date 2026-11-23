@@ -22,6 +22,10 @@ export interface ShipFeedView {
   updatedMs: number | null;
   /** Records the last answer had that could not be read. */
   skipped: number;
+  /** How far the visitor's clock is behind Digitraffic's (ms, never below 0): its data was updated this long after the
+   * time the visitor's clock gave when the answer came. Ages are read on Digitraffic's time, the visitor's clock plus
+   * this. A clock ahead is not set back: a feed that has stopped updating would then look fresh. */
+  skewMs: number;
   /** The last request was refused for asking too often. */
   throttled: boolean;
   /** Why the last request failed, in words. */
@@ -59,7 +63,7 @@ export function retryAfterMs(header: string | null, nowMs: number): number | nul
 
 /** Starts asking; returns what stops it (no request is made, and no answer is used, after). */
 export function startShipFeed(deps: FeedDeps): () => void {
-  let view: ShipFeedView = { state: "loading", fleet: new Map(), updatedMs: null, skipped: 0, throttled: false, message: null };
+  let view: ShipFeedView = { state: "loading", fleet: new Map(), updatedMs: null, skipped: 0, skewMs: 0, throttled: false, message: null };
   let lastGoodMs: number | null = null;
   let failures = 0;
   let due = true;
@@ -94,7 +98,11 @@ export function startShipFeed(deps: FeedDeps): () => void {
       const read = parseLocations(answer.json);
       failures = 0;
       lastGoodMs = deps.now();
-      emit({ state: "live", fleet: mergeReports(view.fleet, read.reports, deps.now()), updatedMs: read.updatedMs, skipped: read.skipped, throttled: false, message: null });
+      const skewMs = Math.max(0, read.updatedMs - deps.now());
+      emit({
+        state: "live", fleet: mergeReports(view.fleet, read.reports, deps.now() + skewMs), updatedMs: read.updatedMs, skipped: read.skipped,
+        skewMs, throttled: false, message: null,
+      });
       wait(POLL_MS);
     } catch (error: unknown) {
       if (stopped) return;

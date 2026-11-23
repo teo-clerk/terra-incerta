@@ -173,6 +173,24 @@ describe("startShipFeed", () => {
     expect(h.asked[1]).toBe(locationsUrl(null));
   });
 
+  it("measures how far the visitor's clock is behind Digitraffic's, and reads reports by Digitraffic's time", async () => {
+    // Digitraffic updated its data five minutes after the visitor's clock says it is: that clock is behind.
+    const h = harness([{ status: 200, json: locations(T + 300_000, [{ mmsi: 230999001, atMs: T + 240_000 }]) }]);
+    startShipFeed(h.deps);
+    await h.settle();
+    const view = h.views.at(-1)!;
+    expect(view.skewMs).toBe(300_000);
+    // The report four minutes "ahead" of the visitor's clock is a minute old by Digitraffic's, and kept.
+    expect(view.fleet.get(230999001)!.last.atMs).toBe(T + 240_000);
+  });
+
+  it("never sets a clock that runs ahead back: a stale feed must not look fresh", async () => {
+    const h = harness([{ status: 200, json: locations(T - 1_800_000, [{ mmsi: 230999001, atMs: T - 1_900_000 }]) }]);
+    startShipFeed(h.deps);
+    await h.settle();
+    expect(h.views.at(-1)!.skewMs).toBe(0);
+  });
+
   it("asks nothing once stopped, even if an answer arrives after", async () => {
     const h = harness([{ status: 200, json: locations(T, [{ mmsi: 230999001, atMs: T }]) }]);
     const stop = startShipFeed(h.deps);

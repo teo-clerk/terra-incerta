@@ -627,6 +627,7 @@ export default function GlobeView({ registry, elements }: Props) {
       <p className="visually-hidden" role="status">{consoleOn ? lookText ?? "No look: the plain picture." : ""}</p>
       {/* The story's chapter, announced from here, so a player that has just arrived is heard too. */}
       <p className="visually-hidden" role="status">{telling.status}</p>
+      <p className="visually-hidden" role="status">{ships.status}</p>
       {storyLink.gone && <StoryGone text={storyLink.gone} onClose={() => { storyLink.dismiss(); focusGlobe(); }} />}
       {telling.subject && viewer && layers && (
         <div className="story-slot">

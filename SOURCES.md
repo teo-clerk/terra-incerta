@@ -775,7 +775,8 @@ User-Agent and no personal detail in any request.
     are left out. The credit is on screen while ships are drawn (Cesium's credits), and in About and the Layers row.
   - **Access.** The service answers browsers: its preflight allows any origin and the `Digitraffic-User` header.
     Digitraffic asks every client to send that header and has throttled requests without it since 3 Dec 2024 (HTTP
-    429). The page sends a generic value that names neither the site nor anyone using it. The answer carries
+    429). The page sends a generic value that names no one using it. The site's own address goes with every request
+    from one site to another (the Origin header), so Digitraffic sees which site asks. The answer carries
     `cache-control: max-age=60`. No limit is published.
   - **Measured 2026-11-23.** One request returned 781 ships, 15.9–32.5° E and 57.7–65.8° N, 326 kB. Reports were
     0.4 minutes old at the newest, 1.6 at the median, over 9 hours at the 90th percentile and 23 hours at the oldest;

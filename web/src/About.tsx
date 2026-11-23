@@ -154,8 +154,8 @@ export default function About({ registry, elements }: Props) {
         clouds come from EUMETSAT's view service (view.eumetsat.int), which your browser asks only once you turn one
         of Meteosat's rows on, and then for the rest of the visit; it sees the same, and the clock's time you look at.
         Ships come from Digitraffic (meri.digitraffic.fi), which your browser asks only while their switch is on, about
-        once a minute while the page is shown; it sees your IP address and the time, and a note that this site is
-        asking, but no referrer, no cookie and nothing of where you look.
+        once a minute while the page is shown; it sees your IP address, the time and this site's address (every request
+        from one site to another carries it), but no cookie and nothing of where you look.
         Clicking a point computes its passes in your browser; its height and the reading of a layer under the cursor come from
         the tiles around it (about 10 km across for the height, narrower away from the equator), so those hosts can
         tell the area, though the point itself is not sent{API_ON ? " to them" : ""}. &ldquo;Use my location&rdquo;

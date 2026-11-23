@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { ShipFeedView } from "./feed";
-import { shipsStatus, shipsWhen } from "./ShipsPlate";
+import { shipsWhen } from "./ShipsPlate";
+import { shipsStatus } from "./useShips";
 
 const NOW = new Date("2026-11-23T10:05:00Z");
 const view = (over: Partial<ShipFeedView>): ShipFeedView =>
-  ({ state: "live", fleet: new Map(), updatedMs: Date.parse("2026-11-23T10:02:00Z"), skipped: 0, throttled: false, message: null, ...over });
+  ({ state: "live", fleet: new Map(), updatedMs: Date.parse("2026-11-23T10:02:00Z"), skipped: 0, skewMs: 0, throttled: false, message: null, ...over });
 
 describe("the ships' plate in words", () => {
   it("says where the ships come from and how fresh", () => {
@@ -20,10 +21,11 @@ describe("the ships' plate in words", () => {
   });
 
   it("says aloud only the state, never the age as it ticks on", () => {
-    expect(shipsStatus(view({}))).toBe("Ships drawn.");
-    expect(shipsStatus(view({ updatedMs: Date.parse("2026-11-23T09:00:00Z") }))).toBe("Ships drawn.");
-    expect(shipsStatus(view({ state: "loading" }))).toBe("Asking Digitraffic for the ships…");
-    expect(shipsStatus(view({ state: "failed", throttled: true }))).toBe("Digitraffic asked to be asked less often.");
-    expect(shipsStatus(view({ state: "stale" }))).toBe("Digitraffic has not answered lately.");
+    expect(shipsStatus("live", false)).toBe("Ships drawn.");
+    expect(shipsStatus("off", false)).toBe("");
+    expect(shipsStatus("loading", false)).toBe("Asking Digitraffic for the ships…");
+    expect(shipsStatus("failed", true)).toBe("Digitraffic asked to be asked less often.");
+    expect(shipsStatus("failed", false)).toBe("The ships did not load.");
+    expect(shipsStatus("stale", false)).toBe("Digitraffic has not answered lately.");
   });
 });

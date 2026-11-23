@@ -1,5 +1,6 @@
 // The ships' row in the Layers list (fusion phase 7, stage 1): its switch, which names the host it asks before it is
-// pressed (as the rows that ask a new host do), what is drawn and how sure, and its credit.
+// pressed (as the rows that ask a new host do), what is drawn and how sure, and its credit. Its state is said aloud by
+// the page's one live region for the ships (GlobeView.tsx), not here: the plate may be on screen too.
 
 import type { ShipsState } from "./useShips";
 
@@ -32,10 +33,9 @@ export function ShipsRow({ on, state, onToggle, onRetry }: Props) {
           <p className="layer-line">Live AIS reports, each ship drawn where it last said it was · up to an hour old</p>
           <p className="layer-line" id="layer-ships-asks">
             {on
-              ? `Your browser is asking ${HOST} for the ships about once a minute while this page is shown.`
+              ? `Your browser is asking ${HOST} for the ships about once a minute while this page is shown. Turning it off stops that and forgets the ships seen.`
               : `Turning this on asks ${HOST} for the ships; until then your browser does not contact it.`}
           </p>
-          <p className="visually-hidden" role="status">{on ? STATUS[state] : ""}</p>
           {on && (state === "failed" || state === "stale") && (
             <p className="caveat">
               {STATUS[state]}{" "}
@@ -58,8 +58,9 @@ export function ShipsRow({ on, state, onToggle, onRetry }: Props) {
               system was not working: the ship's card says so.
             </p>
             <p>
-              Your browser asks Digitraffic directly, so it sees your IP address and the time, as any website does, and a
-              note that this page is asking. Nothing else of yours, no place and no cookie, is sent.
+              Your browser asks Digitraffic directly, so it sees your IP address and the time, as any website does, this
+              site's address (every request from one site to another carries it), and a generic name for this page.
+              Nothing else of yours, no place you look at and no cookie, is sent.
             </p>
             <dl className="meta">
               <dt>Producer</dt><dd>Fintraffic, Digitraffic marine traffic (AIS)</dd>

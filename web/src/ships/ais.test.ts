@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { KEEP_SILENT_MS, mergeReports, parseLocations, shipKind, TRAIL_FIXES, type ShipReport } from "./ais";
+import { FUTURE_SLACK_MS, KEEP_SILENT_MS, mergeReports, parseLocations, shipKind, TRAIL_FIXES, type ShipReport } from "./ais";
 
 const T = Date.parse("2026-11-23T10:00:00Z");
 
@@ -106,6 +106,15 @@ describe("mergeReports", () => {
     expect([...fleet.keys()]).toEqual([2]);
     // And one that falls silent is let go at a later merge.
     expect([...mergeReports(fleet, [], T + 1).keys()]).toEqual([]);
+  });
+
+  it("skips a report dated in the future, so it cannot freeze the ship until then", () => {
+    const fleet = mergeReports(new Map(), [report(1, T - 60_000), report(2, T + FUTURE_SLACK_MS + 1)], T);
+    const next = mergeReports(fleet, [report(1, T + 86_400_000), report(1, T - 30_000)], T);
+    expect([...next.keys()]).toEqual([1]);
+    expect(next.get(1)!.last.atMs).toBe(T - 30_000);
+    // Within the slack it is taken: clocks differ by a little.
+    expect(mergeReports(new Map(), [report(3, T + FUTURE_SLACK_MS)], T).has(3)).toBe(true);
   });
 
   it("keeps a trail of at most so many fixes", () => {

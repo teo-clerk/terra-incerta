@@ -71,6 +71,8 @@ test("ships are asked for only once their switch is on, and drawn from their rep
   expect(headers["digitraffic-user"]).toBeTruthy();
   expect(headers.referer).toBeUndefined();
   expect(headers.cookie).toBeUndefined();
+  // The site's own address goes with every request from one site to another, as About says.
+  expect(headers.origin).toBe("http://127.0.0.1:4173");
   expect(asked[0].url()).toBe("https://meri.digitraffic.fi/api/ais/v1/locations");
 
   await expect.poll(async () => (await drawn(page))?.shown ?? 0).toBe(3);
@@ -88,6 +90,8 @@ test("ships are asked for only once their switch is on, and drawn from their rep
   // The clock plays at 60 times from landing, so it is soon ahead of now: either way, three ships.
   await expect(plate(page)).toContainText(/3 ships (are )?drawn/);
   await expect(page.locator(".credits")).toContainText("Source: Fintraffic / digitraffic.fi");
+  // Said once, in the page's one live region for the ships.
+  await expect(page.getByRole("status").filter({ hasText: /^Ships drawn\.$/ })).toHaveCount(1);
   expect(seriousProblems()).toEqual([]);
 });
 

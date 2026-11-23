@@ -10,6 +10,7 @@ import { shipMarkAt } from "./marks";
 type Props = {
   view: ShipFeedView;
   atMs: number;
+  /** The time now on Digitraffic's clock (the visitor's, corrected when it is behind). */
   now: Date;
   onOpenLayers: () => void;
 };
@@ -24,14 +25,6 @@ function drawnAt(fleet: Fleet, atMs: number, nowMs: number): number {
 }
 /** The clock counts as ahead of now past this (it is set by hand to the minute). */
 const AHEAD_MS = 2 * 60_000;
-
-/** What the plate says aloud: only when the feed's state changes, never as its age ticks on. */
-export function shipsStatus(view: ShipFeedView): string {
-  if (view.state === "loading") return "Asking Digitraffic for the ships…";
-  if (view.state === "failed") return view.throttled ? "Digitraffic asked to be asked less often." : "The ships did not load.";
-  if (view.state === "stale") return "Digitraffic has not answered lately.";
-  return "Ships drawn.";
-}
 
 /** The plate's line on where the ships come from and how fresh they are. */
 export function shipsWhen(view: ShipFeedView, now: Date): string {
@@ -56,7 +49,6 @@ export function ShipsPlate({ view, atMs, now, onOpenLayers }: Props) {
         <span className="plate-label">Ships</span> <span className="plate-what">around Finland and the Baltic</span>
       </button>
       <span className={view.state === "failed" || view.state === "stale" ? "plate-when key-failing" : "plate-when"}>{shipsWhen(view, now)}</span>
-      <span className="visually-hidden" role="status">{shipsStatus(view)}</span>
       {ready && (
         <span className="key-classes">
           <span className="legend-row"><span className="ink ship-ink ship-arrow" aria-hidden="true" />Pointing along its heading</span>

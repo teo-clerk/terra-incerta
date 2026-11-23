@@ -7,6 +7,9 @@ import type { Fix } from "./motion";
 
 /** A ship whose newest report is older than this is not drawn, and is let go. */
 export const KEEP_SILENT_MS = 60 * 60_000;
+/** A report dated later than now by more than this is not taken (clocks differ by a little; a report days ahead would
+ * otherwise freeze its ship until then, every real report after it older than it). */
+export const FUTURE_SLACK_MS = 2 * 60_000;
 /** A ship's trail this visit: at most this many fixes (about three hours at a report a minute). */
 export const TRAIL_FIXES = 180;
 /** An answer with more ships than this is not read (Digitraffic's covers about a thousand). */
@@ -124,11 +127,13 @@ export function parseLocations(json: unknown): Locations {
   return { updatedMs, reports: [...newest.values()], skipped };
 }
 
-/** The fleet with these reports added, and ships silent for over an hour by `nowMs` let go. The fleet given is not
+/** The fleet with these reports added (any dated later than `nowMs` plus a little skipped), and ships silent for over
+ * an hour by `nowMs` let go. `nowMs` is Digitraffic's time as near as it is known (feed.ts). The fleet given is not
  * changed. */
 export function mergeReports(fleet: Fleet, reports: readonly ShipReport[], nowMs: number): Map<number, Ship> {
   const next = new Map(fleet);
   for (const r of reports) {
+    if (r.atMs > nowMs + FUTURE_SLACK_MS) continue;
     const had = next.get(r.mmsi);
     if (had && r.atMs <= had.last.atMs) continue;
     const fix = { atMs: r.atMs, lat: r.lat, lon: r.lon };

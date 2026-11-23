@@ -30,7 +30,8 @@ export interface ShipsDrawn {
 
 export interface ShipLayer {
   setFleet: (fleet: Fleet) => void;
-  setTime: (ms: number) => void;
+  /** The clock's time, and the time now on Digitraffic's clock (the hook's, refreshed while the clock is paused). */
+  setTime: (atMs: number, nowMs: number) => void;
   /** What is drawn now: for the tests. */
   drawn: () => ShipsDrawn;
   stop: () => void;
@@ -79,13 +80,14 @@ export function addShips(viewer: CesiumWidget): ShipLayer {
   const pointing = new Map<number, boolean>();
   let fleet: Fleet = new Map();
   let atMs = Date.now();
+  let nowMs = atMs;
   let marks: (ShipMark & { mmsi: number })[] = [];
 
   const draw = () => {
     const next: (ShipMark & { mmsi: number })[] = [];
     for (const [mmsi, board] of boards) {
       const ship = fleet.get(mmsi);
-      const mark = ship ? shipMarkAt(ship, atMs, Date.now()) : null;
+      const mark = ship ? shipMarkAt(ship, atMs, nowMs) : null;
       board.show = mark !== null;
       if (!mark) continue;
       board.position = Cartesian3.fromDegrees(mark.lon, mark.lat, 0, undefined, scratchPosition);
@@ -116,7 +118,7 @@ export function addShips(viewer: CesiumWidget): ShipLayer {
       }
       draw();
     },
-    setTime: (ms) => { atMs = ms; draw(); },
+    setTime: (at, now) => { atMs = at; nowMs = now; draw(); },
     drawn: () => ({ shown: marks.length, marks }),
     stop: () => {
       if (viewer.isDestroyed()) return;

@@ -13,6 +13,8 @@ export type ShipsState = "off" | "loading" | "live" | "stale" | "failed";
 
 export interface ShipsView {
   state: ShipsState;
+  /** What to say aloud about the ships, for the page's one live region; changes only with their state. */
+  status: string;
   plate: ReactNode | null;
   span: FamilySpan | null;
   retry: () => void;
@@ -28,6 +30,18 @@ type Options = {
 
 const chunk = () => import("./shipsFamily");
 const nothingToFetch = async () => true;
+/** While ships are on, "now" moves on this often even with the clock paused: their fading and the plate's age follow. */
+const NOW_EVERY_MS = 30_000;
+const STATUS: Record<ShipsState, string> = {
+  off: "", loading: "Asking Digitraffic for the ships…", live: "Ships drawn.", stale: "Digitraffic has not answered lately.",
+  failed: "The ships did not load.",
+};
+
+/** What is said aloud about the ships, in the page's one live region for them: only when their state changes, never
+ * as their age ticks on. */
+export function shipsStatus(state: ShipsState, throttled: boolean): string {
+  return state === "failed" && throttled ? "Digitraffic asked to be asked less often." : STATUS[state];
+}
 
 export function useShips(viewer: CesiumWidget | null, { on, atMs, onOpenLayers }: Options): ShipsView {
   const { module: family, load, retry: retryChunk } = useLazyFamily(on, chunk, nothingToFetch);
@@ -49,19 +63,28 @@ export function useShips(viewer: CesiumWidget | null, { on, atMs, onOpenLayers }
     setLayer(l);
     return () => { l.stop(); setLayer(null); };
   }, [viewer, family, on]);
+  const [wallMs, setWallMs] = useState(() => Date.now());
+  useEffect(() => {
+    if (!on) return;
+    setWallMs(Date.now());
+    const id = window.setInterval(() => setWallMs(Date.now()), NOW_EVERY_MS);
+    return () => window.clearInterval(id);
+  }, [on]);
+  // Now on Digitraffic's clock: the visitor's, corrected when it is behind (feed.ts), at the latest clock tick or beat.
+  const nowMs = Math.max(wallMs, Date.now()) + (feed?.skewMs ?? 0);
   const fleet = feed?.fleet ?? null;
   useEffect(() => { if (layer && fleet) layer.setFleet(fleet); }, [layer, fleet]);
-  useEffect(() => { layer?.setTime(atMs); }, [layer, atMs]);
+  useEffect(() => { layer?.setTime(atMs, nowMs); }, [layer, atMs, nowMs]);
 
   const state: ShipsState = !on ? "off" : load.state === "failed" ? "failed" : feed ? feed.state : "loading";
   const span = useMemo(() => (on && family && fleet ? family.shipsSpan(fleet) : null), [on, family, fleet]);
   const plate = !on ? null : family && feed
-    ? createElement(family.ShipsPlate, { view: feed, atMs, now: new Date(), onOpenLayers })
+    ? createElement(family.ShipsPlate, { view: feed, atMs, now: new Date(nowMs), onOpenLayers })
     : createElement("section", { className: "plate key-plate", "aria-label": "Key for the ships" },
       createElement("button", { type: "button", className: "key-head link-button", onClick: onOpenLayers }, "Ships"),
-      createElement("span", { className: "plate-when", role: "status" }, state === "failed" ? "The ships did not load." : "Loading the ships…"));
+      createElement("span", { className: "plate-when" }, state === "failed" ? "The ships did not load." : "Loading the ships…"));
   const drawn = useMemo(() => () => layerRef.current?.drawn() ?? null, []);
   const chunkFailed = load.state === "failed";
   const retry = useCallback(() => (chunkFailed ? retryChunk() : setAttempt((n) => n + 1)), [chunkFailed, retryChunk]);
-  return { state, plate, span, retry, drawn };
+  return { state, status: shipsStatus(state, feed?.throttled ?? false), plate, span, retry, drawn };
 }
