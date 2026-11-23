@@ -4,26 +4,25 @@
 // the events follow.
 
 import { JulianDate } from "@cesium/core";
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { orbitPlan, seeSentence } from "../events/describe";
-import { EventList } from "../events/EventList";
 import { latestReport } from "../events/track";
 import { EVENT_KINDS, type EarthEvent, type EventKind } from "../events/types";
 import { useEventLayer } from "../events/useEventLayer";
 import { useEvents } from "../events/useEvents";
-import { SatelliteList } from "../fieldguide/SatelliteList";
 import { useDepartures } from "../fieldguide/useDepartures";
 import type { Loaded } from "../lib/data";
 import type { ElementsFile, LayerRegistry } from "../lib/types";
-import { PlaceFinder, type Place } from "../place/PlaceFinder";
+import type { Place } from "../place/PlaceFinder";
 import { describePoint } from "../place/search";
 import { lastLocalTime, sightById, type Sight } from "../place/sights";
 import { SearchBox } from "../place/SearchBox";
 import { useElevation } from "../place/useElevation";
 import { usePlaceIndex } from "../place/usePlaceIndex";
-import { positionUnreliable, subPoint, type Tracked } from "../satellites/orbit";
-import { canRideOrbit, useStoryLink } from "./useStoryLink";
-import type { SatelliteSubject, StorySubject } from "../stories/handle";
+import { positionUnreliable, subPoint } from "../satellites/orbit";
+import { canRideOrbit } from "./useStoryLink";
+import { useStoryWiring } from "./useStoryWiring";
+import { ConsoleHud, EventList, LayersDrawer, PlaceFinder, preloadDrawer, SatelliteList, StoryPlayer } from "./lazyParts";
 import { StoryGone } from "./StoryGone";
 import { solarElevationDeg } from "../satellites/sun";
 import type { Mode } from "../sentinel2/bands";
@@ -75,15 +74,12 @@ import { useExit } from "../ui/exit";
 import { lookById, lookForKey, lookKindWords, lookPlate, measuredPlate, type LookId } from "../looks/looks";
 import { useLooks } from "../looks/useLooks";
 import { useConsoleMode } from "../ui/consoleMode";
-import { ConsoleHud } from "./ConsoleHud";
 import { useWind } from "../wind/useWind";
 import { useSky } from "../sky/useSky";
 
-/** The Layers drawer's rows, fetched the first time it opens (off the landing page's budget). */
-const LayersDrawer = lazy(() => import("./LayersDrawer"));
+// A drawer's list or the readout loaded as its own chunk (lazyParts.ts): reloading the page fetches it afresh.
 const RELOAD_LAYERS = reloadRemedy("them");
-// The story player (stories/StoryPlayer.tsx): fetched when a story is first played.
-const StoryPlayer = lazy(() => import("../stories/StoryPlayer"));
+const RELOAD_IT = reloadRemedy("it");
 
 type Props = { registry: Loaded<LayerRegistry>; elements: Loaded<ElementsFile> };
 type ChooserState = { hits: ScreenPoint[]; x: number; y: number };
@@ -517,52 +513,13 @@ export default function GlobeView({ registry, elements }: Props) {
     openEvent(event, false);
     seeFromOrbit(event);
   };
-  // A story starts: whatever moves the camera now stops, so it is not fought.
-  const startStory = (subject: StorySubject) => {
-    if (!viewer) return;
-    setStory(null);
-    endFirstVisit();
-    ride.stop();
-    follow.stop();
-    viewer.camera.cancelFlight();
-    // A card's yes still waiting for its pictures must not fly the camera off in the middle of the story.
-    flyWhenFound.current = false;
-    telling.begin(subject);
-  };
-  // "Play the story": today's wildfire or storm told in chapters.
-  const playStory = (s: Story) => {
-    if (s.kind !== "event") return;
-    const event = live.events.find((e) => e.id === s.event.id) ?? s.event;
-    if (event.kind === "fire" || event.kind === "storm") startStory({ kind: event.kind === "storm" ? "storm" : "wildfire", event });
-  };
-  // "Ride one orbit", from the satellite's card: the card and any drawer close (either open ends a story), and the
-  // card's place and row go with it, so the story's pass is the card's.
-  const clockAt = () => (viewer ? JulianDate.toDate(viewer.clock.currentTime) : new Date());
-  const satelliteSubject = (t: Tracked): SatelliteSubject => ({ kind: "satellite", satellite: t, startMs: clockAt().getTime(),
-    place: { lat: place.lat, lon: place.lon, name: place.mine ? "your location" : place.name }, row: rows.find((r) => r.key === String(t.record.norad)) ?? null });
-  const rideOrbit = (t: Tracked) => {
-    if (!viewer) return;
-    close();
-    setDrawer(null);
-    startStory(satelliteSubject(t));
-  };
-  // A story in the address (storyLink.ts): played once its data is in, named in the address while it plays.
-  const storyLink = useStoryLink({ subject: telling.subject, canStart: !!viewer && !!layers, quiet: hasCard || !!drawer, selecting: current !== null,
-    events: live.events, eventsReady: live.feeds.recent.status === "ready", eventsFailed: live.feeds.recent.status === "error",
-    satellitesReady: elements.status !== "loading", satellitesFailed: elements.status === "error", clockAt, satelliteSubject, start: startStory,
-    makeWay: () => { close(); setDrawer(null); telling.end(); }, say: telling.setStatus,
-    satellite: (n) => ({ t: fleet.tracked.find((x) => x.record.norad === n) ?? null, name: fleet.find(n)?.name ?? null }) });
+  // Starting and ending a story, from the invitation, a satellite's card or the address (useStoryWiring.ts).
+  const wiring = useStoryWiring({ viewer, telling, layersReady: !!layers, hasCard, drawerOpen: !!drawer, selecting: current !== null,
+    events: live.events, recentStatus: live.feeds.recent.status, elementsStatus: elements.status, fleet, place, rows, flyWhenFound,
+    stopCamera: () => { setStory(null); endFirstVisit(); ride.stop(); follow.stop(); },
+    closeCard: close, closeDrawer: () => setDrawer(null), focusGlobe, askScene: () => setSceneAsked(true) });
+  const { playStory, rideOrbit, link: storyLink, storyAsk, endStory, endRemedy } = wiring;
   const { gone: linkGone, dismiss: dismissLink } = storyLink;
-  // The story's own yes is the card's, without the card's first flight: the chapter has its own camera.
-  const storyAsk = () => { flyWhenFound.current = false; setSceneAsked(true); };
-  const { end: endTelling } = telling;
-  const endStory = useCallback(() => { endTelling(); focusGlobe(); }, [endTelling, focusGlobe]);
-  // A card or a drawer opened while a story plays ends it: the visitor has taken over. What they had comes back.
-  useEffect(() => { if (storyOn && (hasCard || drawer)) endTelling(); }, [storyOn, hasCard, drawer, endTelling]);
-  // A story whose player stopped (its chunk failed, or it threw) is ended from its message: the clock and the layers
-  // come back. Reloading the page fetches the player afresh.
-  const endRemedy = useMemo(() => ({ label: "End the story", run: endStory,
-    sentence: "ending it gives back the clock and the layers you had, and reloading the page fetches it afresh" }), [endStory]);
   /** Space and the arrows steer a story while the globe, or nothing, has the focus. */
   const storyKeys = useCallback((t: EventTarget | null) => t === null || t === document.body || (t instanceof Node && !!container.current?.contains(t)), []);
   const dismissStory = (s: Story) => {
@@ -653,7 +610,8 @@ export default function GlobeView({ registry, elements }: Props) {
         aria-keyshortcuts={`${consoleOn ? "0 1 2 3 4 5 " : ""}Plus -${storyOn ? " Space ArrowLeft ArrowRight Escape" : ""}`}
         aria-label={`Globe lit by the real sun. Click a satellite, an event or a place to open its card, or use the Layers, Events, Satellites and Places lists. Plus and minus keys zoom.${storyOn ? " While a story plays, Space pauses it, the arrow keys step its chapters and Escape ends it." : ""}${consoleOn ? " Number keys 1 to 4 choose a styled look, 5 the measured thermal view, 0 the plain picture." : ""}`} />
       <SplitHandle viewer={viewer} view={pair} onLeave={focusGlobe} />
-      {consoleOn && <ConsoleHud viewer={viewer} at={clockDate} look={storyOn ? null : look} offered={lookOffered} onLook={setLook} />}
+      {consoleOn && <ErrorBoundary part="The readout" remedy={RELOAD_IT}><Suspense fallback={null}>
+        <ConsoleHud viewer={viewer} at={clockDate} look={storyOn ? null : look} offered={lookOffered} onLook={setLook} /></Suspense></ErrorBoundary>}
       {/* Shown on a phone only while a sheet hides the display and the plates (narrow.css). */}
       {lookDef && (
         <div className="look-pill">
@@ -682,7 +640,8 @@ export default function GlobeView({ registry, elements }: Props) {
         <nav className="hud-tabs" aria-label="Explore">
           {TABS.map((t) => (
             <button key={t.id} type="button" className="hud-tab" aria-expanded={drawer === t.id} aria-controls={drawer === t.id ? "drawer" : undefined}
-              aria-describedby={t.id === "events" && feedFailed ? "events-feed-failed" : undefined} onClick={() => toggleDrawer(t.id)}>
+              aria-describedby={t.id === "events" && feedFailed ? "events-feed-failed" : undefined} onClick={() => toggleDrawer(t.id)}
+              onPointerEnter={() => preloadDrawer(t.id)} onPointerDown={() => preloadDrawer(t.id)} onFocus={() => preloadDrawer(t.id)}>
               <Icon name={t.icon} size={16} /> {t.label}
               {t.id === "events" && feedFailed && <span className="tab-badge" aria-hidden="true">!</span>}
             </button>
@@ -704,18 +663,30 @@ export default function GlobeView({ registry, elements }: Props) {
               </ErrorBoundary>
             )}
             {drawer === "events" && (
-              <>
+              <ErrorBoundary part="The events" remedy={RELOAD_LAYERS}>
+              <Suspense fallback={<p className="drawer-note">Loading the events…</p>}>
                 <EventList events={live.events} feeds={live.feeds} kinds={eventKinds} at={clockDate} selected={eventId} onRetry={live.retry}
                   onKind={toggleKind} onSelect={pickEvent} />
                 {families.drawer}
-              </>
+              </Suspense>
+              </ErrorBoundary>
             )}
             {drawer === "satellites" && (
-              <SatelliteList tracked={fleet.tracked} missing={fleet.missing} at={clockDate} selected={selectedNorad} onSelect={(n) => openSatellite(n, true)}>
-                <CatalogueSwitches view={catalogue} at={clockDate} now={new Date()} onOpen={(feed, norad) => openObject(feed, norad, true)} />
-              </SatelliteList>
+              <ErrorBoundary part="The satellites" remedy={RELOAD_LAYERS}>
+              <Suspense fallback={<p className="drawer-note">Loading the satellites…</p>}>
+                <SatelliteList tracked={fleet.tracked} missing={fleet.missing} at={clockDate} selected={selectedNorad} onSelect={(n) => openSatellite(n, true)}>
+                  <CatalogueSwitches view={catalogue} at={clockDate} now={new Date()} onOpen={(feed, norad) => openObject(feed, norad, true)} />
+                </SatelliteList>
+              </Suspense>
+              </ErrorBoundary>
             )}
-            {drawer === "places" && <PlaceFinder current={place} openSight={openSightId} onPick={handlePick} onSight={openSight} />}
+            {drawer === "places" && (
+              <ErrorBoundary part="The places" remedy={RELOAD_LAYERS}>
+              <Suspense fallback={<p className="drawer-note">Loading the places…</p>}>
+                <PlaceFinder current={place} openSight={openSightId} onPick={handlePick} onSight={openSight} />
+              </Suspense>
+              </ErrorBoundary>
+            )}
           </section>
         )}
       </div>

@@ -1,0 +1,29 @@
+// The globe page's parts that render only once asked for, each a chunk of its own, off the landing page's budget: the
+// drawers' lists (phase 7, stage 0, as the Layers drawer was), the console's readout and the story player.
+
+import { lazy } from "react";
+import type { Drawer } from "./reveal";
+
+const loadLayers = () => import("./LayersDrawer");
+const loadEvents = () => import("../events/EventList");
+const loadSatellites = () => import("../fieldguide/SatelliteList");
+const loadPlaces = () => import("../place/PlaceFinder");
+
+export const LayersDrawer = lazy(loadLayers);
+export const EventList = lazy(() => loadEvents().then((m) => ({ default: m.EventList })));
+export const SatelliteList = lazy(() => loadSatellites().then((m) => ({ default: m.SatelliteList })));
+export const PlaceFinder = lazy(() => loadPlaces().then((m) => ({ default: m.PlaceFinder })));
+export const ConsoleHud = lazy(() => import("./ConsoleHud").then((m) => ({ default: m.ConsoleHud })));
+/** The story player (stories/StoryPlayer.tsx): fetched when a story is first played. */
+export const StoryPlayer = lazy(() => import("../stories/StoryPlayer"));
+
+const LOADERS: Record<Drawer, () => Promise<unknown>> = {
+  layers: loadLayers, events: loadEvents, satellites: loadSatellites, places: loadPlaces,
+};
+
+/** Starts fetching a drawer's list as its tab is pointed at or focused, so it is usually in before the press lands.
+ * A chunk that fails here is not reported: the drawer's own import of it fails the same way when it opens, and its
+ * error boundary says so with the remedy. */
+export function preloadDrawer(id: Drawer): void {
+  LOADERS[id]().catch(() => undefined);
+}
