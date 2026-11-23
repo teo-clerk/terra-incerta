@@ -16,7 +16,7 @@ describe("a camera's newest picture", () => {
     expect(got.takenMs).toBe(Date.parse("2026-11-23T03:04:58Z"));
     const [url, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe("https://weathercam.digitraffic.fi/C0150301.jpg");
-    expect(init).toMatchObject({ credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store" });
+    expect(init).toMatchObject({ credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store", redirect: "error" });
   });
 
   it("never asks for anything that is not a view's id", async () => {

@@ -19,8 +19,9 @@ const FARTHEST_M = REACH_M + 10;
 const NAME_LEN = 60;
 const MAX_AUTHORS = 3;
 const LICENCE_ID = /^[A-Za-z0-9.+-]{1,40}$/;
-/** As cameras/file.ts: control characters and the invisible or direction-changing ones. */
-const CONTROL = /[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁦-⁩﻿]/;
+/** Control, format (invisible or direction-changing), private, unassigned and separator characters, or a pile of
+ * three combining marks: a name with any of them is dropped whole. */
+const CONTROL = /[\p{Cc}\p{Cf}\p{Co}\p{Cn}\p{Cs}\p{Zl}\p{Zp}]|\p{M}{3,}/u;
 const OLDEST_MS = Date.parse("2000-01-01T00:00:00Z");
 const DAY_MS = 86_400_000;
 
@@ -66,7 +67,8 @@ export function searchUrl(lat: number, lon: number): string {
 
 /** The catalogue's answer, read as JSON: a refusal or an unreadable answer is said in words. */
 export async function searchPhotos(lat: number, lon: number, signal: AbortSignal): Promise<unknown> {
-  const response = await fetch(searchUrl(lat, lon), { signal, credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store" });
+  // A redirect is refused: after one, CSP stops checking the path, so the exact search path would no longer hold.
+  const response = await fetch(searchUrl(lat, lon), { signal, credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store", redirect: "error" });
   if (!response.ok) {
     await response.body?.cancel();
     throw new Error(`Panoramax answered ${response.status}.`);

@@ -16,7 +16,8 @@ export interface PhotoPicture { blob: Blob }
 export async function fetchPhotoPicture(url: string, signal: AbortSignal): Promise<PhotoPicture> {
   if (!isShownPicture(url)) throw new Error("Not a picture this site shows.");
   const max = url.endsWith("/thumb.jpg") ? MAX_THUMB_BYTES : MAX_SD_BYTES;
-  const response = await fetch(url, { signal, credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store" });
+  // A redirect is refused: after one, CSP stops checking the path, so /derivates/ would no longer hold.
+  const response = await fetch(url, { signal, credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store", redirect: "error" });
   if (!response.ok) {
     await response.body?.cancel();
     throw new Error(`The photo's host answered ${response.status}.`);

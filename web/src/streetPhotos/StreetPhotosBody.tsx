@@ -3,7 +3,7 @@
 // larger when chosen, and the others as lines with a link, their pictures not loaded. The full-size picture is
 // never asked for, no photo is kept, and nothing asks again by itself.
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Deeper } from "../ui/Card";
 import { useBlobPicture } from "../ui/useBlobPicture";
 import { SHOWN_INSTANCES } from "./instances";
@@ -37,8 +37,10 @@ function LicenceName({ licence }: { licence: Licence }) {
 
 function Thumb({ photo, index, n, open, onOpen }: { photo: StreetPhoto; index: number; n: number; open: boolean; onOpen: () => void }) {
   const { state } = useBlobPicture(photo.pictures!.thumb, fetchPhotoPicture, pictureFailure);
+  // The one shown larger is the current one, not a toggle: pressing it again does not close it.
   return (
-    <button type="button" className="street-thumb" aria-pressed={open} aria-label={`${photoAlt(photo, index, n)} Show it larger.`} onClick={onOpen}>
+    <button type="button" className="street-thumb" aria-current={open ? "true" : undefined}
+      aria-label={`${photoAlt(photo, index, n)} ${open ? "Shown larger below." : "Show it larger."}`} onClick={onOpen}>
       {state.shown ? <img src={state.shown.url} alt="" /> : <span className="street-thumb-empty">{state.error ? "Not loaded" : ""}</span>}
       <span className="street-thumb-day" aria-hidden="true">{takenDay(photo.takenMs)} · {distanceWords(photo.distanceM)}</span>
     </button>
@@ -46,7 +48,7 @@ function Thumb({ photo, index, n, open, onOpen }: { photo: StreetPhoto; index: n
 }
 
 /** The chosen photo's screen-sized picture, with when, how far, whose and under which licence. */
-function Larger({ photo, onStatus }: { photo: StreetPhoto; onStatus: (words: string) => void }) {
+function Larger({ photo, onStatus, onFailed }: { photo: StreetPhoto; onStatus: (words: string) => void; onFailed: (failed: boolean) => void }) {
   const pictures = photo.pictures!;
   const { state } = useBlobPicture(pictures.sd, fetchPhotoPicture, pictureFailure);
   const [broken, setBroken] = useState<string | null>(null);
@@ -54,9 +56,12 @@ function Larger({ photo, onStatus }: { photo: StreetPhoto; onStatus: (words: str
   const error = state.error ?? (state.shown && !shown ? "The picture could not be shown." : null);
   const status = state.loading ? "Loading the larger picture…" : error ? `${error} Choose its thumbnail again to try again.` : "The larger picture is shown.";
   useEffect(() => onStatus(status), [status, onStatus]);
+  const failed = !state.loading && error !== null;
+  useEffect(() => onFailed(failed), [failed, onFailed]);
   return (
     <figure className="street-larger" aria-busy={state.loading}>
-      {shown && <img src={shown.url} alt={`The street photo, larger. ${photoWords(photo)}`} onError={() => setBroken(shown.url)} />}
+      {/* A short name: the caption below says when, how far and whose. */}
+      {shown && <img src={shown.url} alt="The street photo, larger." onError={() => setBroken(shown.url)} />}
       {!shown && <p className={error ? "street-failed" : "drawer-note"} aria-hidden="true">{status}</p>}
       <figcaption>
         <span className="street-when">{photoWords(photo)}</span>
@@ -75,7 +80,7 @@ function Listed({ photos }: { photos: StreetPhoto[] }) {
         published, or the catalogue&rsquo;s answer did not say where their pictures are, or under which licence, as this
         site needs. Each link opens the photo on its instance.
       </p>
-      <ul className="street-lines">
+      <ul className="street-lines" role="list">
         {photos.map((p) => (
           <li key={p.id}>
             <span>{takenDay(p.takenMs)} · {distanceWords(p.distanceM)} · {authorsWords(p.authors, p.moreAuthors)} · <LicenceName licence={p.licence} /></span>
@@ -114,23 +119,27 @@ function HowSure() {
 }
 
 function Results({ found, onStatus }: { found: Found; onStatus: (words: string) => void }) {
-  // A thumbnail chosen again opens it afresh (`n` changes), which is how a failed larger picture is asked again.
+  // Choosing a thumbnail opens it larger; choosing the open one again asks afresh (`n` changes) only when its larger
+  // picture failed, which is how a failed one is asked again.
   const [open, setOpen] = useState<{ id: string; n: number } | null>(null);
+  const [largerFailed, setLargerFailed] = useState(false);
+  const onFailed = useCallback((failed: boolean) => setLargerFailed(failed), []);
+  const choose = (id: string) => setOpen((o) => (o?.id === id && !largerFailed ? o : { id, n: (o?.n ?? 0) + 1 }));
   const chosen = found.shown.find((p) => p.id === open?.id) ?? null;
   return (
     <>
       <p className="card-plain">{foundWords(found)}</p>
       {found.shown.length > 0 && (
-        <ul className="street-grid" aria-label="Street photos shown here">
+        <ul className="street-grid" role="list" aria-label="Street photos shown here">
           {found.shown.map((p, i) => (
             <li key={p.id}>
               <Thumb photo={p} index={i} n={found.shown.length} open={open?.id === p.id}
-                onOpen={() => setOpen((o) => ({ id: p.id, n: (o?.n ?? 0) + 1 }))} />
+                onOpen={() => choose(p.id)} />
             </li>
           ))}
         </ul>
       )}
-      {chosen && open && <Larger key={`${chosen.id}-${open.n}`} photo={chosen} onStatus={onStatus} />}
+      {chosen && open && <Larger key={`${chosen.id}-${open.n}`} photo={chosen} onStatus={onStatus} onFailed={onFailed} />}
       {found.listed.length > 0 && <Listed photos={found.listed} />}
     </>
   );

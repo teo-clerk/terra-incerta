@@ -19,6 +19,8 @@ export function StreetPhotosSection({ lat, lon }: { lat: number; lon: number }) 
   const [status, setStatus] = useState("");
   const onSettled = useCallback((found: boolean, words: string) => { setPhase(found ? "found" : "failed"); setStatus(words); }, []);
   const onStatus = useCallback((words: string) => setStatus(words), []);
+  // The section's chunk failed to arrive, or it stopped while drawing: say so, and keep the press usable.
+  const onBroken = useCallback(() => { setPhase("failed"); setStatus("This section could not be shown."); }, []);
   const asking = phase === "asking";
   const press = () => {
     if (asking) return;
@@ -38,7 +40,7 @@ export function StreetPhotosSection({ lat, lon }: { lat: number; lon: number }) 
         {/* One live region, always there; only its words change. The body shows the same words in place. */}
         <p role="status" className="visually-hidden">{status}</p>
         {asks > 0 && (
-          <ErrorBoundary part="This section" remedy={RELOAD_SECTION}>
+          <ErrorBoundary key={asks} part="This section" remedy={RELOAD_SECTION} onError={onBroken}>
             <Suspense fallback={<p className="drawer-note" aria-hidden="true">Loading this section…</p>}>
               <StreetPhotosBody key={asks} lat={lat} lon={lon} onSettled={onSettled} onStatus={onStatus} />
             </Suspense>

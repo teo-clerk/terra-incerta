@@ -11,7 +11,7 @@ const found = (shown: number, listed: number): Found => ({ shown: Array.from({ l
 
 describe("street photos in words", () => {
   it("say what the press sends, and to whom, before it is pressed", () => {
-    expect(PRESS_WORDS).toBe("Finding street photos sends this point to Panoramax's catalogue (api.panoramax.xyz), which sees it, with 40 m around it, and your IP address.");
+    expect(PRESS_WORDS).toBe("Finding street photos sends this point to Panoramax's catalogue (api.panoramax.xyz), which sees it, with 40 m around it, and your IP address. For each photo shown, IGN's picture storage sees your IP address and which photo.");
   });
 
   it("say what was found: none, shown, listed, or both", () => {

@@ -4,7 +4,7 @@
 import type { Found, StreetPhoto } from "./search";
 import { REACH_M } from "./search";
 
-export const PRESS_WORDS = `Finding street photos sends this point to Panoramax's catalogue (api.panoramax.xyz), which sees it, with ${REACH_M} m around it, and your IP address.`;
+export const PRESS_WORDS = `Finding street photos sends this point to Panoramax's catalogue (api.panoramax.xyz), which sees it, with ${REACH_M} m around it, and your IP address. For each photo shown, IGN's picture storage sees your IP address and which photo.`;
 export const ASKING_WORDS = "Asking Panoramax's catalogue for street photos of this point…";
 
 const COMPASS = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"];

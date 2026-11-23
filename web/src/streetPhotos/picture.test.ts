@@ -17,7 +17,7 @@ describe("a street photo's picture", () => {
     expect((await fetchPhotoPicture(THUMB, stop())).blob.size).toBe(JPEG.length);
     const [url, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe(THUMB);
-    expect(init).toMatchObject({ credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store" });
+    expect(init).toMatchObject({ credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store", redirect: "error" });
     expect(init.headers).toBeUndefined();
   });
 

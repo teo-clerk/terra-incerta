@@ -62,7 +62,7 @@ async function openSection(page: Page) {
   const summary = point.getByText("Street photos of this place");
   await expect(summary).toBeVisible({ timeout: 30_000 });
   await summary.click();
-  await expect(point.getByText(/^Finding street photos sends this point to Panoramax's catalogue \(api\.panoramax\.xyz\), which sees it, with 40 m around it, and your IP address\.$/)).toBeVisible();
+  await expect(point.getByText(/^Finding street photos sends this point to Panoramax's catalogue \(api\.panoramax\.xyz\), which sees it, with 40 m around it, and your IP address\. For each photo shown, IGN's picture storage sees your IP address and which photo\.$/)).toBeVisible();
   return point;
 }
 
@@ -95,9 +95,12 @@ test("street photos ask Panoramax nothing before the press, then send the rounde
   await expect.poll(() => [...pictures].sort()).toEqual([`/derivates/${laidOut(id(1))}/thumb.jpg`, `/derivates/${laidOut(id(2))}/thumb.jpg`]);
 
   await thumbs.first().click();
-  await expect(thumbs.first()).toHaveAttribute("aria-pressed", "true");
-  const larger = point.getByRole("img", { name: /^The street photo, larger\. Taken on 8 May 2025 at 09:22 UTC, 3 m from the point\. A 360° photo, shown flat\.$/ });
-  await expect(larger).toBeVisible();
+  await expect(thumbs.first()).toHaveAttribute("aria-current", "true");
+  await expect(thumbs.first()).toHaveAccessibleName("Street photo 1 of 2, taken on 8 May 2025, 3 m from the point. Shown larger below.");
+  await expect(point.getByRole("img", { name: "The street photo, larger." })).toBeVisible();
+  await expect(point.locator(".street-larger figcaption")).toContainText("Taken on 8 May 2025 at 09:22 UTC, 3 m from the point. A 360° photo, shown flat.");
+  // Choosing the open one again asks nothing more while its picture is shown.
+  await thumbs.first().click();
   await expect(point.locator(".street-larger figcaption")).toContainText("By A survey company and For a city · Licence Ouverte 2.0 (Etalab) · IGN's Panoramax (panoramax.ign.fr)");
   const open = point.getByRole("link", { name: "Open it on panoramax.ign.fr" });
   await expect(open).toHaveAttribute("href", `https://panoramax.ign.fr/#focus=pic&pic=${id(1)}`);

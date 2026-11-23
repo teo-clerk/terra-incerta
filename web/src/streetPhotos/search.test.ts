@@ -22,7 +22,7 @@ describe("the search", () => {
     expect(await searchPhotos(AT.lat, AT.lon, new AbortController().signal)).toEqual(sampleAnswer());
     const [url, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe(searchUrl(AT.lat, AT.lon));
-    expect(init).toMatchObject({ credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store" });
+    expect(init).toMatchObject({ credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store", redirect: "error" });
     expect(init.headers).toBeUndefined();
   });
 
@@ -98,10 +98,15 @@ describe("the photos found", () => {
 
   it("keep authors' display names only, plain, short, each once, three at most; a 360° photo says so; an odd time or heading is none", () => {
     const p = found(sampleFeature({
-      providers: [{ name: "A‮" }, { name: " Same " }, { name: "same" }, { name: "x".repeat(80) }, { name: "Fourth" }, { name: 7 }, "x", { id: "only-an-id" }],
+      providers: [{ name: `A${String.fromCodePoint(0x202e)}` }, { name: " Same " }, { name: "same" }, { name: "x".repeat(80) }, { name: "Fourth" }, { name: 7 }, "x", { id: "only-an-id" }],
       datetime: "2031-01-01T00:00:00Z", azimuth: 400, fov: 360,
     })).shown[0];
     expect(p.authors).toEqual(["Same", "x".repeat(60), "Fourth"]);
+    // A soft hyphen, a tag character, piled accents, a line separator, a private character: each name dropped whole.
+    const cp = (...n: number[]) => String.fromCodePoint(...n);
+    const odd = found(sampleFeature({ providers: [{ name: `Soft${cp(0xad)}hyphen` }, { name: `Tag${cp(0xe0041)}` }, { name: `Z${cp(0x301, 0x302, 0x303)}algo` },
+      { name: `Line${cp(0x2028)}break` }, { name: `Private${cp(0xe000)}` }, { name: `Jos${cp(0xe9)} ${cp(0xc5)}sa` }] })).shown[0];
+    expect(odd.authors).toEqual([`Jos${cp(0xe9)} ${cp(0xc5)}sa`]);
     expect(p.moreAuthors).toBe(0);
     expect(p.is360).toBe(true);
     expect(p.takenMs).toBeNull();

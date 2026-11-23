@@ -93,7 +93,7 @@ function Privacy({ online, overlay, lat }: { online: boolean; overlay: OverlayHe
   return (
     <p className="sheet-small sheet-privacy">
       {online
-        ? `Coordinates are rounded to about 1 km before they are sent to the observatory API, and logged no finer. ${fetched}.`
+        ? `Coordinates are rounded to about 1 km before they are sent to the observatory API, and logged no finer; street photos, if you ask for them, send the point to Panoramax to about 10 m. ${fetched}.`
         : `Passes are computed in your browser. ${fetched}: the point itself is not sent unless you ask for the picture or for street photos.`}
     </p>
   );

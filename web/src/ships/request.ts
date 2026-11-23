@@ -50,7 +50,8 @@ export async function readCapped(response: Response, max: number): Promise<strin
 /** Asks Digitraffic; a refusal comes back as its status (and any Retry-After), a good answer as its JSON. */
 export async function fetchJson(url: string, signal: AbortSignal, fetchFn: typeof fetch = fetch, max = MAX_ANSWER_BYTES): Promise<Answer> {
   const response = await fetchFn(url, {
-    signal, credentials: "omit", referrerPolicy: "no-referrer",
+    // A redirect is refused: after one, CSP stops checking the path, so /api/ais/v1/ would no longer hold.
+    signal, credentials: "omit", referrerPolicy: "no-referrer", redirect: "error",
     headers: { Accept: "application/json", "Digitraffic-User": DIGITRAFFIC_USER },
   });
   const retryAfter = response.headers.get("Retry-After");

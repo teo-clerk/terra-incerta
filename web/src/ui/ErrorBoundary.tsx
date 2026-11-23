@@ -10,6 +10,8 @@ type Props = {
   /** What the button does instead of trying again in place: a chunk that failed to arrive is not asked for again
    * by the browser, so the part offers to reload the page. */
   remedy?: { label: string; sentence: string; run: () => void };
+  /** Told once when the part stops, so the part's own controls can say so and stay usable. */
+  onError?: (error: Error) => void;
 };
 type State = { error: Error | null };
 
@@ -24,6 +26,10 @@ export class ErrorBoundary extends Component<Props, State> {
 
   static getDerivedStateFromError(error: Error): State {
     return { error };
+  }
+
+  componentDidCatch(error: Error): void {
+    this.props.onError?.(error);
   }
 
   render(): ReactNode {

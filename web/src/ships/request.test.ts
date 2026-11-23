@@ -32,6 +32,7 @@ describe("fetchJson", () => {
     const init = (fetchFn.mock.calls[0] as unknown as [string, RequestInit])[1];
     expect(init.credentials).toBe("omit");
     expect(init.referrerPolicy).toBe("no-referrer");
+    expect(init.redirect).toBe("error");
     expect((init.headers as Record<string, string>)["Digitraffic-User"]).toBe(DIGITRAFFIC_USER);
   });
 

@@ -29,7 +29,7 @@ export async function fetchPicture(viewId: string, signal: AbortSignal): Promise
   const url = pictureUrl(viewId);
   if (url === null) throw new Error("Not a camera's view.");
   const response = await fetch(url, {
-    signal, credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store", headers: { "Digitraffic-User": DIGITRAFFIC_USER },
+    signal, credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store", redirect: "error", headers: { "Digitraffic-User": DIGITRAFFIC_USER },
   });
   if (!response.ok) throw new Error(`Digitraffic answered ${response.status}.`);
   if (!(response.headers.get("content-type") ?? "").toLowerCase().startsWith("image/jpeg")) throw new Error("The picture is not a JPEG.");
