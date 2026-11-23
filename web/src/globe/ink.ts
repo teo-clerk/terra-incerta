@@ -40,6 +40,9 @@ export const FAMILY_INK = {
   /** A ship's arrow along its heading, or its dot when it gives none (phase 7); at the sea's surface, never in orbit
    * where the catalogue's greens are. */
   ship: "#62f5c4",
+  /** An aircraft's outline along its track, or its dot when it gives none (phase 7): a still picture, in a pale
+   * lilac no other mark wears. */
+  aircraft: "#e2ccff",
 } as const;
 
 /** The satellite catalogue's classes (catalogue/tally.ts), each its own data ink: none of them the curated fleet's

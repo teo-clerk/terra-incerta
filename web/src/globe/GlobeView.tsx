@@ -76,6 +76,7 @@ import { useLooks } from "../looks/useLooks";
 import { useConsoleMode } from "../ui/consoleMode";
 import { useWind } from "../wind/useWind";
 import { useShips } from "../ships/useShips";
+import { useAir } from "./useAir";
 import { useSky } from "../sky/useSky";
 
 // A drawer's list or the readout loaded as its own chunk (lazyParts.ts): reloading the page fetches it afresh.
@@ -90,6 +91,8 @@ const MINE_FLY_HEIGHT_M = 1.2e6;
 /** A ship is flown to from close enough to see its neighbours and the coast. */
 const SHIP_FLY_HEIGHT_M = 1.5e5;
 const SATELLITE_VIEW_M = 9e6;
+/** A cell or an aircraft from a link is flown to from this high: the cell and its neighbours. */
+const CELL_FLY_HEIGHT_M = 1.2e6;
 /** A catalogue object from a link is flown to from this many times its height, so a high orbit is seen whole. */
 const OBJECT_VIEW_SCALE = 1.6;
 const FLY_S = 1.6;
@@ -202,7 +205,7 @@ export default function GlobeView({ registry, elements }: Props) {
   const objectLoaded = objectLoad?.state === "ready" ? objectLoad.loaded : null;
   const objectRecord = objectFeed && objectNorad !== null ? catalogue.find(objectFeed, objectNorad) : null;
   const hasCard = (current?.kind === "satellite" && !!satRecord) || (current?.kind === "object" && !!objectRecord)
-    || (current?.kind === "event" && !!selectedEvent) || current?.kind === "point" || current?.kind === "family" || current?.kind === "ship";
+    || (current?.kind === "event" && !!selectedEvent) || current?.kind === "point" || current?.kind === "family" || current?.kind === "ship" || current?.kind === "cell" || current?.kind === "aircraft";
   // What the globe draws at a glance and what waits for a tab, a card or a closer look (reveal.ts). Names fade in steps
   // of a tenth, so zooming does not restyle every name on every camera change.
   const revealed = reveal({ drawer, card: hasCard && current ? current.kind : null, heightKm, homeKm: homeKm ?? 0 });
@@ -276,7 +279,8 @@ export default function GlobeView({ registry, elements }: Props) {
   // The card and the drawers leave the way they came (ui/exit.ts): a close waits for the exit, and is dropped if
   // anything opens meanwhile, the same card or drawer included.
   const cardId = current ? `${current.kind}:${current.kind === "satellite" ? current.norad : current.kind === "object" ? `${current.feed}-${current.norad}`
-    : current.kind === "event" || current.kind === "family" ? current.id : current.kind === "ship" ? current.mmsi : `${current.place.lat},${current.place.lon}`}` : null;
+    : current.kind === "event" || current.kind === "family" ? current.id : current.kind === "ship" ? current.mmsi
+    : current.kind === "cell" || current.kind === "aircraft" ? current.id : `${current.place.lat},${current.place.lon}`}` : null;
   const { leaving: cardLeaving, leave: leaveCard, stay: keepCard } = useExit(cardId, closeCard);
   // A drawer closed from inside (Escape) hands the focus back to its tab rather than dropping it on the page.
   const closeDrawer = useCallback(() => {
@@ -366,16 +370,21 @@ export default function GlobeView({ registry, elements }: Props) {
   const turnShipsOn = useCallback(() => setShipsOn(true), []);
   const ships = useShips(viewer, { on: shipsOn, atMs: clockMs, onOpenLayers: () => showDrawer("layers"), selected: current?.kind === "ship" ? current.mmsi : null,
     open: openShip, fly: flyToShip, onTurnOn: turnShipsOn, onBack: canBack ? back : null, onClose: leaveCard });
-  const nearLayers = useMemo(() => [...catalogue.layers, ...families.layers, ...ships.layers], [catalogue.layers, families.layers, ships.layers]);
+  // The aircraft and the interference map (useAir.tsx): their files are this site's, so a link to either turns it on.
+  const air = useAir(viewer, { link, current, atMs: clockMs, onOpenLayers: () => showDrawer("layers"), cardToFront, openSelection, openPoint, nameOf,
+    onBack: canBack ? back : null, onClose: leaveCard });
+  const { gnss, openCell } = air;
+  const nearLayers = useMemo(() => [...catalogue.layers, ...families.layers, ...ships.layers, ...air.aircraft.layers],
+    [catalogue.layers, families.layers, ships.layers, air.aircraft.layers]);
   useTestHook(viewer, { satellites: satLayer, events: eventLayer, objects: catalogue.layers, names: names.layer, sign: !!sign, drawn: imagery.enabled,
-    families: families.layers, ships: ships.drawn }, refreshClock, (current?.kind === "event" && fireTarget) || telling.pairTarget ? pair : scene, telling.handle);
+    families: families.layers, ships: ships.drawn, gnss: gnss.drawn, aircraft: air.aircraft.drawn }, refreshClock, (current?.kind === "event" && fireTarget) || telling.pairTarget ? pair : scene, telling.handle);
 
   const pickEvent = useCallback((e: EarthEvent) => openEvent(e, true), [openEvent]);
   const toggleKind = useCallback((kind: EventKind, on: boolean) => setEventKinds((prev) => ({ ...prev, [kind]: on })), []);
 
   const openHit = useCallback((h: ScreenPoint) => {
     if (h.kind === "satellite") { openSatellite(Number(h.id.slice(4)), false); return; }
-    if (families.openHit(h) || ships.openHit(h)) return;
+    if (families.openHit(h) || ships.openHit(h) || air.aircraft.openHit(h)) return;
     if (h.kind === "object") {
       const m = /^obj-(catalogue|starlink)-(\d{1,7})$/.exec(h.id);
       if (m) openObject(m[1] as FeedName, Number(m[2]));
@@ -383,7 +392,7 @@ export default function GlobeView({ registry, elements }: Props) {
     }
     const e = live.events.find((x) => `evt-${x.id}` === h.id);
     if (e) openEvent(e, false);
-  }, [openSatellite, openObject, openEvent, live.events, families.openHit, ships.openHit]);
+  }, [openSatellite, openObject, openEvent, live.events, families.openHit, ships.openHit, air.aircraft.openHit]);
 
   const dismissChooser = useCallback(() => { setChooser(null); focusGlobe(); }, [focusGlobe]);
 
@@ -394,9 +403,12 @@ export default function GlobeView({ registry, elements }: Props) {
     },
     onGround: (lat: number, lon: number) => {
       setChooser(null);
-      openPoint({ lat, lon, name: describePoint(places.index, lat, lon).title });
+      // Inside a red or amber cell of the interference map, its card; anywhere else, the place's.
+      const cell = gnss.openableAt(lat, lon);
+      if (cell) openCell(cell.id, { lat, lon });
+      else openPoint({ lat, lon, name: describePoint(places.index, lat, lon).title });
     },
-  }), [openHit, openPoint, places.index]);
+  }), [openHit, openPoint, places.index, gnss.openableAt, openCell]);
   usePicking(viewer, satLayer, eventLayer, nearLayers, { norad: selectedNorad, event: eventId }, pickHandlers);
 
   // A shared link lands on what it names: a point is flown to; a satellite once it is drawn; an event once its
@@ -407,6 +419,7 @@ export default function GlobeView({ registry, elements }: Props) {
   const { placeOf } = families;
   const { flyWhenSeen } = ships;
   const linkedRecord = link?.kind === "family" ? placeOf(link.family, link.id) : undefined;
+  const linkedAir = link?.kind === "cell" ? gnss.cellOf(link.id) : link?.kind === "aircraft" ? air.aircraft.planeOf(link.id) : undefined;
   useEffect(() => {
     if (!viewer || landed.current) return;
     if (!link || (link.kind === "point" && link.place.sight) || !sameSelection(current ?? undefined, link)) { landed.current = true; return; }
@@ -416,6 +429,7 @@ export default function GlobeView({ registry, elements }: Props) {
     // Until every feed has answered (a failed one can be asked again), the linked event may still turn up.
     if (link.kind === "event" && !linkedEvent && !feedsReady) return;
     if (link.kind === "family" && linkedRecord === undefined) return;
+    if ((link.kind === "cell" || link.kind === "aircraft") && linkedAir === undefined) return;
     landed.current = true;
     if (link.kind === "ship") flyWhenSeen(link.mmsi);
     if (link.kind === "point") fly(link.place.lon, link.place.lat, FLY_HEIGHT_M);
@@ -423,7 +437,8 @@ export default function GlobeView({ registry, elements }: Props) {
     else if (link.kind === "object" && objectRecord) flyToObject(objectRecord);
     else if (linkedEvent) { const r = latestReport(linkedEvent); fly(r.lon, r.lat, FLY_HEIGHT_M); }
     else if (linkedRecord) fly(linkedRecord.lon, linkedRecord.lat, FLY_HEIGHT_M);
-  }, [viewer, link, current, satLayer, objectRecord, linkedEvent, linkedRecord, feedsReady, fly, showSatellite, flyToObject, flyWhenSeen]);
+    else if (linkedAir) fly(linkedAir.lon, linkedAir.lat, CELL_FLY_HEIGHT_M);  // a cell, or an aircraft where it was heard
+  }, [viewer, link, current, satLayer, objectRecord, linkedEvent, linkedRecord, linkedAir, feedsReady, fly, showSatellite, flyToObject, flyWhenSeen]);
 
   // A link to a record its family's file does not list opens nothing (while the file has failed, it is kept).
   const unlisted = current?.kind === "family" && placeOf(current.family, current.id) === null;
@@ -677,7 +692,8 @@ export default function GlobeView({ registry, elements }: Props) {
                   onToggle={imagery.toggle} onOpacity={imagery.setAlpha} onSatellite={(n) => openSatellite(n, true)}
                   sky={{ on: skyOn, locked: consoleOn, state: skyState, onToggle: setSkyChoice }}
                   wind={{ on: windOn, state: wind.state, onToggle: setWindOn, onRetry: wind.retry }}
-                  ships={{ on: shipsOn, state: ships.state, onToggle: setShipsOn, onRetry: ships.retry }} />
+                  ships={{ on: shipsOn, state: ships.state, onToggle: setShipsOn, onRetry: ships.retry }}
+                  air={air.rows} />
               </Suspense>
               </ErrorBoundary>
             )}
@@ -736,11 +752,13 @@ export default function GlobeView({ registry, elements }: Props) {
       )}
       {families.card}
       {ships.card}
+      {air.cards}
       {current?.kind === "point" && (
         <PointSlot {...common} place={place} elevation={elevation} overlay={key?.here ?? null} scene={sceneView} sceneAsked={sceneAsked}
           onSceneAsk={askScene} onSceneFly={() => sceneFound && seeScene(sceneFound)}
           onSceneMoment={() => sceneFound && holdAt(sceneFound.scene.taken.getTime(), [])} onSceneMode={setSceneMode} onSatellite={(n) => openSatellite(n, true)}
-          watching={<WatchingSection latDeg={place.lat} lonDeg={place.lon} at={clockDate} view={catalogue} onOpen={(feed, norad) => openObject(feed, norad, true)} />} />
+          watching={<WatchingSection latDeg={place.lat} lonDeg={place.lon} at={clockDate} view={catalogue} onOpen={(feed, norad) => openObject(feed, norad, true)}
+            navigation={gnss.navigationAt(place.lat, place.lon)} />} />
       )}
       </Suspense></ErrorBoundary>
       <div className="hud-foot">
@@ -758,6 +776,7 @@ export default function GlobeView({ registry, elements }: Props) {
             )}
             {wind.plate}
             {ships.plate}
+            {air.plates}
           </NowShowing>
         </div>
         {/* Cesium writes the imagery's credits here; they stay on screen while a drawer hides the corner above. */}
@@ -770,7 +789,7 @@ export default function GlobeView({ registry, elements }: Props) {
           title="Look across the ground to see mountains in 3D">3D</button>
       </div>
       <Clock at={clockDate} window={clockWindow} withdrawAt={fleet.withdrawAt} withdrawBefore={fleet.withdrawBefore} speed={speed} playing={playing}
-        familyNote={emptySentence(emptyAt([...families.spans, ...(wind.span ? [wind.span] : []), ...(ships.span ? [ships.span] : []), ...frameSpans], clockDate.getTime()))}
+        familyNote={emptySentence(emptyAt([...families.spans, ...(wind.span ? [wind.span] : []), ...(ships.span ? [ships.span] : []), ...air.spans, ...frameSpans], clockDate.getTime()))}
         onPlay={handlePlay} onSpeed={handleSpeed} onNow={() => setClock(new Date())} onScrub={setClock} onStepDay={stepDay} />
     </div>
   );

@@ -446,3 +446,13 @@
 .ship-ink { background: var(--ink-ship); }
 .ship-arrow { width: 12px; height: 12px; border-radius: 0; clip-path: polygon(50% 0, 100% 100%, 50% 72%, 0 100%); }
 .ship-dot { width: 8px; height: 8px; margin: 0 2px; border-radius: 50%; }
+/* The aircraft's marks in their key (aircraft/layer.ts draws the same shapes): an outline along the track, a dot without. */
+.aircraft-ink { background: var(--ink-aircraft); }
+.aircraft-plane { width: 12px; height: 12px; border-radius: 0; clip-path: polygon(50% 0, 58% 33%, 100% 58%, 100% 66%, 58% 56%, 56% 80%, 70% 90%, 70% 96%, 50% 91%, 30% 96%, 30% 90%, 44% 80%, 42% 56%, 0 66%, 0 58%, 42% 33%); }
+.aircraft-dot { width: 8px; height: 8px; margin: 0 2px; border-radius: 50%; }
+/* The interference map's bands in its key (gnss/style.ts draws the same inks on the ground, fainter). */
+.gnss-ink { width: 12px; height: 12px; border-radius: 0; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+.gnss-high { background: rgba(255, 69, 58, 0.85); }
+.gnss-medium { background: rgba(255, 159, 10, 0.8); }
+.gnss-low { background: rgba(245, 245, 247, 0.35); }
+.gnss-few { background: rgba(245, 245, 247, 0.15); }

@@ -1,0 +1,66 @@
+import { describe, expect, it } from "vitest";
+import { gnssAt, gnssSpan, isGnssRecords, KEEP_MS, type GnssRecords } from "./file";
+
+const T = Date.parse("2026-11-23T09:00:00Z");
+
+function records(over: Partial<GnssRecords["scan"]> = {}): GnssRecords {
+  return {
+    scan: { from: "2026-11-23T09:00:00Z", seconds: 150, circles: [[55.8, 25.3, 463]], circles_asked: 18, edge_km: 50, aircraft: 12, degraded: 3, ...over },
+    cells: [
+      { id: "e50:4,13", lat: 59.53, lon: 26.06, ring: [[59.9, 26.0], [59.7, 26.8], [59.3, 26.8], [59.1, 26.1], [59.3, 25.3], [59.7, 25.3]], aircraft: 10, degraded: 3, percent: 20, level: "high" },
+      { id: "e50:3,13", lat: 60.1, lon: 24.9, ring: [[60.5, 24.8], [60.3, 25.6], [59.9, 25.6], [59.7, 24.9], [59.9, 24.1], [60.3, 24.1]], aircraft: 2, degraded: 0, percent: 0, level: "low" },
+    ],
+  };
+}
+
+describe("the interference map's file, read as strictly as the job writes it", () => {
+  it("takes a scan and its cells", () => {
+    expect(isGnssRecords(records())).toBe(true);
+  });
+
+  it("refuses a cell it could not draw or would draw wrongly", () => {
+    const bad = (cell: Record<string, unknown>) => {
+      const r = records();
+      return isGnssRecords({ ...r, cells: [{ ...r.cells[0], ...cell }] });
+    };
+    expect(bad({ id: "x" })).toBe(false);
+    expect(bad({ lat: "59.5" })).toBe(false);
+    expect(bad({ level: "severe" })).toBe(false);
+    expect(bad({ degraded: 11 })).toBe(false);
+    expect(bad({ ring: [[59.9, 26.0]] })).toBe(false);
+    expect(bad({ ring: [[59.9, 26.0], [59.7, 26.8], [59.3, 26.8], [59.1, 26.1], [59.3, 25.3], [59.7, Number.NaN]] })).toBe(false);
+    expect(bad({ percent: 120 })).toBe(false);
+    const r = records();
+    expect(isGnssRecords({ ...r, cells: [r.cells[0], r.cells[0]] })).toBe(false);
+  });
+
+  it("refuses a scan that does not add up", () => {
+    expect(isGnssRecords(records({ aircraft: 11 }))).toBe(false);
+    expect(isGnssRecords(records({ from: "yesterday" }))).toBe(false);
+    expect(isGnssRecords(records({ edge_km: 0 }))).toBe(false);
+  });
+});
+
+describe("when the map is drawn", () => {
+  const scanMs = T;
+  it("from the scan's time, at full strength at first, then fading, and not after a few hours", () => {
+    expect(gnssAt(scanMs, scanMs - 60_000, T + 3_600_000).draw).toBe(false);
+    expect(gnssAt(scanMs, scanMs, T).alpha).toBe(1);
+    const later = gnssAt(scanMs, scanMs + KEEP_MS * 0.8, scanMs + KEEP_MS * 0.8);
+    expect(later.draw).toBe(true);
+    expect(later.alpha).toBeLessThan(1);
+    expect(gnssAt(scanMs, scanMs + KEEP_MS + 60_000, scanMs + KEEP_MS + 60_000).draw).toBe(false);
+  });
+
+  it("with the clock ahead of now, as of now: the scan is not aged by a clock that runs fast", () => {
+    const now = scanMs + 30 * 60_000;
+    expect(gnssAt(scanMs, now + 86_400_000, now)).toEqual(gnssAt(scanMs, now, now));
+  });
+
+  it("tells the clock which time it covers", () => {
+    const span = gnssSpan(scanMs);
+    expect(span.fromMs).toBe(scanMs);
+    expect(span.toMs).toBe(scanMs + KEEP_MS);
+    expect(span.covers).toBe("the six hours from a scan at 09:00 UTC, 23 Nov 2026");
+  });
+});

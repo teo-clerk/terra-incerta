@@ -14,7 +14,18 @@ import { eyeLine, eyesOn, WELL_SEEN_DEG, wellSeen } from "./geostationary";
 import { Mark, SkyPlot } from "./SkyPlot";
 import { CONSTELLATIONS, gnssSky, OVERHEAD_MIN_ELEV_DEG, overhead, skyTonight, tonightCandidates, tonightWindow, type TonightPass } from "./sky";
 
-export type WatchingProps = { latDeg: number; lonDeg: number; at: Date; view: CatalogueView; onOpen: (feed: FeedName, norad: number) => void };
+/** A red or amber cell of the interference map under the place, at the clock's time, while the map is on (gnss/). */
+export interface NavigationHere {
+  level: "medium" | "high";
+  aircraft: number;
+  degraded: number;
+  /** The scan's time, "09:00 UTC". */
+  when: string;
+}
+export type WatchingProps = {
+  latDeg: number; lonDeg: number; at: Date; view: CatalogueView; onOpen: (feed: FeedName, norad: number) => void;
+  navigation?: NavigationHere | null;
+};
 type Props = WatchingProps & { onStatus: (status: string) => void };
 
 const MINUTE_MS = 60_000;
@@ -29,7 +40,12 @@ function passLine(p: TonightPass): string {
   return `${formatTime(new Date(p.riseMs))} to ${formatTime(new Date(p.setMs))} UTC, from the ${compassWords(p.riseAzDeg)} to the ${compassWords(p.setAzDeg)}, highest ${Math.round(p.maxElevDeg)}° in the ${compassWords(p.maxAzDeg)}`;
 }
 
-function Galileo({ objects, latDeg, lonDeg, at }: { objects: readonly CatalogueObject[]; latDeg: number; lonDeg: number; at: Date }) {
+/** The measured counts first, the reading second, as the cell's own card gives them. */
+export const navigationLine = (n: NavigationHere): string =>
+  `In the scan at ${n.when}, ${n.degraded} of the ${n.aircraft} aircraft heard near here reported low navigation accuracy (${n.level} in gpsjam.org's bands). ` +
+  "That is the pattern GPS jamming or spoofing nearby leaves; a receiver here, Galileo's included, could be affected. It is not proof.";
+
+function Galileo({ objects, latDeg, lonDeg, at, navigation }: { objects: readonly CatalogueObject[]; latDeg: number; lonDeg: number; at: Date; navigation: NavigationHere | null }) {
   const minute = Math.floor(at.getTime() / MINUTE_MS);
   const sky = useMemo(() => gnssSky(objects, latDeg, lonDeg, minute * MINUTE_MS), [objects, latDeg, lonDeg, minute]);
   const counts = CONSTELLATIONS.map((c) => ({ c, above: sky.filter((p) => p.constellation === c).length, high: overhead(sky, c) }));
@@ -42,6 +58,7 @@ function Galileo({ objects, latDeg, lonDeg, at }: { objects: readonly CatalogueO
         {galileo} of Europe&rsquo;s Galileo satellites {galileo === 1 ? "is" : "are"} more than {OVERHEAD_MIN_ELEV_DEG}° above this place&rsquo;s
         horizon at {formatTime(new Date(minute * MINUTE_MS))} UTC; a receiver needs four to fix where it is.
       </p>
+      {navigation && <p className="caveat">{navigationLine(navigation)}</p>}
       <SkyPlot points={sky} label={label} />
       <ul className="sky-legend" role="list">
         {counts.map(({ c, above, high }) => (
@@ -125,7 +142,7 @@ function useTonight(objects: readonly CatalogueObject[] | null, latDeg: number, 
 }
 
 /** The section's body, a chunk of its own loaded when the section first opens (WatchingSection.tsx is the shell). */
-export default function WatchingBody({ latDeg, lonDeg, at, view, onOpen, onStatus }: Props) {
+export default function WatchingBody({ latDeg, lonDeg, at, view, onOpen, onStatus, navigation = null }: Props) {
   const load = view.feeds.catalogue;
   const objects = load.state === "ready" ? load.loaded.objects : null;
   const { tonight, retry } = useTonight(objects, latDeg, lonDeg, at);
@@ -147,7 +164,7 @@ export default function WatchingBody({ latDeg, lonDeg, at, view, onOpen, onStatu
       {load.state === "failed" && <div className="card-actions"><button type="button" className="tile-button" onClick={() => view.retry("catalogue")}>Try again</button></div>}
       {objects && (
         <>
-          <Galileo objects={objects} latDeg={latDeg} lonDeg={lonDeg} at={at} />
+          <Galileo objects={objects} latDeg={latDeg} lonDeg={lonDeg} at={at} navigation={navigation} />
           <SkyTonight passes={passes} failed={failed} onRetry={retry} onOpen={onOpen} />
         </>
       )}

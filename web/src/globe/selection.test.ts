@@ -143,3 +143,29 @@ describe("a ship has a link of its own (phase 7)", () => {
     expect(sameSelection(a, { kind: "ship", mmsi: 230999002 })).toBe(false);
   });
 });
+
+describe("a cell of the interference map has a link of its own (phase 7)", () => {
+  it("round-trips a cell by its id, without where it was clicked", () => {
+    expect(deepLink({ kind: "cell", id: "e50:4,-13", at: { lat: 59.5, lon: 26 } })).toBe("#/?cell=e50%3A4%2C-13");
+    expect(parseDeepLink("#/?cell=e50%3A4%2C-13")).toEqual({ kind: "cell", id: "e50:4,-13", at: null });
+    expect(sameSelection({ kind: "cell", id: "e50:4,-13", at: null }, { kind: "cell", id: "e50:4,-13", at: { lat: 1, lon: 2 } })).toBe(true);
+  });
+
+  it("ignores a malformed cell", () => {
+    for (const bad of ["", "e50", "e50:4", "x50:4,13", "e50:4,13,2", "e5000:1,1", "e50:1234567,1"]) {
+      expect(parseDeepLink(`#/?cell=${encodeURIComponent(bad)}`)).toBeNull();
+    }
+  });
+});
+
+describe("an aircraft in the still picture has a link of its own (phase 7)", () => {
+  it("round-trips an aircraft by its ICAO address", () => {
+    expect(deepLink({ kind: "aircraft", id: "~a1b2c3" })).toBe("#/?aircraft=~a1b2c3");
+    expect(parseDeepLink("#/?aircraft=4ca7b5")).toEqual({ kind: "aircraft", id: "4ca7b5" });
+    expect(parseDeepLink("#/?aircraft=~a1b2c3")).toEqual({ kind: "aircraft", id: "~a1b2c3" });
+  });
+
+  it("ignores a malformed address", () => {
+    for (const bad of ["", "4CA7B5", "4ca7b", "4ca7b55", "~~a1b2c3", "g00000"]) expect(parseDeepLink(`#/?aircraft=${bad}`)).toBeNull();
+  });
+});

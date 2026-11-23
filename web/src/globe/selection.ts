@@ -21,6 +21,10 @@ export type Selection =
   | { kind: "satellite"; norad: number }
   | { kind: "family"; family: FamilyName; id: string }
   | { kind: "ship"; mmsi: number }
+  /** An aircraft in the still picture (aircraft/), by its ICAO address. */
+  | { kind: "aircraft"; id: string }
+  /** A cell of the interference map (gnss/), and where it was clicked (null from a link). */
+  | { kind: "cell"; id: string; at: { lat: number; lon: number } | null }
   | { kind: "object"; feed: FeedName; norad: number }
   | { kind: "event"; id: string }
   | { kind: "point"; place: Place };
@@ -29,6 +33,10 @@ export type Selection =
 const OBJECT_PARAM: Record<FeedName, string> = { catalogue: "object", starlink: "starlink" };
 /** The files a link may open. Starlink's is not drawn (it failed the frame gate), so its links open nothing. */
 const LINKED_FEEDS: readonly FeedName[] = ["catalogue"];
+/** A cell of the interference map: its edge in km, then its axial coordinates on the job's grid. */
+const CELL_ID = /^e\d{1,3}:-?\d{1,6},-?\d{1,6}$/;
+/** An aircraft's ICAO address as adsb.lol writes it: six hex digits, "~" before one that is not an ICAO address. */
+const ICAO = /^~?[0-9a-f]{6}$/;
 const NORAD = /^\d{1,7}$/;
 /** A ship's (or a search-and-rescue aircraft's) Maritime Mobile Service Identity: nine digits, the first not 0 (those
  * are coast stations and groups, which are not drawn, and a number would drop their zeros). */
@@ -62,6 +70,10 @@ export function parseDeepLink(hash: string): Selection | null {
   }
   const ship = params.get("ship");
   if (ship !== null) return MMSI.test(ship) ? { kind: "ship", mmsi: Number(ship) } : null;
+  const cell = params.get("cell");
+  if (cell !== null) return CELL_ID.test(cell) ? { kind: "cell", id: cell, at: null } : null;
+  const aircraft = params.get("aircraft");
+  if (aircraft !== null) return ICAO.test(aircraft) ? { kind: "aircraft", id: aircraft } : null;
   const event = params.get("event");
   if (event !== null) return EVENT_ID.test(event) ? { kind: "event", id: event } : null;
   const sightId = params.get("sight");
@@ -86,6 +98,8 @@ export function deepLink(sel: Selection | null): string {
   if (sel.kind === "event") return `#/?event=${encodeURIComponent(sel.id)}`;
   if (sel.kind === "family") return `#/?${sel.family}=${encodeURIComponent(sel.id)}`;
   if (sel.kind === "ship") return `#/?ship=${sel.mmsi}`;
+  if (sel.kind === "cell") return `#/?cell=${encodeURIComponent(sel.id)}`;
+  if (sel.kind === "aircraft") return `#/?aircraft=${encodeURIComponent(sel.id)}`;
   if (sel.place.sight) return `#/?sight=${encodeURIComponent(sel.place.sight)}`;
   const params = new URLSearchParams({ lat: sel.place.lat.toFixed(COORD_DIGITS), lon: sel.place.lon.toFixed(COORD_DIGITS), name: sel.place.name });
   return `#/?${params.toString()}`;
@@ -98,6 +112,8 @@ export function sameSelection(a: Selection | undefined, b: Selection): boolean {
   if (a.kind === "event" && b.kind === "event") return a.id === b.id;
   if (a.kind === "family" && b.kind === "family") return a.family === b.family && a.id === b.id;
   if (a.kind === "ship" && b.kind === "ship") return a.mmsi === b.mmsi;
+  if (a.kind === "cell" && b.kind === "cell") return a.id === b.id;
+  if (a.kind === "aircraft" && b.kind === "aircraft") return a.id === b.id;
   if (a.kind === "point" && b.kind === "point") {
     return Math.abs(a.place.lat - b.place.lat) < SAME_POINT_DEG && Math.abs(a.place.lon - b.place.lon) < SAME_POINT_DEG
       && (a.place.sight ?? null) === (b.place.sight ?? null);
