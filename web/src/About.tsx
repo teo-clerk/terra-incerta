@@ -101,6 +101,15 @@ export default function About({ registry, elements }: Props) {
           two reports are drawn along the great circle, and values AIS marks as not available are left out.
         </li>
         <li>
+          <strong>Aircraft, and navigation reported by aircraft</strong>: Aircraft data: adsb.lol contributors,{" "}
+          <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener noreferrer">ODbL 1.0</a>: the
+          aircraft adsb.lol's community receivers hear within 250 nautical miles of 18 points over Europe, asked by this
+          site's scheduled job every three hours. The two files made from each scan are derived databases, offered under
+          the same licence. Changed here: each aircraft once, in the air only, without military aircraft or those whose
+          owners asked not to be shown, no registration, positions rounded to about 110 m; for the map, counted into the
+          job's own equal-area hexagons in gpsjam.org's bands, with the classifier ported from God's Eye View.
+        </li>
+        <li>
           <strong>Wind</strong>: NOAA's Global Forecast System, through the NOAA Open Data Dissemination program, open to the
           public with attribution requested. Contains modified NOAA GFS data: the wind is rounded to 0.1 m/s, and between
           the forecast's steps it is blended here.
@@ -156,7 +165,8 @@ export default function About({ registry, elements }: Props) {
         Ships come from Digitraffic (meri.digitraffic.fi), which your browser asks only while their switch is on, about
         once a minute while the page is shown; it sees your IP address, the time and this site's address (every request
         from one site to another carries it), but no cookie and nothing of where you look. Opening a ship's card asks it
-        for that ship's name and type (once a visit), so it sees which ship you opened.
+        for that ship's name and type (once a visit), so it sees which ship you opened. The aircraft and the navigation
+        map are this site's own files, made by a scheduled job: turning them on asks no one else.
         Clicking a point computes its passes in your browser; its height and the reading of a layer under the cursor come from
         the tiles around it (about 10 km across for the height, narrower away from the equator), so those hosts can
         tell the area, though the point itself is not sent{API_ON ? " to them" : ""}. &ldquo;Use my location&rdquo;

@@ -853,3 +853,20 @@ User-Agent and no personal detail in any request.
     rerun by hand); the two files always come from the same scan.
     Two hours is under the job's three between runs, so the last scheduled file never holds back a fresh scan,
     which the page stops drawing six hours after it.
+
+## Addendum, 2026-11-23 (phase 7, stage 4: the aircraft and the interference map on the globe)
+
+- **No new host.** The page reads `aircraft.json` and `gnss.json` from this site, only once their switch is on or a
+  link names an aircraft or a cell (`#/?aircraft=…`, `#/?cell=…`). The CSP is unchanged, and the landing page's list
+  of hosts (`web/e2e/landing.spec.ts`) is unchanged.
+- **Checked as the publish check does** (`web/src/aircraft/file.ts`, `web/src/gnss/file.ts`): sizes capped before
+  parsing (3 MB and 2 MB), every column and cell typed and placed over Europe, ids unique, counts adding up. A file
+  that fails is refused whole, and the switch says it did not load.
+- **When they are drawn.** The map for six hours after its scan, the aircraft for the job's three, each fading by
+  the shared rule for a report that ages; a clock ahead of now counts as now. Outside those hours the clock says
+  there is nothing at its time.
+- **The credit** "Aircraft: adsb.lol contributors, ODbL 1.0" is on screen while the aircraft are drawn, in the Layers
+  rows and cards, and on About.
+- **Words.** A cell's card gives what was measured first (aircraft heard, how many reported low accuracy, when),
+  then gpsjam.org's band, then the reading as suspected interference, never as fact. An aircraft's card gives what
+  its own report said and how far it would have flown since: the mark is where it was heard.
