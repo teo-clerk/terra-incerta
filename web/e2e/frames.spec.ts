@@ -42,6 +42,8 @@ async function clearOfFrameBoundary(page: Page) {
 }
 const token = (ms: number) => `${new Date(ms).toISOString().slice(0, 19)}Z`;
 const key = (page: Page) => page.getByRole("region", { name: `Key for ${CLOUDS}` });
+/** A frame on another UTC day than the clock is named with its date (just after midnight UTC, the newest is). */
+const ON_DAY = "(?: on \\d{1,2} [A-Z][a-z]{2} \\d{4})?";
 
 async function cloudsOn(page: Page) {
   await page.getByRole("button", { name: "Pause the clock" }).click();
@@ -61,7 +63,7 @@ test("the clouds step with the clock: the newest published frame now, the frame 
   await cloudsOn(page);
   // Over the eastern Pacific all three discs are in view.
   await page.evaluate(() => window.__eoatlas!.lookFrom(-150, 10, 22_000));
-  await expect(key(page).locator(".plate-when")).toHaveText(/^Frame of \d\d:\d\d UTC, (1 h|1 h \d+ min) before the clock · latest published$/);
+  await expect(key(page).locator(".plate-when")).toHaveText(new RegExp(`^Frame of \\d\\d:\\d\\d UTC${ON_DAY}, (1 h|1 h \\d+ min) before the clock · latest published$`));
   // All three discs are drawn under the one switch, and none is asked for a frame its source cannot have published.
   await expect.poll(() => DISCS.every((d) => asked[d].length > 0)).toBe(true);
   const newest = Date.now() - LAG_MS;
@@ -73,7 +75,7 @@ test("the clouds step with the clock: the newest published frame now, the frame 
   await page.getByRole("button", { name: "Clock", exact: true }).click();
   await page.getByRole("button", { name: "Back one day" }).click();
   await request;
-  await expect(key(page).locator(".plate-when")).toHaveText(new RegExp(`^Frame of ${hhmm(wanted)} UTC, (\\d+ min before the clock|at the clock's time)$`));
+  await expect(key(page).locator(".plate-when")).toHaveText(new RegExp(`^Frame of ${hhmm(wanted)} UTC${ON_DAY}, (\\d+ min before the clock|at the clock's time)$`));
   expect(seriousProblems()).toEqual([]);
 });
 

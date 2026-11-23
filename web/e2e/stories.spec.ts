@@ -234,6 +234,24 @@ test("moving into a chapter's words pauses the story, says so, and stepping a ch
   await expect.poll(async () => (await story(page))!.playing).toBe(false);
 });
 
+test("focus put back on the words after a chapter change does not pause the story", async ({ page }) => {
+  await openWithFire(page);
+  await play(page);
+  const p = panel(page);
+  await p.getByRole("region", { name: "The chapter's words" }).focus();
+  await expect.poll(async () => (await story(page))!.playing).toBe(false);
+  // Played again without moving the focus (as a mouse press on a button Safari does not focus would), then on to the
+  // next chapter: its words take the focus, and the story plays on.
+  await page.evaluate(() => window.__eoatlas!.storyAct({ type: "play" }));
+  await expect.poll(async () => (await story(page))!.playing).toBe(true);
+  const at = (await story(page))!.index;
+  await page.evaluate(() => window.__eoatlas!.storyAct({ type: "next" }));
+  await expect.poll(async () => (await story(page))!.index).toBe(at + 1);
+  await expect(p.getByRole("region", { name: "The chapter's words" })).toBeFocused();
+  await page.waitForTimeout(400);
+  expect((await story(page))!.playing).toBe(true);
+});
+
 /** Whether the point at the middle of an element is the element: in sight, not cut by a scroller, not covered. */
 const reachable = (l: import("@playwright/test").Locator) => l.evaluate((el) => {
   const r = el.getBoundingClientRect();
@@ -255,8 +273,8 @@ test("on a phone the 10 m question's buttons stay in sight, its words scrolling 
   expect(await reachable(p.getByRole("button", { name: "Play the story" }))).toBe(true);
 });
 
-for (const size of [{ width: 568, height: 320 }, { width: 320, height: 256 }]) {
-  test(`in a window ${size.width} by ${size.height} the whole panel scrolls, so no part of it is squeezed out`, async ({ page }) => {
+for (const size of [{ width: 568, height: 320 }, { width: 320, height: 256 }, { width: 375, height: 548 }]) {
+  test(`in a window ${size.width} by ${size.height} the whole panel scrolls, its controls and question in sight`, async ({ page }) => {
     await page.setViewportSize(size);
     // From its link: in a window this small the invitation has no room (written down in the phase's plan).
     await page.route("**/data/feeds/fires.json", (route) => route.fulfill({ json: FIRES }));
@@ -269,11 +287,18 @@ for (const size of [{ width: 568, height: 320 }, { width: 320, height: 256 }]) {
     const words = p.getByRole("region", { name: "The chapter's words" });
     expect(await words.evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
     expect(await words.evaluate((el) => el.clientHeight)).toBeGreaterThan(60);
+    // ...the controls are in sight as it opens, without scrolling...
+    await expect.poll(() => reachable(p.getByRole("button", { name: "Play the story" }))).toBe(true);
+    expect(await reachable(p.getByRole("button", { name: "Next chapter" }))).toBe(true);
     // ...and each part of the panel can be brought into sight.
-    for (const part of [p.getByRole("heading", { name: "Heat seen from orbit" }), p.getByText(/NASA FIRMS has 6 detections/), p.getByRole("button", { name: "Play the story" })]) {
+    for (const part of [p.getByRole("heading", { name: "Heat seen from orbit" }), p.getByText(/NASA FIRMS has 6 detections/)]) {
       await part.scrollIntoViewIfNeeded();
       expect(await reachable(part)).toBe(true);
     }
+    // On the 10 m chapter, its question's buttons are in sight too, with the controls.
+    await page.evaluate(() => window.__eoatlas!.storyAct({ type: "chapter", index: 2 }));
+    await expect.poll(() => reachable(p.getByRole("button", { name: "Show the pictures" }))).toBe(true);
+    expect(await reachable(p.getByRole("button", { name: "Play the story" }))).toBe(true);
   });
 }
 

@@ -104,6 +104,19 @@ export function StoryPanel({ story, kicker, rows, state, dispatch, timed, totalS
       <div className="story-chapter">
         <p className="story-count">{ended ? "The end of the story" : `Chapter ${index + 1} of ${story.chapters.length}`}</p>
         <h3 className="story-chapter-title">{chapter.title}</h3>
+        {/* A 10 m chapter's question comes first, under its title, so its buttons are in sight in a short panel too
+            (they stay at the foot of the words while what is sent scrolls beneath them). */}
+        {picture?.ask && (
+          <div className="story-ask">
+            <p className="story-ask-text">{picture.ask}</p>
+            <div className="story-ask-actions">
+              <button type="button" className="sign-button small" onClick={thenFocusPlay(onAsk)}>
+                <Icon name="camera" size={18} /><span>Show the pictures</span>
+              </button>
+              <button type="button" className="tile-button" onClick={onEnd}>End the story here</button>
+            </div>
+          </div>
+        )}
         {/* A 10 m chapter's finding comes first, then how it was made and its limits. */}
         {picture?.line && <p className="story-picture">{picture.line}</p>}
         {picture && picture.rows.length > 0 && (
@@ -118,17 +131,6 @@ export function StoryPanel({ story, kicker, rows, state, dispatch, timed, totalS
         <p className="story-text">{chapter.text}</p>
         <p className="story-source"><strong className="story-sure">{sure.word}</strong> {sure.rest} {sourceLine(chapter.source, rows)}</p>
       </div>
-      {picture?.ask && (
-        <div className="story-ask">
-          <p className="story-ask-text">{picture.ask}</p>
-          <div className="story-ask-actions">
-            <button type="button" className="sign-button small" onClick={thenFocusPlay(onAsk)}>
-              <Icon name="camera" size={18} /><span>Show the pictures</span>
-            </button>
-            <button type="button" className="tile-button" onClick={onEnd}>End the story here</button>
-          </div>
-        </div>
-      )}
       {picture?.sent && (
         <p className="story-sent">
           {picture.sent}{" "}

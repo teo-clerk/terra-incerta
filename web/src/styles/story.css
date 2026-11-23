@@ -64,7 +64,7 @@
   /* The pictures of a 10 m chapter are framed above this height (stories/cameraPose.ts reads it). */
   .story-slot { left: var(--gutter); right: var(--gutter); bottom: 8px; width: auto; max-height: 46%; }
   /* While a chapter asks, no picture is drawn yet: the question and its buttons may rise to below the clock. */
-  .story-slot:has(.story-ask) { max-height: calc(100% - var(--top) - var(--search-h) - var(--tabs-h) - var(--clock-h) - 3 * var(--s2) - 8px); }
+  .story-slot:has(.story-ask) { max-height: max(46%, calc(100% - var(--top) - var(--search-h) - var(--tabs-h) - var(--clock-h) - 3 * var(--s2) - 8px)); }
   .story-panel, .story-wait, .story-slot > .error-box { transform-origin: bottom center; }
   /* The foot is the story's while it plays; the caption and the keys come back with the card or the drawer. So the
    * severity classes' colours come with the panel here; wider, the picture's own key shows them. */
@@ -72,7 +72,7 @@
 }
 
 /* A 10 m chapter: its question, in the fire card's words, then what the pictures showed and the classes' colours. */
-.story-ask { display: grid; gap: 10px; padding: 12px; border-radius: var(--radius); background: var(--fill); }
+.story-ask { display: grid; gap: 10px; margin: 6px 0; padding: 12px; border-radius: var(--radius); background: var(--fill); }
 .story-ask-text { margin: 0; font-size: 13px; line-height: 18px; color: var(--label-2); }
 .story-chapter .story-picture { margin: 2px 0 4px; font-size: 14px; line-height: 20px; color: var(--label); }
 .story-sent { margin: 0; font-size: 12px; line-height: 16px; color: var(--label-2); }
@@ -92,6 +92,13 @@
 /* However short the window (a phone on its side, a page zoomed to 400 %), nothing is squeezed out: below the height
    where the words would keep a few lines beside the title and the controls, the whole panel scrolls instead. */
 @media (max-height: 440px), (max-width: 840px) and (max-height: 600px) {
-  .story-panel { overflow-y: auto; overscroll-behavior: contain; }
+  /* What is scrolled into view (a focused button, say) stops above the controls pinned at the foot. */
+  .story-panel { overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: 8px 64px; }
   .story-body { overflow: visible; min-height: auto; }
+  /* The controls stay in sight at the panel's foot, a question's buttons just above them; the rest scrolls. */
+  .story-controls {
+    position: sticky; bottom: -12px; z-index: 2; margin: 0 -16px -12px; padding: 6px 16px 12px;
+    border-radius: 0 0 var(--radius-panel) var(--radius-panel); background: var(--surface); box-shadow: 0 -10px 12px -10px rgba(0, 0, 0, 0.6);
+  }
+  .story-ask > .story-ask-actions { bottom: 48px; }
 }
