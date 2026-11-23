@@ -3,13 +3,10 @@
 // matched to a cell by the job's own grid (hexgrid.ts), not by picking, so a mark on top always wins and a low cell
 // never takes the place's card away.
 
-import {
-  ClassificationType, Color, ColorGeometryInstanceAttribute, Cartesian3, GeometryInstance, GroundPrimitive,
-  PerInstanceColorAppearance, PolygonGeometry, PolygonHierarchy, type CesiumWidget,
-} from "@cesium/engine";
+import { Cartesian3, Color, ColorGeometryInstanceAttribute, GeometryInstance, PolygonGeometry, PolygonHierarchy } from "@cesium/core";
+import { ClassificationType, GroundPrimitive, PerInstanceColorAppearance, type CesiumWidget } from "@cesium/engine";
 import { governorOf } from "../globe/renderGovernor";
 import { gnssAt, type GnssCell, type LoadedGnss } from "./file";
-import { cellIdAt } from "./hexgrid";
 import { cellShade, shadeOf, steppedAlpha, type Shade } from "./style";
 
 export interface GnssDrawn {
@@ -25,15 +22,14 @@ export interface GnssDrawn {
 
 export interface GnssLayer {
   setTime: (atMs: number, nowMs: number) => void;
-  /** The cell under a place, if the map is drawn there now. */
-  cellAt: (lat: number, lon: number) => GnssCell | null;
-  cellOf: (id: string) => GnssCell | null;
   highlight: (id: string | null) => void;
   drawn: () => GnssDrawn;
   stop: () => void;
 }
 
 const HOLD = "gnss-cells";
+/** The workers' build normally takes a second or two; past this the render governor is let go regardless. */
+const HOLD_AT_MOST_MS = 20_000;
 /** The selected cell is drawn this much stronger. */
 const SELECTED_BOOST = 1.7;
 
@@ -49,7 +45,6 @@ function instanceOf(cell: GnssCell) {
 export function addGnss(viewer: CesiumWidget, { records }: LoadedGnss): GnssLayer {
   const { scene } = viewer;
   const scanMs = Date.parse(records.scan.from);
-  const byId = new Map(records.cells.map((c) => [c.id, c]));
   const shades = records.cells.reduce<Record<Shade, number>>((n, c) => ({ ...n, [shadeOf(c)]: n[shadeOf(c)] + 1 }),
     { few: 0, low: 0, medium: 0, high: 0 });
   const supported = GroundPrimitive.isSupported(scene) && records.cells.length > 0;
@@ -67,6 +62,7 @@ export function addGnss(viewer: CesiumWidget, { records }: LoadedGnss): GnssLaye
   let stopped = false;
   const governor = governorOf(viewer);
   if (primitive) governor?.hold(HOLD, true);
+  const letGo = window.setTimeout(() => governor?.hold(HOLD, false), HOLD_AT_MOST_MS);
   const scratch = new Color();
 
   function paint(): void {
@@ -94,11 +90,6 @@ export function addGnss(viewer: CesiumWidget, { records }: LoadedGnss): GnssLaye
       paint();
       scene.requestRender();
     },
-    cellAt(lat, lon) {
-      if (fade === 0) return null;
-      return byId.get(cellIdAt(lat, lon, records.scan.edge_km)) ?? null;
-    },
-    cellOf: (id) => byId.get(id) ?? null,
     highlight(id) {
       selected = id;
       paint();
@@ -108,6 +99,7 @@ export function addGnss(viewer: CesiumWidget, { records }: LoadedGnss): GnssLaye
       if (stopped) return;
       stopped = true;
       scene.postRender.removeEventListener(onRender);
+      window.clearTimeout(letGo);
       governor?.hold(HOLD, false);
       if (primitive && !viewer.isDestroyed()) scene.primitives.remove(primitive);
       scene.requestRender();

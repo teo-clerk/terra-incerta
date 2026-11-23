@@ -758,7 +758,7 @@ export default function GlobeView({ registry, elements }: Props) {
           onSceneAsk={askScene} onSceneFly={() => sceneFound && seeScene(sceneFound)}
           onSceneMoment={() => sceneFound && holdAt(sceneFound.scene.taken.getTime(), [])} onSceneMode={setSceneMode} onSatellite={(n) => openSatellite(n, true)}
           watching={<WatchingSection latDeg={place.lat} lonDeg={place.lon} at={clockDate} view={catalogue} onOpen={(feed, norad) => openObject(feed, norad, true)}
-            navigation={gnss.navigationAt(place.lat, place.lon)} />} />
+            navigation={gnss.navigationAt(place.lat, place.lon)} onOpenCell={(id) => openCell(id, { lat: place.lat, lon: place.lon })} />} />
       )}
       </Suspense></ErrorBoundary>
       <div className="hud-foot">

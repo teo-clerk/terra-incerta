@@ -86,9 +86,14 @@ export function planesOf(r: AircraftRecords): Plane[] {
   }));
 }
 
+/** A scan's time and the file's own "true at" agree within this. */
+const MAX_SCAN_SKEW_MS = 3_600_000;
+
 export async function loadAircraft(signal: AbortSignal): Promise<LoadedAircraft> {
   const { records, ...file } = await loadFeedFile("aircraft", isAircraftRecords, signal, { maxBytes: MAX_AIRCRAFT_BYTES });
-  return { file, planes: planesOf(records), scan: records.scan, scanMs: Date.parse(records.scan.from) };
+  const scanMs = Date.parse(records.scan.from);
+  if (Math.abs(scanMs - file.trueAt.getTime()) > MAX_SCAN_SKEW_MS) throw new Error("The aircraft file's scan is not of its own time.");
+  return { file, planes: planesOf(records), scan: records.scan, scanMs };
 }
 
 /** Whether the picture is drawn at the clock's time, and how strongly. A clock ahead of now counts as now. */

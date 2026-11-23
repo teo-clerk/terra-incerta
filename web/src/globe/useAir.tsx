@@ -44,9 +44,12 @@ export function useAir(viewer: CesiumWidget | null, o: Options): Air {
   const openPlane = useCallback((id: string) => { cardToFront(); openSelection({ kind: "aircraft", id }); }, [cardToFront, openSelection]);
   const openCell = useCallback((id: string, at: { lat: number; lon: number }) => { cardToFront(); openSelection({ kind: "cell", id, at }); }, [cardToFront, openSelection]);
   const onPlace = useCallback((lat: number, lon: number) => openPoint({ lat, lon, name: nameOf(lat, lon) }), [openPoint, nameOf]);
+  const turnAircraftOn = useCallback(() => setAircraftOn(true), []);
+  const turnGnssOn = useCallback(() => setGnssOn(true), []);
   const aircraft = useAircraft(viewer, { on: aircraftOn, atMs, onOpenLayers, selected: current?.kind === "aircraft" ? current.id : null,
-    open: openPlane, onBack, onClose });
-  const gnss = useGnss(viewer, { on: gnssOn, atMs, onOpenLayers, selected: current?.kind === "cell" ? current : null, onPlace, onBack, onClose });
+    open: openPlane, onTurnOn: turnAircraftOn, onBack, onClose });
+  const gnss = useGnss(viewer, { on: gnssOn, atMs, onOpenLayers, selected: current?.kind === "cell" ? current : null, onPlace,
+    onTurnOn: turnGnssOn, onBack, onClose });
   return {
     aircraft, gnss, openCell,
     rows: {

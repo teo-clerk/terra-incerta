@@ -168,9 +168,14 @@ jobs:
               elif p.name == "gnss.json":
                   assert p.stat().st_size <= 2 * 1024 * 1024, "gnss.json is over 2 MB"
                   scan, cells = rec["scan"], rec["cells"]
+                  # As the page reads it (web/src/gnss/file.ts): a file it would refuse is refused here first.
+                  second = re.compile(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
+                  assert isinstance(scan.get("from"), str) and second.match(scan["from"]), "the scan's time is not a UTC second"
+                  assert type(scan.get("seconds")) in (int, float) and type(scan.get("aircraft")) is int and type(scan.get("degraded")) is int, "an odd scan"
+                  assert isinstance(cells, list) and len(cells) <= 5000, "too many cells"
                   assert 9 <= len(scan["circles"]) <= scan["circles_asked"] <= 18, "not one scan of the circles"
                   assert len({c["id"] for c in cells}) == len(cells), "a repeated cell"
-                  assert all(c["level"] in ("low", "medium", "high") and 0 <= c["degraded"] <= c["aircraft"] and len(c["ring"]) == 6 for c in cells), "an odd cell"
+                  assert all(c["level"] in ("low", "medium", "high") and 0 <= c["degraded"] <= c["aircraft"] and c["aircraft"] >= 1 and len(c["ring"]) == 6 for c in cells), "an odd cell"
                   num = lambda x: type(x) in (int, float) and math.isfinite(x)
                   assert num(scan["edge_km"]) and 5 <= scan["edge_km"] <= 200, "an odd cell size"
                   for c in cells:
@@ -178,6 +183,11 @@ jobs:
                       places = [(c["lat"], c["lon"]), *[tuple(p) for p in c["ring"]]]
                       assert all(len(p) == 2 and num(p[0]) and num(p[1]) and 25 <= p[0] <= 75 and -30 <= p[1] <= 60 for p in places), f"cell {c['id']} is not over Europe"
                       assert num(c["percent"]) and 0 <= c["percent"] <= 100, f"cell {c['id']} has an odd share"
+                      # A hexagon of the scan's own size round its own middle, and the id of that size.
+                      assert c["id"].startswith(f"e{scan['edge_km']:g}:"), f"cell {c['id']} is not of the scan's size"
+                      reach = 1.5 * scan["edge_km"] / 111.0
+                      corners = [tuple(p) for p in c["ring"]]
+                      assert len(set(corners)) == 6 and all(abs(a - c["lat"]) <= reach and abs(b - c["lon"]) <= reach / max(0.2, math.cos(math.radians(c["lat"]))) for a, b in corners), f"cell {c['id']} is not a hexagon round its middle"
                   assert sum(c["aircraft"] for c in cells) == scan["aircraft"], "cells and scan disagree"
               elif p.name == "aircraft.json":
                   assert p.stat().st_size <= 3 * 1024 * 1024, "aircraft.json is over 3 MB"
@@ -185,6 +195,7 @@ jobs:
                   whole = lambda x: type(x) is int
                   scan, ids = rec.get("scan"), rec.get("id")
                   assert isinstance(scan, dict) and isinstance(scan.get("circles"), list) and whole(scan.get("circles_asked")) and whole(scan.get("aircraft")), "an odd scan"
+                  assert num(scan.get("seconds")) and isinstance(scan.get("from"), str) and re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", scan["from"]), "an odd scan"
                   assert 9 <= len(scan["circles"]) <= scan["circles_asked"] <= 18, "not one scan of the circles"
                   assert isinstance(ids, list) and all(isinstance(i, str) and re.fullmatch(r"~?[0-9a-f]{6}", i) for i in ids), "an odd address"
                   assert len(set(ids)) == len(ids) == scan["aircraft"] <= 20_000, "a repeated or uncounted aircraft"

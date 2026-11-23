@@ -4,6 +4,7 @@
 // the shared rule for a report that ages (uncertainty/ink.ts), the clock taken only up to now as the ships' is.
 
 import { loadFeedFile, type FeedFile } from "../feeds/load";
+import { cellIdAt } from "./hexgrid";
 import type { FamilySpan } from "../feeds/spans";
 import { formatDate, formatTime } from "../lib/format";
 import { movingInk } from "../uncertainty/ink";
@@ -54,11 +55,26 @@ const count = (v: unknown): v is number => typeof v === "number" && Number.isInt
 /** Over Europe and its neighbours, as the publish check holds them. */
 const place = (lat: unknown, lon: unknown): boolean => num(lat) && num(lon) && lat >= 25 && lat <= 75 && lon >= -30 && lon <= 60;
 
-function isCell(v: unknown): v is GnssCell {
-  if (!isObject(v) || typeof v.id !== "string" || !CELL_ID.test(v.id) || !place(v.lat, v.lon)) return false;
-  if (!Array.isArray(v.ring) || v.ring.length !== 6 || !v.ring.every((p) => Array.isArray(p) && p.length === 2 && place(p[0], p[1]))) return false;
+/** gpsjam.org's share and band, as the job works them out (src/eoatlas/feeds/gnss.py): a cell must agree with them. */
+const shareOf = (aircraft: number, degraded: number): number => (100 * Math.max(0, degraded - 1)) / aircraft;
+const bandOf = (percent: number): Band => (percent < 2 ? "low" : percent <= 10 ? "medium" : "high");
+
+/** Six distinct corners within one and a half edges of the cell's middle: a hexagon of the scan's own size. */
+function isHexagonRound(ring: unknown[], lat: number, lon: number, edgeKm: number): boolean {
+  if (ring.length !== 6 || !ring.every((p) => Array.isArray(p) && p.length === 2 && place(p[0], p[1]))) return false;
+  const corners = ring as [number, number][];
+  const reachDeg = (1.5 * edgeKm) / 111;
+  const wide = reachDeg / Math.max(0.2, Math.cos((lat * Math.PI) / 180));
+  return new Set(corners.map(([a, b]) => `${a},${b}`)).size === 6
+    && corners.every(([a, b]) => Math.abs(a - lat) <= reachDeg && Math.abs(b - lon) <= wide);
+}
+
+function isCell(v: unknown, edgeKm: number): v is GnssCell {
+  if (!isObject(v) || typeof v.id !== "string" || !CELL_ID.test(v.id) || !v.id.startsWith(`e${edgeKm}:`) || !place(v.lat, v.lon)) return false;
+  if (!Array.isArray(v.ring) || !isHexagonRound(v.ring, v.lat as number, v.lon as number, edgeKm)) return false;
   if (!count(v.aircraft) || !count(v.degraded) || v.aircraft < 1 || v.degraded > v.aircraft) return false;
-  return num(v.percent) && v.percent >= 0 && v.percent <= 100 && LEVELS.includes(v.level as Band);
+  if (!num(v.percent) || Math.abs(v.percent - shareOf(v.aircraft, v.degraded)) > 0.1) return false;
+  return LEVELS.includes(v.level as Band) && v.level === bandOf(v.percent);
 }
 
 function isScan(v: unknown): v is GnssRecords["scan"] {
@@ -69,15 +85,22 @@ function isScan(v: unknown): v is GnssRecords["scan"] {
 }
 
 export function isGnssRecords(v: unknown): v is GnssRecords {
-  if (!isObject(v) || !isScan(v.scan) || !Array.isArray(v.cells) || v.cells.length > MAX_CELLS || !v.cells.every(isCell)) return false;
+  if (!isObject(v) || !isScan(v.scan) || !Array.isArray(v.cells) || v.cells.length > MAX_CELLS) return false;
+  const edgeKm = v.scan.edge_km;
+  if (!v.cells.every((c) => isCell(c, edgeKm))) return false;
   const cells = v.cells as GnssCell[];
   if (new Set(cells.map((c) => c.id)).size !== cells.length) return false;
   return cells.reduce((n, c) => n + c.aircraft, 0) === v.scan.aircraft;
 }
 
+/** A scan's time and the file's own "true at" agree within this. */
+const MAX_SCAN_SKEW_MS = 3_600_000;
+
 export async function loadGnss(signal: AbortSignal): Promise<LoadedGnss> {
   const { records, ...file } = await loadFeedFile("gnss", isGnssRecords, signal, { maxBytes: MAX_GNSS_BYTES });
-  return { file, records, scanMs: Date.parse(records.scan.from) };
+  const scanMs = Date.parse(records.scan.from);
+  if (Math.abs(scanMs - file.trueAt.getTime()) > MAX_SCAN_SKEW_MS) throw new Error("The gnss file's scan is not of its own time.");
+  return { file, records, scanMs };
 }
 
 /** Whether the map is drawn at the clock's time, and how strongly: from the scan, fading after a while, gone after
@@ -87,6 +110,14 @@ export function gnssAt(scanMs: number, clockMs: number, nowMs: number): { draw: 
   if (ageMs < 0) return { draw: false, alpha: 0, ageMs };
   const ink = movingInk({ ageMs, speedMps: null, limitMs: KEEP_MS });
   return { draw: ink.draw, alpha: ink.draw ? ink.alpha : 0, ageMs };
+}
+
+/** The cell under a place, if the map is drawn at the clock's time (worked out here, during render, not read from the
+ * layer, which learns the time only after it). */
+export function cellAtTime(g: Pick<LoadedGnss, "records" | "scanMs">, lat: number, lon: number, clockMs: number, nowMs: number): GnssCell | null {
+  if (!gnssAt(g.scanMs, clockMs, nowMs).draw) return null;
+  const id = cellIdAt(lat, lon, g.records.scan.edge_km);
+  return g.records.cells.find((c) => c.id === id) ?? null;
 }
 
 export const gnssSpan = (scanMs: number): FamilySpan => ({

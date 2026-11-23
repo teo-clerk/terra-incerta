@@ -72,6 +72,11 @@ def _edit_records(root: Path, name: str, change) -> None:
     (lambda r: r["cells"][0].__setitem__("id", "e50:1,2;x"), "odd cell"),
     (lambda r: r["cells"].append(dict(r["cells"][0])), "repeated cell"),
     (lambda r: r["scan"].__setitem__("aircraft", r["scan"]["aircraft"] + 1), "disagree"),
+    (lambda r: r["cells"][0]["ring"].__setitem__(0, [70.0, 50.0]), "not a hexagon"),
+    (lambda r: r["cells"][0].__setitem__("ring", [r["cells"][0]["ring"][0]] * 6), "not a hexagon"),
+    (lambda r: r["cells"][0].__setitem__("id", "e25:1,1"), "scan's size"),
+    (lambda r: r["scan"].__setitem__("from", "2026-11-23T01:29:58.5Z"), "UTC second"),
+    (lambda r: (r["cells"][0].__setitem__("aircraft", 0), r["cells"][0].__setitem__("degraded", 0)), "odd cell"),
 ])
 def test_the_check_refuses_an_interference_map_the_page_could_not_draw(tmp_path, change, words):
     root = _artifact(tmp_path)

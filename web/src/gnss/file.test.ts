@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gnssAt, gnssSpan, isGnssRecords, KEEP_MS, type GnssRecords } from "./file";
+import { cellAtTime, gnssAt, gnssSpan, isGnssRecords, KEEP_MS, type GnssRecords } from "./file";
 
 const T = Date.parse("2026-11-23T09:00:00Z");
 
@@ -62,5 +62,30 @@ describe("when the map is drawn", () => {
     expect(span.fromMs).toBe(scanMs);
     expect(span.toMs).toBe(scanMs + KEEP_MS);
     expect(span.covers).toBe("the six hours from a scan at 09:00 UTC, 23 Nov 2026");
+  });
+});
+
+describe("a cell is a hexagon of the scan's size round its own middle", () => {
+  const ok = (cell: Record<string, unknown>) => {
+    const r = records();
+    return isGnssRecords({ ...r, cells: [{ ...r.cells[0], ...cell }, r.cells[1]], scan: { ...r.scan, aircraft: 10 + 2 } });
+  };
+  it("refuses a far corner, a ring of one point, an id of another size, and a band that does not match its share", () => {
+    expect(ok({})).toBe(true);
+    expect(ok({ ring: [[70, 50], [59.7, 26.8], [59.3, 26.8], [59.1, 26.1], [59.3, 25.3], [59.7, 25.3]] })).toBe(false);
+    expect(ok({ ring: Array.from({ length: 6 }, () => [59.5, 26.0]) })).toBe(false);
+    expect(ok({ id: "e25:4,13" })).toBe(false);
+    expect(ok({ level: "low" })).toBe(false);
+    expect(ok({ percent: 5 })).toBe(false);
+  });
+});
+
+describe("the cell under a place, at the clock's time", () => {
+  it("is found by the grid while the scan is drawn, and not outside its hours", () => {
+    const loaded = { records: records(), scanMs: T, file: {} as never };
+    expect(cellAtTime(loaded, 59.53, 26.06, T + 60_000, T + 60_000)?.id).toBe("e50:4,13");
+    expect(cellAtTime(loaded, 59.53, 26.06, T - 60_000, T + 60_000)).toBeNull();
+    expect(cellAtTime(loaded, 59.53, 26.06, T + KEEP_MS + 1, T + KEEP_MS + 1)).toBeNull();
+    expect(cellAtTime(loaded, 40, 0, T + 60_000, T + 60_000)).toBeNull();
   });
 });

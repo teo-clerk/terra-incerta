@@ -108,8 +108,8 @@ export function addAircraft(viewer: CesiumWidget, { planes, scanMs }: LoadedAirc
   });
   let alpha = 0;
   let selected: string | null = null;
-  /** Each aircraft's place on screen, worked out again only when the camera has moved. */
-  let screen: { at: Matrix4; points: AircraftHit[] } | null = null;
+  /** Each aircraft's place on screen, worked out again only when the camera has moved or the canvas has changed. */
+  let screen: { at: Matrix4; width: number; height: number; points: AircraftHit[] } | null = null;
 
   const paint = () => {
     for (const [id, board] of boards) {
@@ -122,7 +122,9 @@ export function addAircraft(viewer: CesiumWidget, { planes, scanMs }: LoadedAirc
 
   const onScreen = (): AircraftHit[] => {
     if (alpha === 0) return [];
-    if (screen && Matrix4.equals(screen.at, camera.viewMatrix)) return screen.points;
+    const width = scene.drawingBufferWidth;
+    const height = scene.drawingBufferHeight;
+    if (screen && screen.width === width && screen.height === height && Matrix4.equals(screen.at, camera.viewMatrix)) return screen.points;
     const occluder = new EllipsoidalOccluder(Ellipsoid.WGS84, camera.positionWC);
     const points: AircraftHit[] = [];
     planes.forEach((p: Plane, i) => {
@@ -130,7 +132,7 @@ export function addAircraft(viewer: CesiumWidget, { planes, scanMs }: LoadedAirc
       const win = SceneTransforms.worldToWindowCoordinates(scene, where[i]);
       if (win) points.push({ id: `air-${p.id}`, kind: "aircraft", label: planeTitle(p), x: win.x, y: win.y, d: 0 });
     });
-    screen = { at: Matrix4.clone(camera.viewMatrix), points };
+    screen = { at: Matrix4.clone(camera.viewMatrix), width, height, points };
     return points;
   };
 

@@ -94,7 +94,27 @@ test("a click in a red cell opens its counts first; its place is one press away 
   await expect(point.getByText("What is watching this place?")).toBeVisible();
   await point.getByText("What is watching this place?").click();
   await expect(point.getByText(/^In the scan at \d\d:\d\d UTC, 3 of the 10 aircraft heard near here reported low navigation accuracy \(high in gpsjam\.org's bands\)\./)).toBeVisible({ timeout: 60_000 });
+  // And back to the cell's counts by keyboard, not only by a click on the globe.
+  await point.getByRole("button", { name: "The cell’s counts" }).press("Enter");
+  await expect(card(page, "3 of 10 aircraft reported low accuracy")).toBeVisible();
   expect(seriousProblems()).toEqual([]);
+});
+
+test("a cell's card outliving its switch says the map is off, and turns it back on", async ({ page }) => {
+  await serveGnss(page);
+  await openGlobe(page, `/#/?cell=${encodeURIComponent(HIGH.id)}`);
+  const cellCard = card(page, "3 of 10 aircraft reported low accuracy");
+  await expect(cellCard).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("button", { name: "Layers", exact: true }).click();
+  const box = page.locator("#drawer").getByLabel("Navigation reported by aircraft");
+  await box.evaluate((e) => e.scrollIntoView({ block: "center" }));
+  await box.uncheck();
+  await page.getByRole("button", { name: "Layers", exact: true }).click();
+  await expect.poll(async () => (await drawn(page)) ?? null).toBeNull();
+  await expect(cellCard.getByText("The navigation map is off, so this cell is not drawn.")).toBeVisible();
+  await cellCard.getByRole("button", { name: "Turn the map on" }).click();
+  await expect.poll(async () => (await drawn(page))?.shown ?? false, { timeout: 30_000 }).toBe(true);
+  await expect(cellCard.getByText("The navigation map is off, so this cell is not drawn.")).toHaveCount(0);
 });
 
 test("a click in a low cell opens the place's card, which says nothing of the map", async ({ page }) => {

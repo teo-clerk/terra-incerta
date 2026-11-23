@@ -44,6 +44,8 @@ type Options = {
   onOpenLayers: () => void;
   selected: CellSelection | null;
   onPlace: (lat: number, lon: number) => void;
+  /** From a card opened while the map is off (Back, or history): turns it on. */
+  onTurnOn: () => void;
   onBack: (() => void) | null;
   onClose: () => void;
 };
@@ -56,14 +58,23 @@ const chunk = () => import("./gnssFamily");
 const NOW_EVERY_MS = 60_000;
 
 export function useGnss(viewer: CesiumWidget | null, o: Options): GnssView {
-  const { on, atMs, onOpenLayers, selected, onPlace, onBack, onClose } = o;
+  const { on, atMs, onOpenLayers, selected, onPlace, onTurnOn, onBack, onClose } = o;
   const wanted = on || selected !== null;
   const { module: family, load, retry } = useLazyFamily(wanted, chunk, (f, signal) => f.loadGnss(signal));
   const data = load.state === "ready" ? load.data : null;
   const [layer, setLayer] = useState<GnssLayer | null>(null);
+  /** The cells could not be laid on the globe (Cesium refused them): said as a failure, never thrown into the page. */
+  const [unbuilt, setUnbuilt] = useState(false);
   useEffect(() => {
     if (!viewer || !family || !data || !on) return;
-    const l = family.addGnss(viewer, data);
+    let l: GnssLayer;
+    try {
+      l = family.addGnss(viewer, data);
+    } catch {
+      setUnbuilt(true);
+      return;
+    }
+    setUnbuilt(false);
     setLayer(l);
     return () => { l.stop(); setLayer(null); };
   }, [viewer, family, data, on]);
@@ -78,14 +89,16 @@ export function useGnss(viewer: CesiumWidget | null, o: Options): GnssView {
   useEffect(() => { layer?.setTime(atMs, nowMs); }, [layer, atMs, nowMs]);
   useEffect(() => { layer?.highlight(selected?.id ?? null); }, [layer, selected?.id]);
 
-  const state: GnssState = !on ? "off" : data ? "ready" : load.state === "failed" ? "failed" : "loading";
+  const state: GnssState = !on ? "off" : unbuilt || load.state === "failed" ? "failed" : data ? "ready" : "loading";
   const span = useMemo(() => (on && family && data ? family.gnssSpan(data.scanMs) : null), [on, family, data]);
   const plate = !on ? null : family && data
     ? createElement(family.GnssPlate, { gnss: data, atMs, now: new Date(nowMs), onOpenLayers })
     : createElement("section", { className: "plate key-plate", "aria-label": "Key for navigation reported by aircraft" },
       createElement("button", { type: "button", className: "key-head link-button", onClick: onOpenLayers }, "Navigation reported by aircraft"),
-      createElement("span", { className: "plate-when", role: "status" }, GNSS_STATUS[state]));
-  const cellAt = useCallback((lat: number, lon: number) => (on ? layer?.cellAt(lat, lon) ?? null : null), [on, layer]);
+      createElement("span", { className: "plate-when" }, GNSS_STATUS[state]));
+  // Worked out from the clock during render, as the plate is: the layer learns the time only after it.
+  const cellAt = useCallback((lat: number, lon: number) => (on && family && data ? family.cellAtTime(data, lat, lon, atMs, nowMs) : null),
+    [on, family, data, atMs, nowMs]);
   const openableAt = useCallback((lat: number, lon: number) => {
     const cell = cellAt(lat, lon);
     return cell && family?.isOpenable(cell) ? cell : null;
@@ -95,7 +108,7 @@ export function useGnss(viewer: CesiumWidget | null, o: Options): GnssView {
   const navigationAt = useCallback((lat: number, lon: number): NavigationHere | null => {
     const c = openableAt(lat, lon);
     if (!c || c.level === "low" || !data) return null;
-    return { level: c.level, aircraft: c.aircraft, degraded: c.degraded, when: `${formatTime(new Date(data.scanMs))} UTC` };
+    return { id: c.id, level: c.level, aircraft: c.aircraft, degraded: c.degraded, when: `${formatTime(new Date(data.scanMs))} UTC` };
   }, [openableAt, data]);
 
   const cell = selected && data ? data.records.cells.find((c) => c.id === selected.id) ?? null : null;
@@ -104,7 +117,7 @@ export function useGnss(viewer: CesiumWidget | null, o: Options): GnssView {
     if (at) onPlace(at.lat, at.lon);
   }, [selected?.at, cell, onPlace]);
   const card = !selected ? null
-    : family && data ? createElement(family.GnssCard, { key: selected.id, id: selected.id, gnss: data, cell, atMs, now: new Date(nowMs), onPlace: place, onBack, onClose })
+    : family && data ? createElement(family.GnssCard, { key: selected.id, id: selected.id, gnss: data, cell, on, atMs, now: new Date(nowMs), onPlace: place, onTurnOn, onBack, onClose })
     : load.state === "failed" ? createElement(FamilyUnavailable, { kicker: "Navigation reported by aircraft", message: load.message, onRetry: retry, onBack, onClose })
     : null;
   return { state, plate, span, retry, card, openableAt, cellAt, drawn, cellOf, navigationAt };

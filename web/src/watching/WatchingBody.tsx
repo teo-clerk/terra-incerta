@@ -16,6 +16,8 @@ import { CONSTELLATIONS, gnssSky, OVERHEAD_MIN_ELEV_DEG, overhead, skyTonight, t
 
 /** A red or amber cell of the interference map under the place, at the clock's time, while the map is on (gnss/). */
 export interface NavigationHere {
+  /** The cell's id, for its card. */
+  id: string;
   level: "medium" | "high";
   aircraft: number;
   degraded: number;
@@ -25,6 +27,8 @@ export interface NavigationHere {
 export type WatchingProps = {
   latDeg: number; lonDeg: number; at: Date; view: CatalogueView; onOpen: (feed: FeedName, norad: number) => void;
   navigation?: NavigationHere | null;
+  /** Opens the cell's own card (its counts and how sure), by keyboard as well as by a click on the globe. */
+  onOpenCell?: (id: string) => void;
 };
 type Props = WatchingProps & { onStatus: (status: string) => void };
 
@@ -45,7 +49,12 @@ export const navigationLine = (n: NavigationHere): string =>
   `In the scan at ${n.when}, ${n.degraded} of the ${n.aircraft} aircraft heard near here reported low navigation accuracy (${n.level} in gpsjam.org's bands). ` +
   "That is the pattern GPS jamming or spoofing nearby leaves; a receiver here, Galileo's included, could be affected. It is not proof.";
 
-function Galileo({ objects, latDeg, lonDeg, at, navigation }: { objects: readonly CatalogueObject[]; latDeg: number; lonDeg: number; at: Date; navigation: NavigationHere | null }) {
+type GalileoProps = {
+  objects: readonly CatalogueObject[]; latDeg: number; lonDeg: number; at: Date;
+  navigation: NavigationHere | null; onOpenCell?: (id: string) => void;
+};
+
+function Galileo({ objects, latDeg, lonDeg, at, navigation, onOpenCell }: GalileoProps) {
   const minute = Math.floor(at.getTime() / MINUTE_MS);
   const sky = useMemo(() => gnssSky(objects, latDeg, lonDeg, minute * MINUTE_MS), [objects, latDeg, lonDeg, minute]);
   const counts = CONSTELLATIONS.map((c) => ({ c, above: sky.filter((p) => p.constellation === c).length, high: overhead(sky, c) }));
@@ -58,7 +67,12 @@ function Galileo({ objects, latDeg, lonDeg, at, navigation }: { objects: readonl
         {galileo} of Europe&rsquo;s Galileo satellites {galileo === 1 ? "is" : "are"} more than {OVERHEAD_MIN_ELEV_DEG}° above this place&rsquo;s
         horizon at {formatTime(new Date(minute * MINUTE_MS))} UTC; a receiver needs four to fix where it is.
       </p>
-      {navigation && <p className="caveat">{navigationLine(navigation)}</p>}
+      {navigation && (
+        <p className="caveat">
+          {navigationLine(navigation)}
+          {onOpenCell && <>{" "}<button type="button" className="link-button" onClick={() => onOpenCell(navigation.id)}>The cell&rsquo;s counts</button></>}
+        </p>
+      )}
       <SkyPlot points={sky} label={label} />
       <ul className="sky-legend" role="list">
         {counts.map(({ c, above, high }) => (
@@ -142,7 +156,7 @@ function useTonight(objects: readonly CatalogueObject[] | null, latDeg: number, 
 }
 
 /** The section's body, a chunk of its own loaded when the section first opens (WatchingSection.tsx is the shell). */
-export default function WatchingBody({ latDeg, lonDeg, at, view, onOpen, onStatus, navigation = null }: Props) {
+export default function WatchingBody({ latDeg, lonDeg, at, view, onOpen, onStatus, navigation = null, onOpenCell }: Props) {
   const load = view.feeds.catalogue;
   const objects = load.state === "ready" ? load.loaded.objects : null;
   const { tonight, retry } = useTonight(objects, latDeg, lonDeg, at);
@@ -164,7 +178,7 @@ export default function WatchingBody({ latDeg, lonDeg, at, view, onOpen, onStatu
       {load.state === "failed" && <div className="card-actions"><button type="button" className="tile-button" onClick={() => view.retry("catalogue")}>Try again</button></div>}
       {objects && (
         <>
-          <Galileo objects={objects} latDeg={latDeg} lonDeg={lonDeg} at={at} navigation={navigation} />
+          <Galileo objects={objects} latDeg={latDeg} lonDeg={lonDeg} at={at} navigation={navigation} onOpenCell={onOpenCell} />
           <SkyTonight passes={passes} failed={failed} onRetry={retry} onOpen={onOpen} />
         </>
       )}

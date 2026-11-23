@@ -10,17 +10,30 @@ type Props = {
   id: string;
   gnss: LoadedGnss;
   cell: GnssCell | null;
+  /** Whether the map's switch is on (a card reached by Back may outlive it). */
+  on: boolean;
   atMs: number;
   now: Date;
   /** Opens the place's own card where the cell was clicked (or its middle, from a link). */
   onPlace: () => void;
+  onTurnOn: () => void;
   onBack: (() => void) | null;
   onClose: () => void;
 };
 
 const KICKER = "Navigation reported by aircraft";
 
-export function GnssCard({ id, gnss, cell, atMs, now, onPlace, onBack, onClose }: Props) {
+/** A card reached while the map is off: says so, and turns it on (its file is this site's; no one else is asked). */
+function MapOff({ onTurnOn }: { onTurnOn: () => void }) {
+  return (
+    <p className="card-plain">
+      The navigation map is off, so this cell is not drawn.{" "}
+      <button type="button" className="link-button" onClick={onTurnOn}>Turn the map on</button>
+    </p>
+  );
+}
+
+export function GnssCard({ id, gnss, cell, on, atMs, now, onPlace, onTurnOn, onBack, onClose }: Props) {
   const { scan } = gnss.records;
   const drawn = gnssAt(gnss.scanMs, atMs, now.getTime()).draw;
   if (!cell) {
@@ -28,6 +41,7 @@ export function GnssCard({ id, gnss, cell, atMs, now, onPlace, onBack, onClose }
       <Card cardKey={`gnss-${id}`} kicker={KICKER} title="No aircraft heard here" onBack={onBack} onClose={onClose}
         sub={`The scan ${ageSentence(new Date(gnss.scanMs), now)} heard no aircraft in this cell.`}>
         <p className="card-plain">{scanLine(scan)}</p>
+        {!on && <MapOff onTurnOn={onTurnOn} />}
       </Card>
     );
   }
@@ -36,7 +50,8 @@ export function GnssCard({ id, gnss, cell, atMs, now, onPlace, onBack, onClose }
       sub={cellLead(cell, scan)}>
       <p className="card-plain">{bandWords(cell.level, cell.percent)}</p>
       <p className="card-plain">{READING}</p>
-      {!drawn && <p className="card-plain small faint">Not drawn at the clock's time: the map shows a scan for six hours after it.</p>}
+      {!on && <MapOff onTurnOn={onTurnOn} />}
+      {on && !drawn && <p className="card-plain small faint">Not drawn at the clock's time: the map shows a scan for six hours after it.</p>}
       <dl className="readout">
         <div><dt>Aircraft heard</dt><dd>{cell.aircraft}</dd></div>
         <div><dt>Low accuracy</dt><dd>{cell.degraded}</dd></div>

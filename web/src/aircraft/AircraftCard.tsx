@@ -10,12 +10,25 @@ type Props = {
   id: string;
   aircraft: LoadedAircraft;
   plane: Plane | null;
+  /** Whether the picture's switch is on (a card reached by Back may outlive it). */
+  on: boolean;
   now: Date;
+  onTurnOn: () => void;
   onBack: (() => void) | null;
   onClose: () => void;
 };
 
-export function AircraftCard({ id, aircraft, plane, now, onBack, onClose }: Props) {
+/** A card reached while the picture is off: says so, and turns it on (its file is this site's; no one else is asked). */
+function PictureOff({ onTurnOn }: { onTurnOn: () => void }) {
+  return (
+    <p className="card-plain">
+      The aircraft are off, so this one is not drawn.{" "}
+      <button type="button" className="link-button" onClick={onTurnOn}>Turn the aircraft on</button>
+    </p>
+  );
+}
+
+export function AircraftCard({ id, aircraft, plane, on, now, onTurnOn, onBack, onClose }: Props) {
   if (!plane) {
     return (
       <Card cardKey={`air-${id}`} kicker="Aircraft" title={`Aircraft ${id.replace("~", "").toUpperCase()}`} onBack={onBack} onClose={onClose}
@@ -29,6 +42,7 @@ export function AircraftCard({ id, aircraft, plane, now, onBack, onClose }: Prop
     <Card cardKey={`air-${id}`} kicker={plane.type ? `Aircraft · ${plane.type}` : "Aircraft"} title={planeTitle(plane)} onBack={onBack} onClose={onClose}
       sub={`${planeLead(plane)} ${ageSentence(new Date(plane.atMs), now).replace(/^as of [^,]+, /, "That was ")}.`}>
       {since && <p className="card-plain">{since} The mark is where it was heard.</p>}
+      {!on && <PictureOff onTurnOn={onTurnOn} />}
       <dl className="readout">
         {plane.callsign && <div><dt>Callsign</dt><dd>{plane.callsign}</dd></div>}
         {plane.type && <div><dt>Type</dt><dd>{plane.type} (ICAO code)</dd></div>}

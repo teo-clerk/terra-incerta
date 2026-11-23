@@ -34,6 +34,8 @@ type Options = {
   onOpenLayers: () => void;
   selected: string | null;
   open: (id: string) => void;
+  /** From a card opened while the picture is off (Back, or history): turns it on. */
+  onTurnOn: () => void;
   onBack: (() => void) | null;
   onClose: () => void;
 };
@@ -46,7 +48,7 @@ const chunk = () => import("./aircraftFamily");
 const NOW_EVERY_MS = 60_000;
 
 export function useAircraft(viewer: CesiumWidget | null, o: Options): AircraftView {
-  const { on, atMs, onOpenLayers, selected, open, onBack, onClose } = o;
+  const { on, atMs, onOpenLayers, selected, open, onTurnOn, onBack, onClose } = o;
   const wanted = on || selected !== null;
   const { module: family, load, retry } = useLazyFamily(wanted, chunk, (f, signal) => f.loadAircraft(signal));
   const data = load.state === "ready" ? load.data : null;
@@ -74,7 +76,7 @@ export function useAircraft(viewer: CesiumWidget | null, o: Options): AircraftVi
     ? createElement(family.AircraftPlate, { aircraft: data, atMs, now: new Date(nowMs), onOpenLayers })
     : createElement("section", { className: "plate key-plate", "aria-label": "Key for the aircraft" },
       createElement("button", { type: "button", className: "key-head link-button", onClick: onOpenLayers }, "Aircraft"),
-      createElement("span", { className: "plate-when", role: "status" }, AIRCRAFT_STATUS[state]));
+      createElement("span", { className: "plate-when" }, AIRCRAFT_STATUS[state]));
   const layers = useMemo(() => (layer ? [layer] : []), [layer]);
   const openHit = useCallback((hit: ScreenPoint) => {
     const m = hit.kind === "aircraft" ? AIR_HIT.exec(hit.id) : null;
@@ -85,7 +87,7 @@ export function useAircraft(viewer: CesiumWidget | null, o: Options): AircraftVi
   const planeOf = useCallback((id: string) => (byId ? byId.get(id) ?? null : undefined), [byId]);
   const drawn = useCallback(() => layer?.drawn() ?? null, [layer]);
   const card = selected === null ? null
-    : family && data ? createElement(family.AircraftCard, { key: selected, id: selected, aircraft: data, plane: byId?.get(selected) ?? null, now: new Date(nowMs), onBack, onClose })
+    : family && data ? createElement(family.AircraftCard, { key: selected, id: selected, aircraft: data, plane: byId?.get(selected) ?? null, on, now: new Date(nowMs), onTurnOn, onBack, onClose })
     : load.state === "failed" ? createElement(FamilyUnavailable, { kicker: "Aircraft", message: load.message, onRetry: retry, onBack, onClose })
     : null;
   return { state, plate, span, retry, card, layers, openHit, planeOf, drawn };
