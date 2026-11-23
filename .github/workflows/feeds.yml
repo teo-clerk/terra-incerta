@@ -131,7 +131,7 @@ jobs:
       - name: Check the files are what the page reads
         run: |
           python3 - <<'PY'
-          import json, pathlib, re
+          import json, math, pathlib, re
           from datetime import datetime, timedelta
           root = pathlib.Path("/tmp/feeds")
           # The fetch job ran third-party code: only regular files, each of a bounded size, are taken from it.
@@ -170,6 +170,13 @@ jobs:
                   assert 9 <= len(scan["circles"]) <= scan["circles_asked"] <= 18, "not one scan of the circles"
                   assert len({c["id"] for c in cells}) == len(cells), "a repeated cell"
                   assert all(c["level"] in ("low", "medium", "high") and 0 <= c["degraded"] <= c["aircraft"] and len(c["ring"]) == 6 for c in cells), "an odd cell"
+                  num = lambda x: type(x) in (int, float) and math.isfinite(x)
+                  assert num(scan["edge_km"]) and 5 <= scan["edge_km"] <= 200, "an odd cell size"
+                  for c in cells:
+                      assert re.fullmatch(r"e\d{1,3}:-?\d{1,6},-?\d{1,6}", c["id"]) and type(c["aircraft"]) is int and type(c["degraded"]) is int, f"odd cell {c.get('id')!r}"
+                      places = [(c["lat"], c["lon"]), *[tuple(p) for p in c["ring"]]]
+                      assert all(len(p) == 2 and num(p[0]) and num(p[1]) and 25 <= p[0] <= 75 and -30 <= p[1] <= 60 for p in places), f"cell {c['id']} is not over Europe"
+                      assert num(c["percent"]) and 0 <= c["percent"] <= 100, f"cell {c['id']} has an odd share"
                   assert sum(c["aircraft"] for c in cells) == scan["aircraft"], "cells and scan disagree"
               elif p.name == "wind.json":
                   assert p.stat().st_size <= 5 * 1024 * 1024, "wind.json is over 5 MB"

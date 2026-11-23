@@ -44,16 +44,24 @@ MAX_WAIT_S = 90.0
 EDGE_KM = 50.0
 """The cells' edge (about 6,500 km² each). Provisional: to be settled from the counts of a daytime scan, so that one
 scan alone puts enough aircraft in a cell for its band to mean something."""
-MAX_ANSWER_AGE = timedelta(days=1)
+MAX_ANSWER_AGE = timedelta(minutes=15)
+"""An answer older than this, by the job's clock, is not this scan's (a cached or replayed one)."""
+MAX_ANSWER_AHEAD = timedelta(minutes=5)
+MAX_SPREAD = timedelta(minutes=10)
+"""One scan takes about 2.5 minutes, longer with a wait; answers spread wider are not one scan."""
+NEAR_MARGIN_KM = 50.0
+"""A position (a GPS-loss flag moves it to the last good one) farther than the reach plus this from every circle is
+not evidence of the scanned sky."""
+KEEP_FULLER_FOR = timedelta(hours=6)
+"""A scan cut short does not replace a file this recent that covered more circles."""
 
 CIRCLES: tuple[tuple[float, float], ...] = (
-    (37.1, -7.7), (37.1, 10.3), (37.1, 19.3), (37.1, 28.4), (34.5, 35.0),
-    (43.3, -2.6), (43.3, 7.3), (43.3, 17.2), (43.3, 27.1), (43.3, 37.0),
-    (49.6, -7.2), (49.6, 3.9), (49.6, 15.0), (49.6, 26.1),
-    (55.8, -0.4), (55.8, 12.4), (55.8, 25.3),
-    (62.1, 24.6),
+    # The hot areas first, so a scan cut short by a refusal still has them.
+    (55.8, 25.3), (62.1, 24.6), (43.3, 37.0), (43.3, 27.1), (34.5, 35.0), (37.1, 28.4),
+    (49.6, 26.1), (55.8, 12.4), (49.6, 15.0), (43.3, 17.2), (37.1, 19.3), (37.1, 10.3),
+    (43.3, 7.3), (49.6, 3.9), (55.8, -0.4), (43.3, -2.6), (49.6, -7.2), (37.1, -7.7),
 )
-"""Each circle's centre (lat, lon)."""
+"""Each circle's centre (lat, lon), in the order asked."""
 HOT_AREAS: dict[str, tuple[float, float]] = {
     "Gulf of Finland": (59.5, 26.0), "Kaliningrad": (54.7, 20.5), "Eastern Poland": (52.2, 23.1),
     "Black Sea": (44.0, 34.0), "Romania": (45.0, 27.0), "Cyprus": (35.0, 33.4), "Tel Aviv": (32.1, 34.8),
@@ -105,12 +113,18 @@ class Scan:
     refused: str | None
 
 
-def _short_wait(exc: httpx.HTTPStatusError) -> float | None:
-    """The seconds a 429 asks to wait, if it asks for a short enough while to wait it out."""
-    raw = exc.response.headers.get("Retry-After", "")
-    if exc.response.status_code != 429 or not raw.isdigit():
+def retry_seconds(raw: str) -> float | None:
+    """The seconds a ``Retry-After`` asks for, if it is whole ASCII seconds short enough to wait out; else None."""
+    if not (raw.isascii() and raw.isdigit()):
         return None
     return float(raw) if 0 < int(raw) <= MAX_WAIT_S else None
+
+
+def _short_wait(exc: httpx.HTTPStatusError) -> float | None:
+    """The seconds a 429 asks to wait, if it asks for a short enough while to wait it out."""
+    if exc.response.status_code != 429:
+        return None
+    return retry_seconds(exc.response.headers.get("Retry-After", ""))
 
 
 def _ask(client: httpx.Client, centre: tuple[float, float], sleep: Callable[[float], None]) -> bytes:
@@ -149,18 +163,49 @@ def _answer_time(payload: object, now: datetime) -> datetime:
     if isinstance(ms, bool) or not isinstance(ms, (int, float)) or not math.isfinite(ms):
         raise ValueError("an answer does not say when it was true")
     t = datetime.fromtimestamp(ms / 1000, UTC)
-    if abs(t - now) > MAX_ANSWER_AGE:
-        raise ValueError("an answer's time is not today's")
+    if now - t > MAX_ANSWER_AGE:
+        raise ValueError(f"an answer is {now - t} old, not this scan's")
+    if t - now > MAX_ANSWER_AHEAD:
+        raise ValueError(f"an answer is dated {t - now} in the future")
     return t
 
 
-def build_gnss(result: Scan, *, now: datetime, edge_km: float = EDGE_KM) -> dict[str, Any]:
-    """The interference map from one scan: refused (the last file kept) unless at least half the circles answered."""
+def _near_the_scan(row: gnss.Row) -> bool:
+    earth = 6371.0088
+    reach = (RADIUS_KM + NEAR_MARGIN_KM) / earth
+    p, q = math.radians(row.lat), math.radians(row.lon)
+    for lat, lon in CIRCLES:
+        a, b = math.radians(lat), math.radians(lon)
+        cos_d = math.sin(p) * math.sin(a) + math.cos(p) * math.cos(a) * math.cos(q - b)
+        if math.acos(max(-1.0, min(1.0, cos_d))) <= reach:
+            return True
+    return False
+
+
+def _fuller_and_recent(previous: object, circles: int, now: datetime) -> bool:
+    """Whether the last file covered more circles and is recent enough to keep over this scan."""
+    try:
+        scan_ = previous["records"]["scan"]  # type: ignore[index]
+        true_at = datetime.fromisoformat(str(previous["true_at"]).replace("Z", "+00:00"))  # type: ignore[index]
+        return len(scan_["circles"]) > circles and timedelta(0) <= now - true_at <= KEEP_FULLER_FOR
+    except (KeyError, TypeError, ValueError):
+        return False
+
+
+def build_gnss(result: Scan, *, now: datetime, edge_km: float = EDGE_KM, previous: object = None) -> dict[str, Any]:
+    """The interference map from one scan: refused (the last file kept) unless at least half the circles answered, and
+    unless as many circles answered as in ``previous`` (the last file) when that is recent."""
+    if now.tzinfo is None:
+        raise ValueError("the job's time must say its time zone")
     if len(result.answered) * 2 < len(CIRCLES):
         raise ValueError(f"only {len(result.answered)} of {len(CIRCLES)} circles answered, under half")
+    if _fuller_and_recent(previous, len(result.answered), now):
+        raise ValueError(f"{len(result.answered)} circles answered, fewer circles than the last file's; it is kept")
     payloads = [gnss.read_answer(body) for _, body in result.answered]
     times = [_answer_time(p, now) for p in payloads]
-    rows = gnss.one_per_aircraft([gnss.normalise(p) for p in payloads])
+    if max(times) - min(times) > MAX_SPREAD:
+        raise ValueError(f"the answers are spread over {max(times) - min(times)}, not one scan")
+    rows = [r for r in gnss.one_per_aircraft([gnss.normalise(p) for p in payloads]) if _near_the_scan(r)]
     first = min(times).replace(microsecond=0)
     missing = len(CIRCLES) - len(result.answered)
     records = {

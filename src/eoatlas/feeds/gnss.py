@@ -46,7 +46,9 @@ _HEX = re.compile(r"^~?[0-9a-f]{6}\Z")
 
 @dataclass(frozen=True)
 class Row:
-    """One aircraft's integrity facts. ``seen_pos`` (s) only picks the freshest of two reports of the same aircraft."""
+    """One aircraft's integrity facts. ``at_ms``, when its position was reported (its answer's time less the
+    position's age), only picks the newer of two reports of the same aircraft: answers are asked seconds apart, so
+    their ages are not comparable."""
 
     hex: str
     lat: float
@@ -55,11 +57,11 @@ class Row:
     nacp: float | None
     gps_lost: bool
     degraded: bool
-    seen_pos: float = 0.0
+    at_ms: float = 0.0
 
     def as_dict(self) -> dict[str, Any]:
         d = asdict(self)
-        d.pop("seen_pos")
+        d.pop("at_ms")
         return d
 
 
@@ -80,12 +82,13 @@ def read_answer(body: bytes) -> object:
     return json.loads(body)
 
 
-def _row(a: dict[str, Any]) -> Row | None:
+def _row(a: dict[str, Any], now_ms: float) -> Row | None:
     hex_ = a.get("hex") if isinstance(a.get("hex"), str) else ""
-    version = a.get("version")
-    if not _HEX.match(hex_) or a.get("type") not in QUALIFYING_TYPES:
+    kind, version = a.get("type"), _num(a.get("version"))
+    # Checked as a string and a number before any lookup: a list or an object from the answer is not hashable.
+    if not _HEX.match(hex_) or not isinstance(kind, str) or kind not in QUALIFYING_TYPES:
         return None
-    if isinstance(version, bool) or version not in QUALIFYING_VERSIONS or _num(a.get("alt_baro")) is None:
+    if version not in QUALIFYING_VERSIONS or _num(a.get("alt_baro")) is None:
         return None
     derived = _names(a.get("tisb")) | _names(a.get("mlat"))
     nic = _num(a.get("nic")) if "nic" not in derived else None
@@ -107,35 +110,33 @@ def _row(a: dict[str, Any]) -> Row | None:
         lat, lon = ok_lat, ok_lon
     degraded = gps_lost or (nacp is not None and nacp < NACP_BELOW) or (
         nic is not None and nic < NIC_BELOW and not (nic == 0 and nacp is not None and nacp >= 10))
-    return Row(hex_, lat, lon, nic, nacp, gps_lost, degraded, age)
+    return Row(hex_, lat, lon, nic, nacp, gps_lost, degraded, now_ms - age * 1000.0)
+
+
+def _newest(rows: list[Row]) -> list[Row]:
+    """Each aircraft once, with its newest report, in the order first heard."""
+    best: dict[str, Row] = {}
+    for row in rows:
+        had = best.get(row.hex)
+        if had is None or row.at_ms > had.at_ms:
+            best[row.hex] = row
+    return list(best.values())
 
 
 def normalise(payload: object) -> list[Row] | None:
     """One adsb.lol answer reduced to its aircraft's integrity facts, each aircraft once; None if it has no aircraft
-    list."""
+    list. Reports are dated from the answer's ``now`` (ms), 0 if it has none."""
     ac = payload.get("ac") if isinstance(payload, dict) else None
     if not isinstance(ac, list):
         return None
-    rows: list[Row] = []
-    seen: set[str] = set()
-    for a in ac:
-        row = _row(a) if isinstance(a, dict) else None
-        if row is not None and row.hex not in seen:
-            seen.add(row.hex)
-            rows.append(row)
-    return rows
+    now_ms = _num(payload.get("now")) or 0.0
+    return _newest([row for a in ac if isinstance(a, dict) and (row := _row(a, now_ms)) is not None])
 
 
 def one_per_aircraft(answers: list[list[Row] | None]) -> list[Row]:
-    """A scan's answers joined, each aircraft once with its freshest report: the circles overlap, and an aircraft
+    """A scan's answers joined, each aircraft once with its newest report: the circles overlap, and an aircraft
     counted twice would beat the one-aircraft discount."""
-    best: dict[str, Row] = {}
-    for rows in answers:
-        for row in rows or []:
-            had = best.get(row.hex)
-            if had is None or row.seen_pos < had.seen_pos:
-                best[row.hex] = row
-    return list(best.values())
+    return _newest([row for rows in answers for row in rows or []])
 
 
 def level(aircraft: int, degraded: int) -> tuple[float, str]:

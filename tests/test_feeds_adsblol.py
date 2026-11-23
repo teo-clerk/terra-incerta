@@ -14,6 +14,8 @@ from eoatlas.feeds import adsblol as air
 from eoatlas.feeds.envelope import validate
 
 NOW = datetime(2026, 11, 23, 9, tzinfo=UTC)
+NIGHT = datetime(2026, 11, 23, 1, 15, tzinfo=UTC)
+"""Just after the Baltic sample was asked (01:13:49 UTC)."""
 NOW_MS = int(NOW.timestamp() * 1000)
 BALTIC = Path("tests/fixtures/adsblol/baltic-2026-11-23T0113Z.json")
 EARTH_KM = 6371.0088
@@ -146,7 +148,7 @@ class TestTheFile:
             air.build_gnss(air.Scan(answered=[(c, b"<html>busy</html>") for c in air.CIRCLES], refused=None), now=NOW)
 
     def test_the_night_sample_has_one_aircraft_in_the_air(self):
-        out = air.build_gnss(air.Scan(answered=[(c, BALTIC.read_bytes()) for c in air.CIRCLES], refused=None), now=NOW)
+        out = air.build_gnss(air.Scan(answered=[(c, BALTIC.read_bytes()) for c in air.CIRCLES], refused=None), now=NIGHT)
         assert out["records"]["scan"]["aircraft"] == 1
         assert out["true_at"] == "2026-11-23T01:13:49Z"
 
@@ -170,3 +172,56 @@ def test_the_committed_sample_is_one_scan_the_page_can_read():
     assert sum(c["aircraft"] for c in cells) == scan["aircraft"]
     assert all(c["level"] in ("low", "medium", "high") and len(c["ring"]) == 6 for c in cells)
     assert any(c["level"] == "high" for c in cells), "the night sample has the eastern Black Sea's real positives"
+
+
+
+class TestWhatTheFileRefuses:
+    def scan_at(self, ms: int, ac: list | None = None, circles: int = 18) -> "air.Scan":
+        body = json.dumps({"now": ms, "ac": ac or []}).encode()
+        return air.Scan(answered=[(c, body) for c in air.CIRCLES[:circles]], refused=None if circles == 18 else "HTTP 429")
+
+    def test_answers_older_than_a_quarter_hour_or_from_the_future_are_refused(self):
+        with pytest.raises(ValueError, match="old"):
+            air.build_gnss(self.scan_at(NOW_MS - 16 * 60_000), now=NOW)
+        with pytest.raises(ValueError, match="future"):
+            air.build_gnss(self.scan_at(NOW_MS + 6 * 60_000), now=NOW)
+        assert air.build_gnss(self.scan_at(NOW_MS - 14 * 60_000), now=NOW)["records"]["scan"]["aircraft"] == 0
+
+    def test_a_scan_spread_over_too_long_is_refused(self):
+        early = json.dumps({"now": NOW_MS - 12 * 60_000, "ac": []}).encode()
+        late = json.dumps({"now": NOW_MS, "ac": []}).encode()
+        answered = [(c, early if i == 0 else late) for i, c in enumerate(air.CIRCLES)]
+        with pytest.raises(ValueError, match="spread"):
+            air.build_gnss(air.Scan(answered=answered, refused=None), now=NOW)
+
+    def test_a_time_without_a_zone_is_refused_plainly(self):
+        with pytest.raises(ValueError, match="zone"):
+            air.build_gnss(self.scan_at(NOW_MS), now=datetime(2026, 11, 23, 9))
+
+    def test_a_place_far_from_every_circle_is_not_evidence(self):
+        """A GPS-loss flag moves the evidence to the last good position, which could be anywhere: kept only near the scan."""
+        far = plane("a00001", 59.5, 26.0, gpsOkBefore=1795424000, gpsOkLat=-33.9, gpsOkLon=151.2)
+        near = plane("a00002", 59.5, 26.0)
+        out = air.build_gnss(self.scan_at(NOW_MS, [far, near]), now=NOW)
+        assert out["records"]["scan"]["aircraft"] == 1
+        assert all(c["lat"] > 30 for c in out["records"]["cells"])
+
+    def test_a_shorter_scan_does_not_replace_a_fuller_recent_one(self):
+        previous = air.build_gnss(self.scan_at(NOW_MS - 3 * 3_600_000 + 10_000), now=NOW - __import__("datetime").timedelta(hours=3))
+        with pytest.raises(ValueError, match="fewer circles"):
+            air.build_gnss(self.scan_at(NOW_MS, circles=12), now=NOW, previous=previous)
+        # A full scan, or a fuller one, always replaces it; and an old file does not hold a short scan back.
+        assert air.build_gnss(self.scan_at(NOW_MS), now=NOW, previous=previous)["records"]["scan"]["circles_asked"] == 18
+        stale = air.build_gnss(self.scan_at(NOW_MS - 9 * 3_600_000), now=NOW - __import__("datetime").timedelta(hours=9))
+        assert len(air.build_gnss(self.scan_at(NOW_MS, circles=12), now=NOW, previous=stale)["records"]["scan"]["circles"]) == 12
+
+    def test_the_hot_areas_are_asked_first(self):
+        """A scan cut short by a refusal still has them."""
+        first = air.CIRCLES[:6]
+        for name, place in air.HOT_AREAS.items():
+            assert min(distance_km(place, c) for c in first) <= air.RADIUS_KM, name
+
+    def test_an_odd_retry_after_is_no_wait_not_a_crash(self):
+        assert air.retry_seconds("37") == 37.0
+        for odd in ("\u00b2", "", "0", "-5", "1e3", "91", "Wed, 21 Oct 2026 07:28:00 GMT"):
+            assert air.retry_seconds(odd) is None, odd

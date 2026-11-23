@@ -149,3 +149,26 @@ def test_a_real_positive_the_eastern_black_sea_at_night():
     assert sum(r.degraded for r in rows) == 8
     cells = gnss.cells(rows, edge_km=50)
     assert any(c["level"] == "high" and c["lat"] > 40.5 and c["lon"] > 39.5 for c in cells)
+
+
+def test_an_odd_record_is_skipped_not_fatal():
+    rows = gnss.normalise({"ac": [aircraft(hex="a00001", version=[1]), aircraft(hex="a00002", type={}),
+                                  aircraft(hex="a00003", type=["adsb_icao"]), aircraft(hex="a00004", version="1"), aircraft(hex="a00005")]})
+    assert [r.hex for r in rows] == ["a00005"]
+
+
+def test_the_freshest_report_is_chosen_by_its_time_not_its_age_in_its_own_answer():
+    """Circle one is asked at t0 and hears the aircraft 1 s before; circle two, 16 s later, hears it 10 s before its own
+    answer: that report (t0 + 6 s) is the newer one."""
+    t0 = 1_795_424_400_000
+    first = gnss.normalise({"now": t0, "ac": [aircraft(hex="a00001", nic=8, seen_pos=1.0)]})
+    second = gnss.normalise({"now": t0 + 16_000, "ac": [aircraft(hex="a00001", nic=5, seen_pos=10.0)]})
+    [row] = gnss.one_per_aircraft([first, second])
+    assert row.degraded is True
+    [row] = gnss.one_per_aircraft([second, first])
+    assert row.degraded is True
+
+
+def test_within_one_answer_the_newer_of_two_reports_is_kept():
+    rows = gnss.normalise({"now": 1_000_000, "ac": [aircraft(hex="a00001", nic=8, seen_pos=9.0), aircraft(hex="a00001", nic=5, seen_pos=2.0)]})
+    assert [r.degraded for r in rows] == [True]
