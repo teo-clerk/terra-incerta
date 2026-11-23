@@ -4,7 +4,7 @@ one scan, each aircraft counted once."""
 
 import json
 import math
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import httpx
@@ -207,13 +207,16 @@ class TestWhatTheFileRefuses:
         assert all(c["lat"] > 30 for c in out["records"]["cells"])
 
     def test_a_shorter_scan_does_not_replace_a_fuller_recent_one(self):
-        previous = air.build_gnss(self.scan_at(NOW_MS - 3 * 3_600_000 + 10_000), now=NOW - __import__("datetime").timedelta(hours=3))
+        """Recent means a rerun by hand: the scheduled job runs every three hours, and the page keeps a scan for six, so
+        the last scheduled file must never hold a fresh one back (the map would go blank before the next run)."""
+        previous = air.build_gnss(self.scan_at(NOW_MS - 3_600_000 + 10_000), now=NOW - timedelta(hours=1))
         with pytest.raises(ValueError, match="fewer circles"):
             air.build_gnss(self.scan_at(NOW_MS, circles=12), now=NOW, previous=previous)
-        # A full scan, or a fuller one, always replaces it; and an old file does not hold a short scan back.
+        # A full scan, or a fuller one, always replaces it; and the last scheduled file does not hold a short scan back.
         assert air.build_gnss(self.scan_at(NOW_MS), now=NOW, previous=previous)["records"]["scan"]["circles_asked"] == 18
-        stale = air.build_gnss(self.scan_at(NOW_MS - 9 * 3_600_000), now=NOW - __import__("datetime").timedelta(hours=9))
-        assert len(air.build_gnss(self.scan_at(NOW_MS, circles=12), now=NOW, previous=stale)["records"]["scan"]["circles"]) == 12
+        scheduled = air.build_gnss(self.scan_at(NOW_MS - 3 * 3_600_000), now=NOW - timedelta(hours=3))
+        assert len(air.build_gnss(self.scan_at(NOW_MS, circles=12), now=NOW, previous=scheduled)["records"]["scan"]["circles"]) == 12
+        assert timedelta(hours=3) > air.KEEP_FULLER_FOR
 
     def test_the_hot_areas_are_asked_first(self):
         """A scan cut short by a refusal still has them."""

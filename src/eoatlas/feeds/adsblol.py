@@ -1,6 +1,7 @@
 """The air scan (fusion phase 7, stage 3): eighteen circles of 250 nautical miles (the most adsb.lol allows) over Europe
 and its hot areas, asked once an hour with a generic name and nothing else, stopping at the first refusal; the
-interference map's file (``gnss.json``) built from that one scan (gnss.py).
+interference map's file (``gnss.json``) and the still picture of air traffic (``aircraft.json``) built from that one
+scan (gnss.py, aircraft.py).
 
 adsb.lol's open-data page: "license: ODbL 1.0". Without a key it allows 500 requests a day per IP address, counted from
 00:00 UTC; over that it answers 429. Eighteen circles an hour are 432 a day, leaving 68 for a shared runner's address or
@@ -24,7 +25,7 @@ from typing import Any
 
 import httpx
 
-from eoatlas.feeds import gnss
+from eoatlas.feeds import aircraft, gnss
 from eoatlas.feeds import outside as od
 from eoatlas.feeds.envelope import envelope, instant
 
@@ -52,8 +53,13 @@ MAX_SPREAD = timedelta(minutes=10)
 NEAR_MARGIN_KM = 50.0
 """A position (a GPS-loss flag moves it to the last good one) farther than the reach plus this from every circle is
 not evidence of the scanned sky."""
-KEEP_FULLER_FOR = timedelta(hours=6)
-"""A scan cut short does not replace a file this recent that covered more circles."""
+KEEP_FULLER_FOR = timedelta(hours=2)
+"""A scan cut short does not replace a file this recent that covered more circles: a rerun by hand. Shorter than the
+job's three hours between runs, so the last scheduled file never holds a fresh scan back (the page stops drawing a
+scan six hours after it)."""
+SOURCE = "adsb.lol (api.adsb.lol), aircraft heard within 250 nautical miles of 18 points over Europe, one scan"
+LICENCE = "Open Database License (ODbL) 1.0; this file is a derived database, offered under the same licence"
+ATTRIBUTION = "Aircraft data: adsb.lol contributors, ODbL 1.0"
 
 CIRCLES: tuple[tuple[float, float], ...] = (
     # The hot areas first, so a scan cut short by a refusal still has them.
@@ -170,10 +176,10 @@ def _answer_time(payload: object, now: datetime) -> datetime:
     return t
 
 
-def _near_the_scan(row: gnss.Row) -> bool:
+def _near_the_scan(lat_deg: float, lon_deg: float) -> bool:
     earth = 6371.0088
     reach = (RADIUS_KM + NEAR_MARGIN_KM) / earth
-    p, q = math.radians(row.lat), math.radians(row.lon)
+    p, q = math.radians(lat_deg), math.radians(lon_deg)
     for lat, lon in CIRCLES:
         a, b = math.radians(lat), math.radians(lon)
         cos_d = math.sin(p) * math.sin(a) + math.cos(p) * math.cos(a) * math.cos(q - b)
@@ -192,38 +198,60 @@ def _fuller_and_recent(previous: object, circles: int, now: datetime) -> bool:
         return False
 
 
-def build_gnss(result: Scan, *, now: datetime, edge_km: float = EDGE_KM, previous: object = None) -> dict[str, Any]:
-    """The interference map from one scan: refused (the last file kept) unless at least half the circles answered, and
-    unless as many circles answered as in ``previous`` (the last file) when that is recent."""
+@dataclass(frozen=True)
+class Checked:
+    """A scan's answers once checked as one scan: each answer's JSON, and when the first and last were true."""
+
+    payloads: list[object]
+    first: datetime
+    seconds: int
+
+
+def _checked(result: Scan, now: datetime) -> Checked:
+    """Refused unless at least half the circles answered, every answer is of now, and they are minutes apart."""
     if now.tzinfo is None:
         raise ValueError("the job's time must say its time zone")
     if len(result.answered) * 2 < len(CIRCLES):
         raise ValueError(f"only {len(result.answered)} of {len(CIRCLES)} circles answered, under half")
-    if _fuller_and_recent(previous, len(result.answered), now):
-        raise ValueError(f"{len(result.answered)} circles answered, fewer circles than the last file's; it is kept")
     payloads = [gnss.read_answer(body) for _, body in result.answered]
     times = [_answer_time(p, now) for p in payloads]
     if max(times) - min(times) > MAX_SPREAD:
         raise ValueError(f"the answers are spread over {max(times) - min(times)}, not one scan")
-    rows = [r for r in gnss.one_per_aircraft([gnss.normalise(p) for p in payloads]) if _near_the_scan(r)]
-    first = min(times).replace(microsecond=0)
-    missing = len(CIRCLES) - len(result.answered)
-    records = {
-        "scan": {
-            "from": instant(first),
-            "seconds": round((max(times) - min(times)).total_seconds()),
-            "circles": [[c[0], c[1], RADIUS_KM] for c, _ in result.answered],
-            "circles_asked": len(CIRCLES),
-            "edge_km": edge_km,
-            "aircraft": len(rows),
-            "degraded": sum(r.degraded for r in rows),
-        },
-        "cells": gnss.cells(rows, edge_km=edge_km),
+    return Checked(payloads, min(times).replace(microsecond=0), round((max(times) - min(times)).total_seconds()))
+
+
+def _scan_record(result: Scan, checked: Checked, aircraft_heard: int) -> dict[str, Any]:
+    return {
+        "from": instant(checked.first),
+        "seconds": checked.seconds,
+        "circles": [[c[0], c[1], RADIUS_KM] for c, _ in result.answered],
+        "circles_asked": len(CIRCLES),
+        "aircraft": aircraft_heard,
     }
+
+
+def _file(feed: str, result: Scan, checked: Checked, now: datetime, records: dict[str, Any]) -> dict[str, Any]:
+    missing = len(CIRCLES) - len(result.answered)
     return envelope(
-        "gnss", version=1, true_at=first, generated=now,
-        source="adsb.lol (api.adsb.lol), aircraft heard within 250 nautical miles of 18 points over Europe, one scan",
-        licence="Open Database License (ODbL) 1.0; this file is a derived database, offered under the same licence",
-        attribution="Aircraft data: adsb.lol contributors, ODbL 1.0",
+        feed, version=1, true_at=checked.first, generated=now, source=SOURCE, licence=LICENCE, attribution=ATTRIBUTION,
         records=records, partial=[f"circles not scanned: {missing}"] if missing else [],
     )
+
+
+def build_gnss(result: Scan, *, now: datetime, edge_km: float = EDGE_KM, previous: object = None) -> dict[str, Any]:
+    """The interference map from one scan: refused (the last file kept) as ``_checked`` says, and unless as many
+    circles answered as in ``previous`` (the last file) when that is recent."""
+    if now.tzinfo is not None and _fuller_and_recent(previous, len(result.answered), now):
+        raise ValueError(f"{len(result.answered)} circles answered, fewer circles than the last file's; it is kept")
+    checked = _checked(result, now)
+    rows = [r for r in gnss.one_per_aircraft([gnss.normalise(p) for p in checked.payloads]) if _near_the_scan(r.lat, r.lon)]
+    scan_ = {**_scan_record(result, checked, len(rows)), "edge_km": edge_km, "degraded": sum(r.degraded for r in rows)}
+    return _file("gnss", result, checked, now, {"scan": scan_, "cells": gnss.cells(rows, edge_km=edge_km)})
+
+
+def build_aircraft(result: Scan, *, now: datetime) -> dict[str, Any]:
+    """The still picture of air traffic from the same scan, refused as ``_checked`` says."""
+    checked = _checked(result, now)
+    planes = [p for p in aircraft.one_per_plane(aircraft.read_planes(p) for p in checked.payloads) if _near_the_scan(p.lat, p.lon)]
+    records = {"scan": _scan_record(result, checked, len(planes)), **aircraft.columns(planes, checked.first.timestamp() * 1000)}
+    return _file("aircraft", result, checked, now, records)

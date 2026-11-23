@@ -24,7 +24,8 @@ name: feeds
 # Phase 5 adds the wind: NOAA GFS's newest complete cycle (a new one every six hours), seven inventories and
 # fourteen range requests of about 78 kB on NOAA's open data bucket, decoded by the project's own GRIB2 reader.
 # Phase 7 adds the air scan: adsb.lol's aircraft within 250 nautical miles of 18 points over Europe, 8 s apart (its
-# keyless allowance is 500 requests a day per address), binned into the interference map (gnss.json, ODbL 1.0).
+# keyless allowance is 500 requests a day per address), binned into the interference map (gnss.json) and kept as a
+# still picture of air traffic (aircraft.json), both ODbL 1.0.
 on:
   schedule:
     - cron: "41 */3 * * *"
@@ -63,7 +64,7 @@ jobs:
           if [ "$found" -eq 0 ]; then
             git fetch --depth 1 origin feeds
             git show FETCH_HEAD:state/gp_groups.json.gz > feeds-state/gp_groups.json.gz || true
-            for f in launches perimeters fires cyclones-gdacs cyclones-nhc wind gnss; do
+            for f in launches perimeters fires cyclones-gdacs cyclones-nhc wind gnss aircraft; do
               git show "FETCH_HEAD:data/feeds/$f.json" > "$RUNNER_TEMP/$f.json" 2>/dev/null && mv "$RUNNER_TEMP/$f.json" "out/data/feeds/$f.json" || true
             done
           elif [ "$found" -ne 2 ]; then
@@ -97,7 +98,7 @@ jobs:
         continue-on-error: true
         timeout-minutes: 6
         run: uv run --no-sync python -m eoatlas.feeds.cli wind --out out/data/feeds
-      - name: Air (adsb.lol, 18 circles 8 s apart; the interference map)
+      - name: Air (adsb.lol, 18 circles 8 s apart; the interference map and the aircraft)
         continue-on-error: true
         timeout-minutes: 8
         run: uv run --no-sync python -m eoatlas.feeds.cli air --out out/data/feeds
@@ -147,7 +148,7 @@ jobs:
           assert all(isinstance(s["norad"], int) and isinstance(s["name"], str) and len(s["name"]) <= 64 for s in d["satellites"]), "odd satellite fields"
           feeds = sorted((root / "data" / "feeds").iterdir())
           names = {p.name for p in feeds}
-          known = {f"{n}.json" for n in ("catalogue", "launches", "perimeters", "fires", "cyclones-gdacs", "cyclones-nhc", "wind", "gnss")}
+          known = {f"{n}.json" for n in ("catalogue", "launches", "perimeters", "fires", "cyclones-gdacs", "cyclones-nhc", "wind", "gnss", "aircraft")}
           assert "catalogue.json" in names and names <= known, sorted(names)
           instant = re.compile(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z$")
           for p in feeds:
@@ -178,6 +179,24 @@ jobs:
                       assert all(len(p) == 2 and num(p[0]) and num(p[1]) and 25 <= p[0] <= 75 and -30 <= p[1] <= 60 for p in places), f"cell {c['id']} is not over Europe"
                       assert num(c["percent"]) and 0 <= c["percent"] <= 100, f"cell {c['id']} has an odd share"
                   assert sum(c["aircraft"] for c in cells) == scan["aircraft"], "cells and scan disagree"
+              elif p.name == "aircraft.json":
+                  assert p.stat().st_size <= 3 * 1024 * 1024, "aircraft.json is over 3 MB"
+                  num = lambda x: type(x) in (int, float) and math.isfinite(x)
+                  whole = lambda x: type(x) is int
+                  scan, ids = rec["scan"], rec["id"]
+                  assert 9 <= len(scan["circles"]) <= scan["circles_asked"] <= 18, "not one scan of the circles"
+                  assert len(set(ids)) == len(ids) == scan["aircraft"] <= 20_000, "a repeated or uncounted aircraft"
+                  cols = ("callsign", "type", "alt_ft", "gs_kt", "track", "lat", "lon", "t", "source")
+                  assert all(len(rec[c]) == len(ids) for c in cols), "columns of different lengths"
+                  assert all(isinstance(i, str) and re.fullmatch(r"~?[0-9a-f]{6}", i) for i in ids), "an odd address"
+                  assert all(c is None or re.fullmatch(r"[A-Z0-9]{1,8}", c) for c in rec["callsign"]), "an odd callsign"
+                  assert all(t is None or re.fullmatch(r"[A-Z0-9]{2,4}", t) for t in rec["type"]), "an odd type"
+                  assert all(whole(a) and -2000 <= a <= 60_000 for a in rec["alt_ft"]), "an odd altitude"
+                  assert all(g is None or (whole(g) and 0 <= g <= 1500) for g in rec["gs_kt"]), "an odd speed"
+                  assert all(k is None or (whole(k) and 0 <= k < 360) for k in rec["track"]), "an odd track"
+                  assert all(num(a) and num(b) and 25 <= a <= 75 and -30 <= b <= 60 for a, b in zip(rec["lat"], rec["lon"])), "an aircraft not over Europe"
+                  assert all(whole(t) and -60 <= t <= 900 for t in rec["t"]), "an odd report time"
+                  assert all(s in ("adsb", "mlat", "tisb", "other") for s in rec["source"]), "an odd source"
               elif p.name == "wind.json":
                   assert p.stat().st_size <= 5 * 1024 * 1024, "wind.json is over 5 MB"
                   assert rec["grid"] == {"nx": 360, "ny": 181, "lo1": 0.0, "la1": 90.0, "dx": 1.0, "dy": 1.0}, "not the 1° grid"

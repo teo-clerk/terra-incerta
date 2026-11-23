@@ -71,7 +71,7 @@ event-feeds:     ## NETWORK: ask Launch Library 2 (two calls), NIFC (one to five
 wind-feed:       ## NETWORK: ask NOAA's GFS bucket (seven inventories, fourteen ranges of about 78 kB) and write wind.json
 	$(PY) python -m eoatlas.feeds.cli wind
 
-air-feed:        ## NETWORK: ask adsb.lol for 18 circles over Europe, 8 s apart (18 of its 500 keyless requests a day), and write gnss.json
+air-feed:        ## NETWORK: ask adsb.lol for 18 circles over Europe, 8 s apart (18 of its 500 keyless requests a day), and write gnss.json and aircraft.json
 	$(PY) python -m eoatlas.feeds.cli air
 
 gdacs-feed:      ## NETWORK: ask GDACS, a minute between requests, only between 04:00 and 06:45 UTC (it refuses otherwise)

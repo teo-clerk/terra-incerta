@@ -9,8 +9,8 @@
     gdacs       ask GDACS (04:00-06:45 UTC only, a minute between requests) and write cyclones-gdacs.json
     nhc         ask NOAA NHC (the status; the four summary layers only if a storm is active); write cyclones-nhc.json
     wind        ask NOAA's GFS bucket (seven inventories, fourteen ranges of about 78 kB) and write wind.json
-    air         ask adsb.lol for 18 circles over Europe (one scan, 8 s apart) and write gnss.json; --keep saves the
-                answers in a folder, --saved reads them back
+    air         ask adsb.lol for 18 circles over Europe (one scan, 8 s apart) and write gnss.json and aircraft.json;
+                --keep saves the answers in a folder, --saved reads them back
 
 Each outside feed (launches, and the fires and cyclones to come) runs alone: a failure keeps its last file.
 """
@@ -82,7 +82,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "wind":
         return 0 if od.run_feed("wind", lambda: _wind(args.saved, args.at), args.out) else 1
     if args.command == "air":
-        return 0 if od.run_feed("gnss", lambda: _air(args.saved, args.at, args.keep, args.out), args.out) else 1
+        return 0 if _air(args.saved, args.at, args.keep, args.out) else 1
     for feed, data in catalogue.build(celestrak.load(args.cache, all_urls()), generated=datetime.now(UTC)).items():
         if feed not in catalogue.PUBLISHED:
             continue
@@ -159,12 +159,11 @@ def _last_file(path: Path) -> object:
         return None
 
 
-def _air(saved: Path | None, at: datetime | None, keep: Path | None, out: Path) -> dict:
-    previous = _last_file(out / "gnss.json")
+def _air_scan(saved: Path | None, keep: Path | None) -> adsblol.Scan:
     if saved is not None:
         if keep is not None:
             log.warning("air: --keep is ignored with --saved (nothing is asked)")
-        return adsblol.build_gnss(adsblol.read_saved(saved), now=at or datetime.now(UTC), previous=previous)
+        return adsblol.read_saved(saved)
     with od.make_client() as client:
         # Its own generic name, not the other feeds' (adsblol.USER_AGENT).
         client.headers["User-Agent"] = adsblol.USER_AGENT
@@ -173,7 +172,21 @@ def _air(saved: Path | None, at: datetime | None, keep: Path | None, out: Path) 
         keep.mkdir(parents=True, exist_ok=True)
         for centre, body in result.answered:
             (keep / adsblol.saved_name(centre)).write_bytes(body)
-    return adsblol.build_gnss(result, now=datetime.now(UTC), previous=previous)
+    return result
+
+
+def _air(saved: Path | None, at: datetime | None, keep: Path | None, out: Path) -> bool:
+    """One scan, two files: the interference map and the still picture of air traffic, each kept if refused."""
+    try:
+        result = _air_scan(saved, keep)
+    except Exception as exc:  # the scan's failure, whatever it is, keeps both last files and must not stop the deploy
+        log.warning("air: no scan (%s: %s); keeping the last files", type(exc).__name__, exc)
+        return False
+    now = (at if saved is not None else None) or datetime.now(UTC)
+    previous = _last_file(out / "gnss.json")
+    mapped = od.run_feed("gnss", lambda: adsblol.build_gnss(result, now=now, previous=previous), out)
+    pictured = od.run_feed("aircraft", lambda: adsblol.build_aircraft(result, now=now), out)
+    return mapped and pictured
 
 
 if __name__ == "__main__":  # pragma: no cover

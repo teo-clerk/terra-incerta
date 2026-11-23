@@ -838,3 +838,15 @@ User-Agent and no personal detail in any request.
   - **Measured, night of 2026-11-23** (01:29 UTC, 12 circles). 226 qualifying aircraft, 17 degraded, along
     north-eastern Turkey's coast, Georgia and near the Syrian border. The median cell held one aircraft at every size
     tried, so the cell size is settled only from a daytime scan.
+  - **The still picture of air traffic** (`aircraft.json`, `src/eoatlas/feeds/aircraft.py`), from the same answers.
+    Each aircraft is kept once, with its newest report, and only in the air: `alt_baro` "ground" and every emitter
+    category of set C (surface vehicles and obstacles; the night sample's airport vehicles and towers) are left
+    out. What is kept is what its card says: callsign, ICAO type, barometric altitude, ground speed, track, position
+    (to 4 decimals, about 11 m), the report's time, and where the position came from (the aircraft's own ADS-B,
+    multilateration or TIS-B). The registration is not kept. A value that does not read as expected (a callsign
+    beyond `[A-Z0-9]{1,8}`, a type beyond `[A-Z0-9]{2,4}`) is left out, not published. It is refused, as the map
+    is, under half the circles or with answers outside the scan's time; offered under ODbL 1.0 with the same credit.
+    The committed sample is the night scan: 233 aircraft, 15.7 kB.
+  - **A shorter scan** does not replace a file under two hours old that covered more circles (a rerun by hand).
+    Two hours is under the job's three between runs, so the last scheduled file never holds back a fresh scan,
+    which the page stops drawing six hours after it.

@@ -58,3 +58,37 @@ def test_the_check_refuses_a_credit_the_page_would_refuse(tmp_path, field, text)
     wind.write_text(json.dumps({**doc, field: text}))
     with pytest.raises(AssertionError, match="credit"):
         exec(compile(_check_script(root), "publish-check", "exec"), {})
+
+
+def _edit_records(root: Path, name: str, change) -> None:
+    path = root / "data" / "feeds" / name
+    doc = json.loads(path.read_text())
+    change(doc["records"])
+    path.write_text(json.dumps(doc))
+
+
+@pytest.mark.parametrize(("change", "words"), [
+    (lambda r: r["cells"][0].__setitem__("lat", "52.1"), "not over Europe"),
+    (lambda r: r["cells"][0].__setitem__("id", "e50:1,2;x"), "odd cell"),
+    (lambda r: r["cells"].append(dict(r["cells"][0])), "repeated cell"),
+    (lambda r: r["scan"].__setitem__("aircraft", r["scan"]["aircraft"] + 1), "disagree"),
+])
+def test_the_check_refuses_an_interference_map_the_page_could_not_draw(tmp_path, change, words):
+    root = _artifact(tmp_path)
+    _edit_records(root, "gnss.json", change)
+    with pytest.raises(AssertionError, match=words):
+        exec(compile(_check_script(root), "publish-check", "exec"), {})
+
+
+@pytest.mark.parametrize(("change", "words"), [
+    (lambda r: r["callsign"].__setitem__(0, "<b>x</b>"), "odd callsign"),
+    (lambda r: r["lat"].__setitem__(0, -33.9), "not over Europe"),
+    (lambda r: r["alt_ft"].__setitem__(0, True), "odd altitude"),
+    (lambda r: r["t"].pop(), "different lengths"),
+    (lambda r: r["id"].__setitem__(1, r["id"][0]), "repeated"),
+])
+def test_the_check_refuses_an_aircraft_file_the_page_could_not_draw(tmp_path, change, words):
+    root = _artifact(tmp_path)
+    _edit_records(root, "aircraft.json", change)
+    with pytest.raises(AssertionError, match=words):
+        exec(compile(_check_script(root), "publish-check", "exec"), {})
