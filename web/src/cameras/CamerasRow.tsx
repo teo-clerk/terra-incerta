@@ -25,9 +25,9 @@ export function CamerasRow({ on, state, onToggle, onRetry }: Props) {
             <label htmlFor="layer-cameras">Road cameras in Finland</label>
             <span className="badge badge-official" title="Fintraffic's own cameras, as Digitraffic publishes them.">Official</span>
           </div>
-          <p className="layer-line">Fintraffic&rsquo;s road weather cameras · a picture every 10 minutes, shown when a camera is opened</p>
+          <p className="layer-line">Fintraffic&rsquo;s road weather cameras · about a picture every 10 minutes, shown when a camera is opened</p>
           <p className="layer-line" id="layer-cameras-asks">
-            {`Opening a camera asks ${HOST} for its newest picture, so it sees your IP address and which camera; until then your browser does not contact it.`}
+            {`Opening a camera asks ${HOST} for its newest picture, so it sees your IP address and which camera and view; until then your browser does not contact it.`}
           </p>
           <p className="visually-hidden" role="status">{on ? CAMERAS_STATUS[state] : ""}</p>
           {on && state === "failed" && (
@@ -38,8 +38,9 @@ export function CamerasRow({ on, state, onToggle, onRetry }: Props) {
             <p>
               Fintraffic, Finland&rsquo;s traffic agency, keeps about 800 cameras by its roads to watch the road&rsquo;s surface and the
               weather. A scheduled job takes their list from Digitraffic (where each is, and which ways it looks); this site never
-              fetches or keeps a picture. Opening a camera&rsquo;s card asks for that camera&rsquo;s newest picture, once; nothing asks
-              again by itself.
+              fetches or keeps a picture. Opening a camera&rsquo;s card asks for that camera&rsquo;s newest picture, as do choosing
+              another view and &ldquo;Newest picture&rdquo;; a card opened from a shared link waits for a press. Nothing asks again
+              by itself.
             </p>
             <dl className="meta">
               <dt>Producer</dt><dd>Fintraffic, through Digitraffic</dd>

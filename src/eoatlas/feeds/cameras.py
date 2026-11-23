@@ -39,18 +39,20 @@ SOURCE = "Fintraffic's road weather cameras, from Digitraffic's station list (ti
 LICENCE = "CC BY 4.0 (creativecommons.org/licenses/by/4.0)"
 ATTRIBUTION = "Source: Fintraffic / digitraffic.fi, license CC 4.0 BY"
 
-_STATION_ID = re.compile(r"C\d{5}")
-_VIEW_ID = re.compile(r"C\d{7}")
+_STATION_ID = re.compile(r"C[0-9]{5}")
+_VIEW_ID = re.compile(r"C[0-9]{7}")
 # "kt51_Inkoo", "vt_21_Ylitornio", "vt12 Hollola", "Tie 170 Vuosaari": the road's class (main, regional, ...) or
 # "Tie" (road), its number, then the place.
-_ROAD = re.compile(r"(?:(?:vt|kt|st|mt|yt)_?|tie\s+)(\d{1,5})[\s_,]+(.+)", re.IGNORECASE)
+_ROAD = re.compile(r"(?:(?:vt|kt|st|mt|yt)_?|tie\s+)([0-9]{1,5})[\s_,]+(.+)", re.IGNORECASE | re.ASCII)
 
 
 def road_and_place(name: object) -> tuple[int | None, str | None]:
     """The road's number and the place from a station's name; the whole name, tidied, when it names no road."""
     if not isinstance(name, str):
         return None, None
-    tidy = name.strip()
+    # Only printable characters, as the publish check and the page require (a soft hyphen or a private-use
+    # character would pass od.text and then stop the publish).
+    tidy = "".join(" " if ch.isspace() else ch for ch in name if ch.isprintable() or ch.isspace()).strip()
     match = _ROAD.fullmatch(tidy)
     road, rest = (int(match[1]), match[2]) if match else (None, tidy)
     place = od.text(rest.replace("_", " "), PLACE_LEN)

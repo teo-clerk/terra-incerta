@@ -81,8 +81,13 @@ test("road cameras ask Digitraffic nothing until a card opens, then one view's p
   // Another view asks for that view only; "Newest picture" asks again; nothing asks by itself.
   await cam.getByRole("radio", { name: "View 2" }).check();
   await expect(cam.getByRole("img", { name: /view 2 of 3\.$/ })).toBeVisible();
-  await cam.getByRole("button", { name: "Newest picture" }).click();
+  // By keyboard, the button keeps its focus while the newest picture comes, and the picture's time is said.
+  const newest = cam.getByRole("button", { name: "Newest picture" });
+  await newest.focus();
+  await newest.press("Enter");
   await expect(cam.getByRole("img", { name: /view 2 of 3\.$/ })).toBeVisible();
+  await expect(cam.getByRole("status")).toContainText("as Digitraffic's server says.");
+  await expect(newest).toBeFocused();
   await expect.poll(() => asked.map((r) => new URL(r.url()).pathname)).toEqual(["/C0150301.jpg", "/C0150302.jpg", "/C0150302.jpg"]);
   expect(seriousProblems()).toEqual([]);
 });
@@ -93,6 +98,7 @@ test("a picture that does not come is said, and can be asked again; an old one s
   await openGlobe(page, `/#/?camera=${INKOO.id}`);
   const cam = card(page, INKOO.title);
   await expect(cam).toBeVisible({ timeout: 30_000 });
+  await cam.getByRole("button", { name: "Show its newest picture" }).click();
   await expect(cam.getByText("Digitraffic answered 503.")).toBeVisible();
   await page.unroute(PICTURES);
   await servePictures(page, { takenMinAgo: 150 });
@@ -100,13 +106,20 @@ test("a picture that does not come is said, and can be asked again; an old one s
   await expect(cam.getByText(/^An old picture: taken at \d\d:\d\d UTC, 2 hours ago, as Digitraffic's server says\. The camera may be stopped\./)).toBeVisible();
 });
 
-test("a link to a camera turns the cameras on and flies there", async ({ page }) => {
+test("a link to a camera turns the cameras on and flies there, and asks for its picture only once pressed", async ({ page }) => {
+  const opened: string[] = [];
+  page.on("request", (r) => { if (PICTURES.test(r.url())) opened.push(r.url()); });
   await openGlobe(page, `/#/?camera=${INKOO.id}`);
-  await servePictures(page);
-  await expect(card(page, INKOO.title)).toBeVisible({ timeout: 30_000 });
+  const asked = await servePictures(page);
+  const cam = card(page, INKOO.title);
+  await expect(cam).toBeVisible({ timeout: 30_000 });
   await expect.poll(async () => (await drawn(page))?.shown ?? 0, { timeout: 30_000 }).toBeGreaterThan(700);
   await expect.poll(async () => (await drawn(page))?.selected).toBe(INKOO.id);
-  await expect(page.locator("#drawer")).toHaveCount(0);
+  await expect(cam.getByText("Opened from a link. Showing its picture asks weathercam.digitraffic.fi, which sees your IP address and which camera.")).toBeVisible();
+  expect(opened).toEqual([]);
+  await cam.getByRole("button", { name: "Show its newest picture" }).click();
+  await expect(cam.getByRole("img", { name: /view 1 of 3\.$/ })).toBeVisible();
+  expect(asked.map((r) => new URL(r.url()).pathname)).toEqual(["/C0150301.jpg"]);
 });
 
 test("a place in Finland offers the road cameras, then names the nearest, whose card opens by keyboard", async ({ page }) => {

@@ -43,6 +43,14 @@ def test_the_road_and_the_place_come_from_the_name(raw, road, place):
     assert cameras.road_and_place(raw) == (road, place)
 
 
+def test_a_name_keeps_only_printable_characters_and_ascii_digits_name_a_road():
+    assert cameras.road_and_place("kt51_In\u00adkoo\u2060") == (51, "Inkoo")
+    assert cameras.road_and_place("kt51_Inkoo\nTenhola") == (51, "Inkoo Tenhola")
+    assert cameras.road_and_place("kt51_Inkoo\ue000")[1] == "Inkoo"
+    assert cameras.road_and_place("kt\u0665\u0661_Inkoo") == (None, "kt\u0665\u0661 Inkoo")
+    assert cameras._camera(station(id_="C\u0661\u0662\u0663\u0664\u0665")) is None
+
+
 def test_a_name_with_nothing_readable_has_no_place():
     assert cameras.road_and_place("  __  ") == (None, None)
     assert cameras.road_and_place(None) == (None, None)

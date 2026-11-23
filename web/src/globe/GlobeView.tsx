@@ -418,7 +418,7 @@ export default function GlobeView({ registry, elements }: Props) {
   const { placeOf } = families;
   const { flyWhenSeen } = ships;
   const linkedRecord = link?.kind === "family" ? placeOf(link.family, link.id) : undefined;
-  const linkedJob = jobs.linked(link);
+  const linkedJob = jobs.linkTarget;
   useEffect(() => {
     if (!viewer || landed.current) return;
     if (!link || (link.kind === "point" && link.place.sight) || !sameSelection(current ?? undefined, link)) { landed.current = true; return; }
@@ -757,7 +757,7 @@ export default function GlobeView({ registry, elements }: Props) {
           onSceneAsk={askScene} onSceneFly={() => sceneFound && seeScene(sceneFound)}
           onSceneMoment={() => sceneFound && holdAt(sceneFound.scene.taken.getTime(), [])} onSceneMode={setSceneMode} onSatellite={(n) => openSatellite(n, true)}
           watching={<WatchingSection latDeg={place.lat} lonDeg={place.lon} at={clockDate} view={catalogue} onOpen={(feed, norad) => openObject(feed, norad, true)}
-            {...jobs.watchingAt(place.lat, place.lon)} />} />
+            {...jobs.watching} />} />
       )}
       </Suspense></ErrorBoundary>
       <div className="hud-foot">

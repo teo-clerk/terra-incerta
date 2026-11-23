@@ -450,9 +450,10 @@
 .aircraft-ink { background: var(--ink-aircraft); }
 /* A road camera (phase 8): a small camera body, as the globe draws it. */
 .camera-ink { background: var(--ink-camera); border-radius: 2px; width: 12px; height: 9px; }
-.camera-picture { margin: var(--s2) 0; display: grid; gap: 6px; }
-.camera-picture img { display: block; width: 100%; height: auto; border-radius: var(--radius-row); background: var(--surface-2); }
-.camera-picture figcaption { font-size: 13px; line-height: 18px; color: var(--label-2); }
+.camera-view { margin: var(--s2) 0; display: grid; gap: 6px; }
+.camera-view img { display: block; width: 100%; height: auto; border-radius: var(--radius-row); background: var(--surface-2); }
+.camera-view[aria-busy="true"] img { opacity: 0.6; }
+.camera-when { margin: 0; font-size: 13px; line-height: 18px; color: var(--label-2); }
 .aircraft-plane { width: 12px; height: 12px; border-radius: 0; clip-path: polygon(50% 0, 58% 33%, 100% 58%, 100% 66%, 58% 56%, 56% 80%, 70% 90%, 70% 96%, 50% 91%, 30% 96%, 30% 90%, 44% 80%, 42% 56%, 0 66%, 0 58%, 42% 33%); }
 .aircraft-dot { width: 8px; height: 8px; margin: 0 2px; border-radius: 50%; }
 /* The interference map's bands in its key (gnss/style.ts draws the same inks on the ground, fainter). */

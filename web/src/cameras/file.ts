@@ -36,8 +36,9 @@ export const NEAR_KM = 15;
 const PICTURE_HOST = "https://weathercam.digitraffic.fi";
 const CAMERA_ID = /^C\d{5}$/;
 const VIEW_ID = /^C\d{7}$/;
-// Printable text: no control characters (a name is shown as text, but is still kept plain).
-const CONTROL = /[\u0000-\u001f\u007f-\u009f]/;
+// The characters the job's text cleaner drops (src/eoatlas/feeds/outside.py _CONTROL): control characters and the
+// invisible or direction-changing ones that could make a name read as another.
+const CONTROL = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/;
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const num = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
@@ -48,7 +49,8 @@ export function isCameraRecords(v: unknown): v is CameraRecords {
   const n = v.id.length;
   if (n < 1 || n > MAX_CAMERAS || !v.id.every((x) => typeof x === "string" && CAMERA_ID.test(x)) || new Set(v.id).size !== n) return false;
   const ids = v.id as string[];
-  return column(v.name, n, (x) => typeof x === "string" && x.length >= 1 && x.length <= MAX_NAME && !CONTROL.test(x) && x === x.trim())
+  // A name's length in characters (code points), as the job counts it, not in UTF-16 units.
+  return column(v.name, n, (x) => typeof x === "string" && x.length >= 1 && [...x].length <= MAX_NAME && !CONTROL.test(x) && x === x.trim())
     && column(v.road, n, (x) => x === null || (typeof x === "number" && Number.isInteger(x) && x >= 1 && x <= 99_999))
     && column(v.lat, n, (x) => num(x) && x >= 59.4 && x <= 70.3)
     && column(v.lon, n, (x) => num(x) && x >= 19.0 && x <= 31.8)

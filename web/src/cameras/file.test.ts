@@ -25,6 +25,8 @@ describe("the cameras' file, read as the publish check writes it", () => {
     expect(ok((r) => { r.id[1] = r.id[0]; })).toBe(false);
     expect(ok((r) => { r.name[0] = "x".repeat(61); })).toBe(false);
     expect(ok((r) => { r.name[0] = "Inkoo\u0000"; })).toBe(false);
+    expect(ok((r) => { r.name[0] = "Ink\u202eoo"; })).toBe(false);
+    expect(ok((r) => { r.name[0] = "\u{1F30D}".repeat(60); })).toBe(true);
     expect(ok((r) => { r.road[0] = 1.5; })).toBe(false);
     expect(ok((r) => { r.lat[0] = 52.5; })).toBe(false);
     expect(ok((r) => { r.views[0] = ["C0999901"]; })).toBe(false);

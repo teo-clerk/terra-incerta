@@ -36,6 +36,8 @@ export interface CamerasView {
 
 type Options = {
   on: boolean;
+  /** A shared link's camera: its card waits for a press before asking Digitraffic. */
+  linked: string | null;
   onOpenLayers: () => void;
   selected: string | null;
   open: (id: string) => void;
@@ -52,7 +54,7 @@ const chunk = () => import("./camerasFamily");
 const NOW_EVERY_MS = 60_000;
 
 export function useCameras(viewer: CesiumWidget | null, o: Options): CamerasView {
-  const { on, onOpenLayers, selected, open, onTurnOn, onBack, onClose } = o;
+  const { on, linked, onOpenLayers, selected, open, onTurnOn, onBack, onClose } = o;
   const wanted = on || selected !== null;
   const { module: family, load, retry } = useLazyFamily(wanted, chunk, (f, signal) => f.loadCameras(signal));
   const data = load.state === "ready" ? load.data : null;
@@ -94,7 +96,7 @@ export function useCameras(viewer: CesiumWidget | null, o: Options): CamerasView
   }, [family, data]);
   const drawn = useCallback(() => layer?.drawn() ?? null, [layer]);
   const card = selected === null ? null
-    : family && data ? createElement(family.CameraCard, { key: selected, id: selected, cameras: data, camera: byId?.get(selected) ?? null, on, now: new Date(nowMs), onTurnOn, onBack, onClose })
+    : family && data ? createElement(family.CameraCard, { key: selected, id: selected, cameras: data, camera: byId?.get(selected) ?? null, on, waitForPress: selected === linked, now: new Date(nowMs), onTurnOn, onBack, onClose })
     : load.state === "failed" ? createElement(FamilyUnavailable, { kicker: "Road camera", message: load.message, onRetry: retry, onBack, onClose })
     : null;
   return { state, plate, retry, card, layers, openHit, cameraOf, nearest, drawn };
