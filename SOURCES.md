@@ -888,3 +888,32 @@ User-Agent and no personal detail in any request.
   each camera in Finland, and lets a view's id be only `C` and seven digits beginning with its camera's id, since it
   is the only part of a picture's address.
 
+
+## Addendum, 2026-11-23 (phase 8, stages 2 and 3: road cameras on the globe, street photos near a point)
+
+- **A road camera's picture.** A camera's card asks `weathercam.digitraffic.fi/{view id}.jpg` for the view's newest
+  picture when it opens, when another view is chosen and when "Newest picture" is pressed; a card opened from a
+  shared link waits for a press first. No cookie, no referrer, no cache, a 1 MB cap while it arrives, a JPEG or
+  nothing; shown from a blob URL that is let go once off the screen. The time shown is the server's `Last-Modified`
+  (held at now if ahead of it, none if before 2000). Nothing asks again on a timer. Same licence and credit as the
+  list. The point card names the nearest camera within 15 km from the list, with no request.
+- **Street photos.** [Panoramax](https://panoramax.fr), the federation of open street-photo servers.
+  - **Search.** `api.panoramax.xyz/api/search?place_position={lon},{lat}&place_distance=0-40&limit=12`, asked by the
+    browser only by the point card's "Find street photos" press, the point rounded to 4 decimals. It answers browsers
+    (it echoes the `Origin`).
+  - **Which pictures are shown.** Only from instances whose terms say faces and number plates are blurred before a
+    photo is published (`web/src/streetPhotos/instances.ts`, each entry with its terms' address, the day read and
+    the quote). Today that is IGN's (`panoramax.ign.fr`): its terms, read 2026-11-23 at
+    `panoramax.ign.fr/api/pages/terms-of-service/fr`, say "Les photos envoyées à Panoramax peuvent comporter des
+    visages et des plaques d'immatriculation. Ces données personnelles sont automatiquement floutées lors de l'envoi
+    et préalablement à leur diffusion." OpenStreetMap France's terms (English and French, read the same day) say
+    nothing about blurring, so its photos, and every other instance's, are links to the photo on its instance.
+  - **Pictures.** IGN's thumbnails and screen-sized pictures, from
+    `panoramax-storage-public-fast.s3.gra.perf.cloud.ovh.net/derivates/` (it answers browsers with
+    `access-control-allow-origin: *`), read by fetch like the cameras' (no cookie, no referrer, no cache, capped, a
+    JPEG or nothing) and only at the address worked out from the photo's id; the full-size picture is never asked
+    for. One photo per pass (a sequence) is kept, the nearest.
+  - **Licences and credit.** Each photo's own: IGN's are under the Licence Ouverte 2.0 (Etalab), many others under
+    CC BY-SA 4.0. Each shown photo names its authors (display names only, at most three, as text) and its licence.
+  - **Not done.** No face or plate processing of any kind; no photo is kept; no author's other photos or sequence;
+    360° photos are shown flat. God's Eye View's street-level and camera code gave ideas only; nothing was ported.
