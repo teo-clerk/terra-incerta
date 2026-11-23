@@ -249,8 +249,11 @@ def build_gnss(result: Scan, *, now: datetime, edge_km: float = EDGE_KM, previou
     return _file("gnss", result, checked, now, {"scan": scan_, "cells": gnss.cells(rows, edge_km=edge_km)})
 
 
-def build_aircraft(result: Scan, *, now: datetime) -> dict[str, Any]:
-    """The still picture of air traffic from the same scan, refused as ``_checked`` says."""
+def build_aircraft(result: Scan, *, now: datetime, previous: object = None) -> dict[str, Any]:
+    """The still picture of air traffic from the same scan, refused as the map is (``_checked``, and a recent fuller
+    ``previous``), so a rerun keeps both files or replaces both."""
+    if now.tzinfo is not None and _fuller_and_recent(previous, len(result.answered), now):
+        raise ValueError(f"{len(result.answered)} circles answered, fewer circles than the last file's; it is kept")
     checked = _checked(result, now)
     planes = [p for p in aircraft.one_per_plane(aircraft.read_planes(p) for p in checked.payloads) if _near_the_scan(p.lat, p.lon)]
     records = {"scan": _scan_record(result, checked, len(planes)), **aircraft.columns(planes, checked.first.timestamp() * 1000)}

@@ -183,20 +183,21 @@ jobs:
                   assert p.stat().st_size <= 3 * 1024 * 1024, "aircraft.json is over 3 MB"
                   num = lambda x: type(x) in (int, float) and math.isfinite(x)
                   whole = lambda x: type(x) is int
-                  scan, ids = rec["scan"], rec["id"]
+                  scan, ids = rec.get("scan"), rec.get("id")
+                  assert isinstance(scan, dict) and isinstance(scan.get("circles"), list) and whole(scan.get("circles_asked")) and whole(scan.get("aircraft")), "an odd scan"
                   assert 9 <= len(scan["circles"]) <= scan["circles_asked"] <= 18, "not one scan of the circles"
+                  assert isinstance(ids, list) and all(isinstance(i, str) and re.fullmatch(r"~?[0-9a-f]{6}", i) for i in ids), "an odd address"
                   assert len(set(ids)) == len(ids) == scan["aircraft"] <= 20_000, "a repeated or uncounted aircraft"
                   cols = ("callsign", "type", "alt_ft", "gs_kt", "track", "lat", "lon", "t", "source")
-                  assert all(len(rec[c]) == len(ids) for c in cols), "columns of different lengths"
-                  assert all(isinstance(i, str) and re.fullmatch(r"~?[0-9a-f]{6}", i) for i in ids), "an odd address"
-                  assert all(c is None or re.fullmatch(r"[A-Z0-9]{1,8}", c) for c in rec["callsign"]), "an odd callsign"
-                  assert all(t is None or re.fullmatch(r"[A-Z0-9]{2,4}", t) for t in rec["type"]), "an odd type"
+                  assert all(isinstance(rec.get(c), list) and len(rec[c]) == len(ids) for c in cols), "columns of different lengths"
+                  assert all(c is None or (isinstance(c, str) and re.fullmatch(r"[A-Z0-9]{1,8}", c)) for c in rec["callsign"]), "an odd callsign"
+                  assert all(t is None or (isinstance(t, str) and re.fullmatch(r"[A-Z0-9]{2,4}", t)) for t in rec["type"]), "an odd type"
                   assert all(whole(a) and -2000 <= a <= 60_000 for a in rec["alt_ft"]), "an odd altitude"
                   assert all(g is None or (whole(g) and 0 <= g <= 1500) for g in rec["gs_kt"]), "an odd speed"
                   assert all(k is None or (whole(k) and 0 <= k < 360) for k in rec["track"]), "an odd track"
                   assert all(num(a) and num(b) and 25 <= a <= 75 and -30 <= b <= 60 for a, b in zip(rec["lat"], rec["lon"])), "an aircraft not over Europe"
                   assert all(whole(t) and -60 <= t <= 900 for t in rec["t"]), "an odd report time"
-                  assert all(s in ("adsb", "mlat", "tisb", "other") for s in rec["source"]), "an odd source"
+                  assert all(isinstance(s, str) and s in ("adsb", "mlat", "tisb", "other") for s in rec["source"]), "an odd source"
               elif p.name == "wind.json":
                   assert p.stat().st_size <= 5 * 1024 * 1024, "wind.json is over 5 MB"
                   assert rec["grid"] == {"nx": 360, "ny": 181, "lo1": 0.0, "la1": 90.0, "dx": 1.0, "dy": 1.0}, "not the 1° grid"

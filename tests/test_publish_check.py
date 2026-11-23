@@ -86,6 +86,12 @@ def test_the_check_refuses_an_interference_map_the_page_could_not_draw(tmp_path,
     (lambda r: r["alt_ft"].__setitem__(0, True), "odd altitude"),
     (lambda r: r["t"].pop(), "different lengths"),
     (lambda r: r["id"].__setitem__(1, r["id"][0]), "repeated"),
+    (lambda r: r["id"].__setitem__(0, [1]), "odd address"),
+    (lambda r: r["type"].__setitem__(0, 5), "odd type"),
+    (lambda r: r.__setitem__("gs_kt", None), "different lengths"),
+    (lambda r: r.__setitem__("scan", []), "odd scan"),
+    (lambda r: r["source"].__setitem__(0, ["adsb"]), "odd source"),
+    (lambda r: r["track"].__setitem__(0, 360), "odd track"),
 ])
 def test_the_check_refuses_an_aircraft_file_the_page_could_not_draw(tmp_path, change, words):
     root = _artifact(tmp_path)

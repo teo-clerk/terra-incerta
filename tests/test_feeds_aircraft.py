@@ -27,7 +27,7 @@ class TestOneAircraft:
     def test_keeps_what_the_card_says(self):
         [p] = ac.read_planes({"now": NOW_MS, "ac": [plane()]})
         assert p == ac.Plane(id="4ca7b5", callsign="RYR12AB", type="B738", alt_ft=36000, gs_kt=451, track=93,
-                             lat=50.1235, lon=19.9877, at_ms=NOW_MS - 1500, source="adsb")
+                             lat=50.123, lon=19.988, at_ms=NOW_MS - 1500, source="adsb")
 
     def test_only_aircraft_in_the_air_with_a_current_position(self):
         rows = ac.read_planes({"now": NOW_MS, "ac": [
@@ -118,3 +118,43 @@ def test_the_committed_sample_is_one_scan_the_page_can_read():
     r = sample["records"]
     assert len(set(r["id"])) == len(r["id"]) == r["scan"]["aircraft"] > 100
     assert all(len(r[k]) == len(r["id"]) for k in r if k != "scan")
+
+
+class TestWhatIsNotPublished:
+    def test_aircraft_whose_owners_asked_not_to_be_shown_and_military_ones(self):
+        """readsb's database flags: 1 military, 4 a privacy ICAO address (PIA), 8 on the FAA's LADD list."""
+        rows = ac.read_planes({"now": NOW_MS, "ac": [
+            plane("a00001", dbFlags=1), plane("a00002", dbFlags=4), plane("a00003", dbFlags=8), plane("a00004", dbFlags=9),
+            plane("a00005", dbFlags=2), plane("a00006", dbFlags=0), plane("a00007"),
+            plane("a00008", dbFlags="1"), plane("a00009", dbFlags=True),
+        ]})
+        assert [p.id for p in rows] == ["a00005", "a00006", "a00007"]
+
+    def test_positions_to_about_a_hundred_metres(self):
+        [p] = ac.read_planes({"now": NOW_MS, "ac": [plane(lat=50.123456, lon=19.987654)]})
+        assert (p.lat, p.lon) == (50.123, 19.988)
+
+    def test_no_barometric_altitude_is_not_known_to_be_in_the_air(self):
+        assert ac.read_planes({"now": NOW_MS, "ac": [plane(alt_baro=..., alt_geom=36500)]}) == []
+
+
+class TestBothFilesFromOneScan:
+    def scan(self, circles: int) -> "air.Scan":
+        body = json.dumps({"now": NOW_MS, "ac": [plane("b00001", lat=55.0, lon=24.0)]}).encode()
+        return air.Scan([(c, body) for c in air.CIRCLES[:circles]], None if circles == 18 else "HTTP 429")
+
+    def test_a_shorter_scan_holds_back_both_files_or_neither(self):
+        from datetime import timedelta
+        earlier = NOW - timedelta(minutes=50)
+        full = air.Scan([(c, json.dumps({"now": NOW_MS - 50 * 60_000, "ac": []}).encode()) for c in air.CIRCLES], None)
+        previous = air.build_aircraft(full, now=earlier)
+        with pytest.raises(ValueError, match="fewer circles"):
+            air.build_aircraft(self.scan(12), now=NOW, previous=previous)
+        assert air.build_aircraft(self.scan(18), now=NOW, previous=previous)["records"]["id"] == ["b00001"]
+
+    def test_the_command_says_so_when_a_file_is_kept(self, tmp_path):
+        from eoatlas.feeds import cli
+        for c in air.CIRCLES[:6]:
+            (tmp_path / air.saved_name(c)).write_bytes(BALTIC.read_bytes())
+        assert cli.main(["air", "--saved", str(tmp_path), "--at", "2026-11-23T01:15:00+00:00", "--out", str(tmp_path / "out")]) == 1
+        assert not (tmp_path / "out" / "aircraft.json").exists()

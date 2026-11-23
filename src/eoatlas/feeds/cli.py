@@ -182,10 +182,12 @@ def _air(saved: Path | None, at: datetime | None, keep: Path | None, out: Path) 
     except Exception as exc:  # the scan's failure, whatever it is, keeps both last files and must not stop the deploy
         log.warning("air: no scan (%s: %s); keeping the last files", type(exc).__name__, exc)
         return False
+    if at is not None and saved is None:
+        log.warning("air: --at is only for --saved; a scan is dated by its own answers")
     now = (at if saved is not None else None) or datetime.now(UTC)
-    previous = _last_file(out / "gnss.json")
-    mapped = od.run_feed("gnss", lambda: adsblol.build_gnss(result, now=now, previous=previous), out)
-    pictured = od.run_feed("aircraft", lambda: adsblol.build_aircraft(result, now=now), out)
+    maps, planes = _last_file(out / "gnss.json"), _last_file(out / "aircraft.json")
+    mapped = od.run_feed("gnss", lambda: adsblol.build_gnss(result, now=now, previous=maps), out)
+    pictured = od.run_feed("aircraft", lambda: adsblol.build_aircraft(result, now=now, previous=planes), out)
     return mapped and pictured
 
 

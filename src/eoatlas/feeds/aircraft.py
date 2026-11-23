@@ -3,9 +3,11 @@ with its newest report, in the air, with only what its card says (callsign, type
 when) and where the position came from. Read as strictly as the interference map's classifier (gnss.py), whose
 helpers it shares; odd values are left out, never published.
 
-Left out: aircraft on the ground (``alt_baro`` "ground"), anything of emitter category set C (surface vehicles and
-obstacles: the night sample's airport vehicles and towers), positions older than a minute, and the registration
-(the card does not need it)."""
+Left out: aircraft on the ground (``alt_baro`` "ground") or with no barometric altitude (not known to be in the air),
+anything of emitter category set C (surface vehicles and obstacles: the night sample's airport vehicles and towers),
+positions older than a minute, and the registration (the card does not need it). Also left out, by readsb's database
+flags: aircraft whose owners asked not to be shown (a privacy ICAO address, or the FAA's LADD list) and military ones.
+They still count, without anything that names them, in the interference map."""
 
 from __future__ import annotations
 
@@ -21,8 +23,10 @@ _TYPE = re.compile(r"^[A-Z0-9]{2,4}\Z")
 MIN_ALT_FT = -2000
 MAX_ALT_FT = 60_000
 MAX_GS_KT = 1500
-COORD_PLACES = 4
-"""About 11 m: finer than any report is worth for a still picture."""
+COORD_PLACES = 3
+"""About 110 m: enough for a still picture seen from orbit, no finer."""
+NOT_SHOWN_FLAGS = 1 | 4 | 8
+"""readsb's ``dbFlags``: 1 military, 4 a privacy ICAO address (PIA), 8 on the FAA's LADD list (2 is "interesting")."""
 
 
 @dataclass(frozen=True)
@@ -59,7 +63,10 @@ def _source(a: dict[str, Any]) -> str:
 def _plane(a: dict[str, Any], now_ms: float) -> Plane | None:
     hex_ = a.get("hex") if isinstance(a.get("hex"), str) else ""
     category = a.get("category")
+    flags = a.get("dbFlags")
     if not _HEX.match(hex_) or (isinstance(category, str) and category.startswith("C")):
+        return None
+    if flags is not None and (not isinstance(flags, int) or isinstance(flags, bool) or flags & NOT_SHOWN_FLAGS):
         return None
     alt, lat, lon, age = _num(a.get("alt_baro")), _num(a.get("lat")), _num(a.get("lon")), _num(a.get("seen_pos"))
     if alt is None or not MIN_ALT_FT <= alt <= MAX_ALT_FT or lat is None or lon is None:

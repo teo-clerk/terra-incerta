@@ -841,12 +841,15 @@ User-Agent and no personal detail in any request.
   - **The still picture of air traffic** (`aircraft.json`, `src/eoatlas/feeds/aircraft.py`), from the same answers.
     Each aircraft is kept once, with its newest report, and only in the air: `alt_baro` "ground" and every emitter
     category of set C (surface vehicles and obstacles; the night sample's airport vehicles and towers) are left
-    out. What is kept is what its card says: callsign, ICAO type, barometric altitude, ground speed, track, position
-    (to 4 decimals, about 11 m), the report's time, and where the position came from (the aircraft's own ADS-B,
-    multilateration or TIS-B). The registration is not kept. A value that does not read as expected (a callsign
+    out, as is an aircraft with no barometric altitude (not known to be in the air). So are, by readsb's database
+    flags, aircraft whose owners asked not to be shown (a privacy ICAO address, or the FAA's LADD list) and military
+    ones; they still count, unnamed, in the map. What is kept is what its card says: callsign, ICAO type, barometric
+    altitude, ground speed, track, position (to 3 decimals, about 110 m), the report's time, and where the position
+    came from (the aircraft's own ADS-B, multilateration or TIS-B). The registration is not kept. A value that does not read as expected (a callsign
     beyond `[A-Z0-9]{1,8}`, a type beyond `[A-Z0-9]{2,4}`) is left out, not published. It is refused, as the map
     is, under half the circles or with answers outside the scan's time; offered under ODbL 1.0 with the same credit.
-    The committed sample is the night scan: 233 aircraft, 15.7 kB.
-  - **A shorter scan** does not replace a file under two hours old that covered more circles (a rerun by hand).
+    The committed sample is the night scan: 223 aircraft (8 on the LADD list and 2 military left out), 14.6 kB.
+  - **A shorter scan** replaces neither file when the last one is under two hours old and covered more circles (a
+    rerun by hand); the two files always come from the same scan.
     Two hours is under the job's three between runs, so the last scheduled file never holds back a fresh scan,
     which the page stops drawing six hours after it.
