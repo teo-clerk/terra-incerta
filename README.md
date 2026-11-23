@@ -33,9 +33,14 @@ cd web && npm run build && npx vite preview --host 127.0.0.1   # the built site,
 
 The feeds from outside sources (fusion phases 3 to 8) are committed samples in `web/public/data/feeds/`; the page
 states their age and stops drawing a feed once it is too old (the interference map 6 h after its scan, the aircraft
-3 h). Each target below asks its source once and rewrites its files there, so a preview needs a rebuild after it:
+3 h). Each target below asks its source once and rewrites its files there, so a preview needs a rebuild after it.
+`make refresh` runs them all, then rebuilds the site. A failed feed keeps its last file and the run goes on. It ends
+with one row per feed (ok, failed or skipped; CelesTrak can be partial) and exits 1 if any feed failed or was partial.
+A feed that wrote its file with a source missing says so in its own warning above the rows. GDACS is skipped outside
+its hours. `make refresh SKIP=air` spares adsb.lol's daily requests:
 
 ```bash
+make refresh          # every feed below, then the build; SKIP=air,gdacs leaves feeds out
 make feeds            # CelesTrak: the satellite catalogue and the curated elements (each URL at most once per 2 h)
 make event-feeds      # launches (Launch Library 2), fire perimeters (NIFC), fire detections (FIRMS), cyclones (NHC)
 make wind-feed        # NOAA GFS wind, seven forecast steps
@@ -43,6 +48,9 @@ make air-feed         # adsb.lol: the interference map and the aircraft over Eur
 make cameras-feed     # Finland's road camera list (Digitraffic); no picture is fetched
 make gdacs-feed       # GDACS cyclones, only between 04:00 and 06:45 UTC
 ```
+
+These rewrite committed sample files that the tests read, so put them back before a commit:
+`git restore web/public/data/feeds web/public/data/elements.json`.
 
 | Path | What it is |
 |------|------------|

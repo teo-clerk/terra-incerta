@@ -14,7 +14,7 @@
     cameras     ask Digitraffic for its road weather camera list (one request) and write cameras.json; --saved reads
                 weathercam-stations.json from a folder instead
 
-Each outside feed (launches, and the fires and cyclones to come) runs alone: a failure keeps its last file.
+Each outside feed runs alone: a failure keeps its last file. ``python -m eoatlas.feeds.refresh`` runs them all.
 """
 
 from __future__ import annotations
@@ -43,6 +43,15 @@ def all_urls() -> tuple[str, ...]:
     return tuple(dict.fromkeys([*GP_URLS, *groups]))
 
 
+def ask_celestrak(cache: Path) -> celestrak.Fetched:
+    """Ask every CelesTrak URL due into the shared cache, then write the curated fleet's cache beside it (from the same
+    answers, for ``eoatlas-elements publish``). The answer says how many URLs answered and failed."""
+    got = celestrak.fetch_urls(cache, all_urls())
+    log.info("CelesTrak: %d answered, %d failed", len(got.answered), len(got.failed))
+    write_fleet_cache(cache.with_name(FLEET_CACHE.name), celestrak.load(cache, GP_URLS))
+    return got
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", choices=("celestrak", "catalogue", "pack", "unpack", "launches", "perimeters", "fires", "gdacs", "nhc", "wind", "air", "cameras"))
@@ -60,10 +69,7 @@ def main(argv: list[str] | None = None) -> int:
             celestrak.seed(args.cache, args.seed)
             log.info("seeded %s from %s", args.cache, args.seed)
             return 0
-        got = celestrak.fetch_urls(args.cache, all_urls())
-        log.info("CelesTrak: %d answered, %d failed", len(got.answered), len(got.failed))
-        # The curated fleet's cache, from the same answers, for ``eoatlas-elements publish``.
-        write_fleet_cache(args.cache.with_name(FLEET_CACHE.name), celestrak.load(args.cache, GP_URLS))
+        ask_celestrak(args.cache)
         return 0
     if args.command == "pack":
         celestrak.pack(args.cache, args.packed)

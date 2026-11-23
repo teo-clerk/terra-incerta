@@ -2,7 +2,7 @@
 PY      := uv run --no-sync
 WEB     := cd web &&
 
-.PHONY: help install test lint cov synth arena-synth lab registry places basemap legends elements feeds event-feeds gdacs-feed s2-fixtures s2-oracle s2-ledger web-install web-test web-build e2e bundle-audit check wind-feed air-feed cameras-feed
+.PHONY: help install test lint cov synth arena-synth lab registry places basemap legends elements feeds event-feeds gdacs-feed s2-fixtures s2-oracle s2-ledger web-install web-test web-build e2e bundle-audit check wind-feed air-feed cameras-feed refresh
 
 help:            ## list targets
 	@grep -E '^[a-z0-9-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*## /\t/'
@@ -78,6 +78,9 @@ cameras-feed:    ## NETWORK: ask Digitraffic for Finland's road camera list (one
 
 gdacs-feed:      ## NETWORK: ask GDACS, a minute between requests, only between 04:00 and 06:45 UTC (it refuses otherwise)
 	$(PY) python -m eoatlas.feeds.cli gdacs
+
+refresh:         ## NETWORK: all the feed targets in one run (feeds, event-feeds, wind, air, cameras, gdacs), then the site's build; on past any failure, one summary row per feed, exit 1 if any failed (GDACS outside its hours is skipped; SKIP=air,gdacs leaves feeds out)
+	$(PY) python -m eoatlas.feeds.refresh $(if $(SKIP),--skip '$(SKIP)'); s=$$?; $(WEB) npm run build && exit $$s
 
 web-test:        ## web unit tests and typecheck
 	$(WEB) npm run typecheck && npm test
