@@ -28,6 +28,20 @@ make check            # ruff, offline Python tests with coverage ≥ 80 %, web t
 make synth            # the planted-truth store (data/synthetic, ~230 MB), its correlogram and frozen split
 make e2e              # build the site and run the Playwright tests
 cd web && npm run dev # the observatory at http://localhost:5173
+cd web && npm run build && npx vite preview --host 127.0.0.1   # the built site, as the e2e tests see it
+```
+
+The feeds from outside sources (fusion phases 3 to 8) are committed samples in `web/public/data/feeds/`; the page
+states their age and stops drawing a feed once it is too old (the interference map 6 h after its scan, the aircraft
+3 h). Each target below asks its source once and rewrites its files there, so a preview needs a rebuild after it:
+
+```bash
+make feeds            # CelesTrak: the satellite catalogue and the curated elements (each URL at most once per 2 h)
+make event-feeds      # launches (Launch Library 2), fire perimeters (NIFC), fire detections (FIRMS), cyclones (NHC)
+make wind-feed        # NOAA GFS wind, seven forecast steps
+make air-feed         # adsb.lol: the interference map and the aircraft over Europe (18 of its 500 requests a day)
+make cameras-feed     # Finland's road camera list (Digitraffic); no picture is fetched
+make gdacs-feed       # GDACS cyclones, only between 04:00 and 06:45 UTC
 ```
 
 | Path | What it is |
@@ -52,10 +66,13 @@ secret (`.github/workflows/pages.yml`):
    from the workflow, so the share preview's address and the About page's link to the source are right with no
    setting; for a custom domain, set `EOATLAS_SITE_URL` (and `EOATLAS_REPO_URL`) in the workflow's environment.
 4. The *feeds* workflow refreshes, every three hours, the curated satellites' orbital elements (committed to
-   `main`) and the satellite catalogue feeds (kept on a `feeds` branch, replaced by one commit each time, with the
-   download cache that keeps CelesTrak's once-per-update rule on a fresh runner), then starts the *pages* workflow
-   again, which lays the feeds over the site; so the swaths never age out on the published site. It runs as two
-   jobs: *fetch* installs the project and asks CelesTrak with a read-only token; *publish* installs nothing, checks
+   `main`) and the other feeds (kept on a `feeds` branch, replaced by one commit each time, with the download cache
+   that keeps CelesTrak's once-per-update rule on a fresh runner): the satellite catalogue, launches, fire perimeters
+   and detections, NHC cyclones, the GFS wind, the air scan (interference map and aircraft) and the road camera
+   list; GDACS has its own daily run at 04:07 UTC. Each outside feed is its own step, and one that fails keeps its
+   last file. It then starts the *pages* workflow again, which lays the feeds over the site; so the swaths and feeds
+   never age out on the published site. It runs as two
+   jobs: *fetch* installs the project and asks the sources with a read-only token; *publish* installs nothing, checks
    the files it is handed, commits, replaces the `feeds` branch and starts *pages*. Only *publish* holds the two
    write permissions (contents, to commit; actions, to start *pages*); an organisation that caps workflow tokens at
    read must allow them. Until the first run, the committed samples in `web/public/data/feeds/` are served, and the
@@ -67,8 +84,12 @@ secret (`.github/workflows/pages.yml`):
 To check a build before publishing: `cd web && GITHUB_REPOSITORY=<owner>/<repository> npm run build`, then
 `npx vite preview` and open the printed address; the share tags in `dist/index.html` then carry the Pages address.
 
-Nothing else is configured: the page reads only open services (map tiles, NASA EONET, USGS, Element 84 Earth
-Search, AWS Open Data) straight from the visitor's browser, as its Content-Security-Policy lists them.
+Nothing else is configured: the page reads only open services straight from the visitor's browser, as its
+Content-Security-Policy (`web/vite.config.ts`) lists them. At landing these are the map tiles (EOX,
+Terrascope, OpenStreetMap, NASA GIBS), AWS Terrain Tiles for the relief, NASA EONET and USGS (`web/e2e/landing.spec.ts`
+fails on any other). The rest are asked only after a press or switch that names them: Element 84 Earth Search and
+the Sentinel-2 bucket on AWS (the 10 m pictures), EUMETSAT's view service (Meteosat), Digitraffic (Baltic ships and
+Finland's road camera pictures) and Panoramax with IGN's photo storage (street photos).
 
 **Deviations from the text, recorded rather than hidden:**
 
