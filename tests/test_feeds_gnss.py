@@ -8,6 +8,7 @@ import pytest
 
 from eoatlas.feeds import gnss
 from eoatlas.feeds import hexgrid as hg
+from eoatlas.feeds.adsblol import EDGE_KM
 
 BALTIC = Path("tests/fixtures/adsblol/baltic-2026-11-23T0113Z.json")
 BLACK_SEA = Path("tests/fixtures/adsblol/black-sea-east-2026-11-23T0129Z.json")
@@ -147,8 +148,9 @@ def test_a_real_positive_the_eastern_black_sea_at_night():
     rows = gnss.normalise(gnss.read_answer(BLACK_SEA.read_bytes()))
     assert len(rows) == 22
     assert sum(r.degraded for r in rows) == 8
-    cells = gnss.cells(rows, edge_km=50)
-    assert any(c["level"] == "high" and c["lat"] > 40.5 and c["lon"] > 39.5 for c in cells)
+    for edge_km in (50.0, EDGE_KM):  # the size it was first checked at, and the size the map ships with
+        cells = gnss.cells(rows, edge_km=edge_km)
+        assert any(c["level"] == "high" and c["lat"] > 40.5 and c["lon"] > 39.5 for c in cells), edge_km
 
 
 def test_an_odd_record_is_skipped_not_fatal():

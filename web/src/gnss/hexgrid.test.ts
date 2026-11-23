@@ -24,6 +24,14 @@ describe("the map's grid, as the job draws it", () => {
     for (const [lat, lon, id] of JOB) expect(cellIdAt(lat, lon, 50)).toBe(id);
   });
 
+  it("puts a place in the cell the job does at the shipped size, 75 km", () => {
+    const shipped: [number, number, string][] = [
+      [52, 10, "e75:0,0"], [59.5, 26, "e75:3,8"], [41.6, 41.2, "e75:22,-5"],
+      [35, 33.4, "e75:23,-14"], [37.1, -7.7, "e75:-6,-13"], [60.1, 24.9, "e75:2,9"],
+    ];
+    for (const [lat, lon, id] of shipped) expect(cellIdAt(lat, lon, 75)).toBe(id);
+  });
+
   it("names a cell's size in its id", () => {
     expect(cellIdAt(52, 10, 25)).toBe("e25:0,0");
   });

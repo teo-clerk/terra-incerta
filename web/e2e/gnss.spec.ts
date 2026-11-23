@@ -2,7 +2,7 @@
 // site; its cells are drawn for six hours after the scan with a plate; a click inside a red or amber cell opens the
 // cell's card (the measured counts first), a click anywhere else the place's; the point card's Galileo line names the
 // cell under it; a cell's link turns the map on. The file is made here for the test's own time (the committed sample
-// is one night's scan, drawn for six hours only), with cells the job's own grid made (fixtures/gnss-cells.json).
+// is one daytime scan, drawn for six hours only), with cells the job's own 75 km grid made (fixtures/gnss-cells.json).
 
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
@@ -23,7 +23,7 @@ const gnssFile = JSON.stringify({
   partial: ["circles not scanned: 6"],
   records: {
     scan: { from: isoSecond(SCAN_MS), seconds: 150, circles: Array.from({ length: 12 }, () => [55.8, 25.3, 463]), circles_asked: 18,
-      edge_km: 50, aircraft: FIXTURE.aircraft, degraded: FIXTURE.degraded },
+      edge_km: 75, aircraft: FIXTURE.aircraft, degraded: FIXTURE.degraded },
     cells: FIXTURE.cells,
   },
 });
@@ -84,7 +84,7 @@ test("a click in a red cell opens its counts first; its place is one press away 
   await clickPlace(page, HIGH.lat, HIGH.lon);
   const cellCard = card(page, "3 of 10 aircraft reported low accuracy");
   await expect(cellCard).toBeVisible();
-  await expect(cellCard.getByText(/^In one scan at \d\d:\d\d UTC, \d+ \w+ \d{4}, 10 aircraft were heard in this cell of about 6,500 km²; 3 of them reported low navigation accuracy\.$/)).toBeVisible();
+  await expect(cellCard.getByText(/^In one scan at \d\d:\d\d UTC, \d+ \w+ \d{4}, 10 aircraft were heard in this cell of about 14,600 km²; 3 of them reported low navigation accuracy\.$/)).toBeVisible();
   await expect(cellCard.getByText("High: 20 % after one aircraft is discounted (over 10 % is high in gpsjam.org's bands).")).toBeVisible();
   await expect.poll(async () => (await drawn(page))?.selected).toBe(HIGH.id);
   expect(new URL(page.url()).hash).toBe(`#/?cell=${encodeURIComponent(HIGH.id)}`);

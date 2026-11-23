@@ -42,9 +42,10 @@ PAUSE_S = 8.0
 429 with ``Retry-After: 37`` (2026-11-23). At eight seconds one scan takes about two and a half minutes."""
 MAX_WAIT_S = 90.0
 """A 429 asking for at most this long is waited out once; a longer one, or a second, ends the scan."""
-EDGE_KM = 50.0
-"""The cells' edge (about 6,500 km² each). Provisional: to be settled from the counts of a daytime scan, so that one
-scan alone puts enough aircraft in a cell for its band to mean something."""
+EDGE_KM = 75.0
+"""The cells' edge (about 14,600 km² each), chosen 2026-11-23 from a daytime scan by the rule written in the phase 7
+plan before it was looked at: the smallest edge tried (25, 50, 75, 100 km) at which the median occupied cell holds at
+least three aircraft (TOO_FEW in web/src/gnss/style.ts). At 50 km that scan's median cell held 2."""
 MAX_ANSWER_AGE = timedelta(minutes=15)
 """An answer older than this, by the job's clock, is not this scan's (a cached or replayed one)."""
 MAX_ANSWER_AHEAD = timedelta(minutes=5)

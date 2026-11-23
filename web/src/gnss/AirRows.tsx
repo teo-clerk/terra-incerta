@@ -62,7 +62,7 @@ function GnssRow({ on, state, onToggle, onRetry }: Row<GnssState>) {
             <label htmlFor="layer-gnss">Navigation reported by aircraft</label>
             <span className="badge badge-official" title="What aircraft reported of their own navigation, as adsb.lol's receivers heard it.">Reported</span>
           </div>
-          <p className="layer-line">Where aircraft over Europe reported low navigation accuracy, one scan every three hours · cells of about 6,500 km²</p>
+          <p className="layer-line">Where aircraft over Europe reported low navigation accuracy, one scan every three hours · cells of about 14,600 km²</p>
           <p className="visually-hidden" role="status">{on ? GNSS_STATUS[state] : ""}</p>
           {on && state === "failed" && (
             <p className="caveat">

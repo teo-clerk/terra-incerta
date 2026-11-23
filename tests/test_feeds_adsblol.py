@@ -171,7 +171,9 @@ def test_the_committed_sample_is_one_scan_the_page_can_read():
     assert len({c["id"] for c in cells}) == len(cells)
     assert sum(c["aircraft"] for c in cells) == scan["aircraft"]
     assert all(c["level"] in ("low", "medium", "high") and len(c["ring"]) == 6 for c in cells)
-    assert any(c["level"] == "high" for c in cells), "the night sample has the eastern Black Sea's real positives"
+    assert scan["edge_km"] == air.EDGE_KM, "the sample is binned at the size the job ships with"
+    assert all(c["id"].startswith(f"e{int(air.EDGE_KM)}:") for c in cells)
+    assert any(c["level"] == "high" for c in cells), "the daytime sample has cells above low (the Baltic's among them)"
 
 
 

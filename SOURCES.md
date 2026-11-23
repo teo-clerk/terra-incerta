@@ -838,6 +838,35 @@ User-Agent and no personal detail in any request.
   - **Measured, night of 2026-11-23** (01:29 UTC, 12 circles). 226 qualifying aircraft, 17 degraded, along
     north-eastern Turkey's coast, Georgia and near the Syrian border. The median cell held one aircraft at every size
     tried, so the cell size is settled only from a daytime scan.
+  - **Measured, day of 2026-11-23, and the cell size** (11:12 UTC, all 18 circles; a first try at 11:10 stopped after
+    4 circles on a failed name lookup, so adsb.lol had 22 requests that day). 2,707 qualifying aircraft, 86 degraded.
+    The rule, written in the phase 7 plan before the scan was looked at: the smallest of the sizes tried at night at
+    which the median occupied cell holds at least 3 aircraft, the fewest with which a cell can leave low without every
+    aircraft in it degraded.
+
+    | Edge | Median aircraft per cell | Cells under 3 aircraft |
+    |---|---|---|
+    | 25 km | 1 | 85 % |
+    | 50 km | 2 | 57 % |
+    | **75 km (shipped, about 14,600 km²)** | **4** | **38 %** |
+    | 100 km | 6 | 26 % |
+
+    At 75 km the night's eastern Black Sea answer still gives two high cells off north-eastern Turkey and Georgia
+    (`tests/test_feeds_gnss.py`). The day scan gives 477 cells: 458 low, 9 medium, 10 high. 58 of its 86 degraded
+    aircraft report NACp 0, accuracy unknown. An aircraft losing GPS to jamming reports that, and so do avionics that
+    give no figure, so one scan cannot tell the two apart. Read with that in mind:
+    - Eight high cells run from the Gulf of Finland and Estonia over the Baltic Sea and Poland to Romania, with 2 to
+      8 aircraft each. The northern ones sit where interference is widely reported, and five aircraft in four of
+      them carry readsb's `gpsOkBefore` flag (a good position lost moments before), the heavy-jamming sign.
+    - The two high cells in Germany, near Frankfurt (41 aircraft, 6 degraded) and north of Berlin (7, 2), have only
+      NACp 0 among their degraded aircraft and no `gpsOkBefore`. The nine medium cells, over England, Scotland, the
+      Netherlands, northern Germany and Bavaria, mix NACp 0 with low integrity figures (NIC 3 to 6, some with NACp
+      9–10). Those are more likely avionics than jamming, and none is called a positive. The map says "low
+      navigation accuracy reported", and its cell card says an aircraft's own equipment can report low values too.
+    - Counting NACp 0 as degraded is God's Eye View's rule (NACp under 8), kept. Whether a cell made only of NACp 0
+      should be set apart is written down in the phase 7 plan, not decided from one scan.
+    Gathering aircraft across scans, so that a cell's band rests on more than one scan, stays open: one scan cannot
+    check it, so it is not built.
   - **The still picture of air traffic** (`aircraft.json`, `src/eoatlas/feeds/aircraft.py`), from the same answers.
     Each aircraft is kept once, with its newest report, and only in the air: `alt_baro` "ground" and every emitter
     category of set C (surface vehicles and obstacles; the night sample's airport vehicles and towers) are left
@@ -848,7 +877,8 @@ User-Agent and no personal detail in any request.
     came from (the aircraft's own ADS-B, multilateration or TIS-B). The registration is not kept. A value that does not read as expected (a callsign
     beyond `[A-Z0-9]{1,8}`, a type beyond `[A-Z0-9]{2,4}`) is left out, not published. It is refused, as the map
     is, under half the circles or with answers outside the scan's time; offered under ODbL 1.0 with the same credit.
-    The committed sample is the night scan: 223 aircraft (8 on the LADD list and 2 military left out), 14.6 kB.
+    The committed sample is the day scan: 2,761 aircraft (55 on the LADD list and 99 military left out), 172.8 kB;
+    its map file, at 75 km, is 103.4 kB. The night scan (223 aircraft, 14.6 kB) was the sample before it.
   - **A shorter scan** replaces neither file when the last one is under two hours old and covered more circles (a
     rerun by hand); the two files always come from the same scan.
     Two hours is under the job's three between runs, so the last scheduled file never holds back a fresh scan,
