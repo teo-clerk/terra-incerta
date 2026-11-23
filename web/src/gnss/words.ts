@@ -14,7 +14,7 @@ const BAND_RULE: Record<Band, string> = {
 
 /** A pointy hexagon's area: (3√3 / 2) × edge². */
 export const cellAreaKm2 = (edgeKm: number): number => (3 * Math.sqrt(3) / 2) * edgeKm * edgeKm;
-const roughArea = (km2: number): string => `${(Math.round(km2 / 100) * 100).toLocaleString("en-GB")} km²`;
+export const roughArea = (km2: number): string => `${(Math.round(km2 / 100) * 100).toLocaleString("en-GB")} km²`;
 const stamp = (iso: string): string => `${formatTime(new Date(iso))} UTC, ${formatDate(new Date(iso))}`;
 
 export const cellTitle = ({ aircraft, degraded }: Pick<GnssCell, "aircraft" | "degraded">): string =>

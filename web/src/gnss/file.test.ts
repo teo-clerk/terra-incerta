@@ -89,3 +89,23 @@ describe("the cell under a place, at the clock's time", () => {
     expect(cellAtTime(loaded, 40, 0, T + 60_000, T + 60_000)).toBeNull();
   });
 });
+
+describe("every cell the job can write is read", () => {
+  // The job (src/eoatlas/feeds/gnss.py `level`): bands on the unrounded share, writes it rounded to 0.1.
+  const jobLevel = (n: number, d: number): [number, "low" | "medium" | "high"] => {
+    const share = (100 * Math.max(0, d - 1)) / n;
+    return [Math.round(share * 10) / 10, share > 10 ? "high" : share >= 2 ? "medium" : "low"];
+  };
+  it("near the band edges too: 2 of 51 is 1.96 %, written 2.0, and low", () => {
+    const r = records();
+    expect(jobLevel(51, 2)).toEqual([2, "low"]);
+    for (let n = 1; n <= 160; n += 1) {
+      for (let d = 0; d <= n; d += 1) {
+        const [percent, level] = jobLevel(n, d);
+        const cell = { ...r.cells[0], aircraft: n, degraded: d, percent, level };
+        const ok = isGnssRecords({ ...r, cells: [cell], scan: { ...r.scan, aircraft: n, degraded: d } });
+        if (!ok) throw new Error(`refused ${d} of ${n}`);
+      }
+    }
+  });
+});

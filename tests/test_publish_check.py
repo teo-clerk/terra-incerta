@@ -77,6 +77,9 @@ def _edit_records(root: Path, name: str, change) -> None:
     (lambda r: r["cells"][0].__setitem__("id", "e25:1,1"), "scan's size"),
     (lambda r: r["scan"].__setitem__("from", "2026-11-23T01:29:58.5Z"), "UTC second"),
     (lambda r: (r["cells"][0].__setitem__("aircraft", 0), r["cells"][0].__setitem__("degraded", 0)), "odd cell"),
+    (lambda r: r["cells"][0].__setitem__("level", "high" if r["cells"][0]["level"] != "high" else "low"), "band is not its counts"),
+    (lambda r: r["cells"][0].__setitem__("percent", r["cells"][0]["percent"] + 5), "band is not its counts"),
+    (lambda r: r["scan"].__setitem__("from", "2026-11-22T20:00:00Z"), "file's own time"),
 ])
 def test_the_check_refuses_an_interference_map_the_page_could_not_draw(tmp_path, change, words):
     root = _artifact(tmp_path)
@@ -103,3 +106,29 @@ def test_the_check_refuses_an_aircraft_file_the_page_could_not_draw(tmp_path, ch
     _edit_records(root, "aircraft.json", change)
     with pytest.raises(AssertionError, match=words):
         exec(compile(_check_script(root), "publish-check", "exec"), {})
+
+
+
+@pytest.mark.parametrize("counts", [range(1, 86), range(86, 121)])
+def test_the_check_accepts_every_cell_the_job_can_write(tmp_path, counts):
+    """The job bands on the unrounded share and writes it rounded to 0.1: 2 of 51 aircraft is 1.96 %, written 2.0 and
+    banded low. Every count up to 120 aircraft, banded by the job's own `gnss.level`, passes the check."""
+    from eoatlas.feeds import gnss
+
+    assert (round(gnss.level(51, 2)[0], 1), gnss.level(51, 2)[1]) == (2.0, "low")
+    root = _artifact(tmp_path)
+    path = root / "data" / "feeds" / "gnss.json"
+    doc = json.loads(path.read_text())
+    template = doc["records"]["cells"][0]
+    edge = template["id"].split(":")[0]
+    cells = []
+    for n in counts:
+        for d in range(n + 1):
+            percent, band = gnss.level(n, d)
+            cells.append({**template, "id": f"{edge}:{len(cells)},0", "aircraft": n, "degraded": d,
+                          "percent": round(percent, 1), "level": band})
+    doc["records"]["cells"] = cells
+    doc["records"]["scan"]["aircraft"] = sum(c["aircraft"] for c in cells)
+    doc["records"]["scan"]["degraded"] = sum(c["degraded"] for c in cells)
+    path.write_text(json.dumps(doc))
+    exec(compile(_check_script(root), "publish-check", "exec"), {})

@@ -4,6 +4,7 @@
 // the shared rule for a report that ages (uncertainty/ink.ts), the clock taken only up to now as the ships' is.
 
 import { loadFeedFile, type FeedFile } from "../feeds/load";
+import { scanOfItsFile } from "../feeds/scanTime";
 import { cellIdAt } from "./hexgrid";
 import type { FamilySpan } from "../feeds/spans";
 import { formatDate, formatTime } from "../lib/format";
@@ -73,8 +74,10 @@ function isCell(v: unknown, edgeKm: number): v is GnssCell {
   if (!isObject(v) || typeof v.id !== "string" || !CELL_ID.test(v.id) || !v.id.startsWith(`e${edgeKm}:`) || !place(v.lat, v.lon)) return false;
   if (!Array.isArray(v.ring) || !isHexagonRound(v.ring, v.lat as number, v.lon as number, edgeKm)) return false;
   if (!count(v.aircraft) || !count(v.degraded) || v.aircraft < 1 || v.degraded > v.aircraft) return false;
-  if (!num(v.percent) || Math.abs(v.percent - shareOf(v.aircraft, v.degraded)) > 0.1) return false;
-  return LEVELS.includes(v.level as Band) && v.level === bandOf(v.percent);
+  // The band from the counts' unrounded share, as the job bands it: 2 of 51 aircraft is 1.96 %, written 2.0 and low.
+  const share = shareOf(v.aircraft, v.degraded);
+  if (!num(v.percent) || Math.abs(v.percent - share) > 0.1) return false;
+  return LEVELS.includes(v.level as Band) && v.level === bandOf(share);
 }
 
 function isScan(v: unknown): v is GnssRecords["scan"] {
@@ -93,13 +96,10 @@ export function isGnssRecords(v: unknown): v is GnssRecords {
   return cells.reduce((n, c) => n + c.aircraft, 0) === v.scan.aircraft;
 }
 
-/** A scan's time and the file's own "true at" agree within this. */
-const MAX_SCAN_SKEW_MS = 3_600_000;
-
 export async function loadGnss(signal: AbortSignal): Promise<LoadedGnss> {
   const { records, ...file } = await loadFeedFile("gnss", isGnssRecords, signal, { maxBytes: MAX_GNSS_BYTES });
-  const scanMs = Date.parse(records.scan.from);
-  if (Math.abs(scanMs - file.trueAt.getTime()) > MAX_SCAN_SKEW_MS) throw new Error("The gnss file's scan is not of its own time.");
+  const scanMs = scanOfItsFile(records.scan.from, file.trueAt);
+  if (scanMs === null) throw new Error("The gnss file's scan is not of its own time.");
   return { file, records, scanMs };
 }
 

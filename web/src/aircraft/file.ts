@@ -4,6 +4,7 @@
 // shared rule for a report that ages (uncertainty/ink.ts), the clock taken only up to now as the ships' is.
 
 import { loadFeedFile, type FeedFile } from "../feeds/load";
+import { scanOfItsFile } from "../feeds/scanTime";
 import type { FamilySpan } from "../feeds/spans";
 import { formatDate, formatTime } from "../lib/format";
 import { movingInk } from "../uncertainty/ink";
@@ -86,13 +87,10 @@ export function planesOf(r: AircraftRecords): Plane[] {
   }));
 }
 
-/** A scan's time and the file's own "true at" agree within this. */
-const MAX_SCAN_SKEW_MS = 3_600_000;
-
 export async function loadAircraft(signal: AbortSignal): Promise<LoadedAircraft> {
   const { records, ...file } = await loadFeedFile("aircraft", isAircraftRecords, signal, { maxBytes: MAX_AIRCRAFT_BYTES });
-  const scanMs = Date.parse(records.scan.from);
-  if (Math.abs(scanMs - file.trueAt.getTime()) > MAX_SCAN_SKEW_MS) throw new Error("The aircraft file's scan is not of its own time.");
+  const scanMs = scanOfItsFile(records.scan.from, file.trueAt);
+  if (scanMs === null) throw new Error("The aircraft file's scan is not of its own time.");
   return { file, planes: planesOf(records), scan: records.scan, scanMs };
 }
 

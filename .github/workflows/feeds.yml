@@ -134,6 +134,7 @@ jobs:
           python3 - <<'PY'
           import json, math, pathlib, re
           from datetime import datetime, timedelta
+          from datetime import datetime, timedelta
           root = pathlib.Path("/tmp/feeds")
           # The fetch job ran third-party code: only regular files, each of a bounded size, are taken from it.
           for p in root.rglob("*"):
@@ -172,6 +173,8 @@ jobs:
                   second = re.compile(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
                   assert isinstance(scan.get("from"), str) and second.match(scan["from"]), "the scan's time is not a UTC second"
                   assert type(scan.get("seconds")) in (int, float) and type(scan.get("aircraft")) is int and type(scan.get("degraded")) is int, "an odd scan"
+                  utc = lambda s: datetime.fromisoformat(s.replace("Z", "+00:00"))
+                  assert abs(utc(scan["from"]) - utc(e["true_at"])) <= timedelta(hours=1), "the scan is not of the file's own time"
                   assert isinstance(cells, list) and len(cells) <= 5000, "too many cells"
                   assert 9 <= len(scan["circles"]) <= scan["circles_asked"] <= 18, "not one scan of the circles"
                   assert len({c["id"] for c in cells}) == len(cells), "a repeated cell"
@@ -183,6 +186,10 @@ jobs:
                       places = [(c["lat"], c["lon"]), *[tuple(p) for p in c["ring"]]]
                       assert all(len(p) == 2 and num(p[0]) and num(p[1]) and 25 <= p[0] <= 75 and -30 <= p[1] <= 60 for p in places), f"cell {c['id']} is not over Europe"
                       assert num(c["percent"]) and 0 <= c["percent"] <= 100, f"cell {c['id']} has an odd share"
+                      # gpsjam.org's share and band worked out again from the counts, the band from the unrounded share.
+                      share = 100.0 * max(0, c["degraded"] - 1) / c["aircraft"]
+                      band = "high" if share > 10 else "medium" if share >= 2 else "low"
+                      assert abs(c["percent"] - share) <= 0.1 and c["level"] == band, f"cell {c['id']}'s band is not its counts'"
                       # A hexagon of the scan's own size round its own middle, and the id of that size.
                       assert c["id"].startswith(f"e{scan['edge_km']:g}:"), f"cell {c['id']} is not of the scan's size"
                       reach = 1.5 * scan["edge_km"] / 111.0
@@ -196,6 +203,8 @@ jobs:
                   scan, ids = rec.get("scan"), rec.get("id")
                   assert isinstance(scan, dict) and isinstance(scan.get("circles"), list) and whole(scan.get("circles_asked")) and whole(scan.get("aircraft")), "an odd scan"
                   assert num(scan.get("seconds")) and isinstance(scan.get("from"), str) and re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", scan["from"]), "an odd scan"
+                  utc = lambda s: datetime.fromisoformat(s.replace("Z", "+00:00"))
+                  assert abs(utc(scan["from"]) - utc(e["true_at"])) <= timedelta(hours=1), "the scan is not of the file's own time"
                   assert 9 <= len(scan["circles"]) <= scan["circles_asked"] <= 18, "not one scan of the circles"
                   assert isinstance(ids, list) and all(isinstance(i, str) and re.fullmatch(r"~?[0-9a-f]{6}", i) for i in ids), "an odd address"
                   assert len(set(ids)) == len(ids) == scan["aircraft"] <= 20_000, "a repeated or uncounted aircraft"

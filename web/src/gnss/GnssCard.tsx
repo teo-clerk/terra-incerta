@@ -4,7 +4,7 @@
 import { ageSentence } from "../feeds/state";
 import { Card, Deeper } from "../ui/Card";
 import { gnssAt, type GnssCell, type LoadedGnss } from "./file";
-import { bandWords, cellAreaKm2, cellLead, cellTitle, LOW_ACCURACY, READING, scanLine } from "./words";
+import { bandWords, cellAreaKm2, cellLead, cellTitle, LOW_ACCURACY, READING, roughArea, scanLine } from "./words";
 
 type Props = {
   id: string;
@@ -55,7 +55,7 @@ export function GnssCard({ id, gnss, cell, on, atMs, now, onPlace, onTurnOn, onB
       <dl className="readout">
         <div><dt>Aircraft heard</dt><dd>{cell.aircraft}</dd></div>
         <div><dt>Low accuracy</dt><dd>{cell.degraded}</dd></div>
-        <div><dt>Cell</dt><dd>about {Math.round(cellAreaKm2(scan.edge_km) / 100) * 100} km²</dd></div>
+        <div><dt>Cell</dt><dd>about {roughArea(cellAreaKm2(scan.edge_km))}</dd></div>
         <div><dt>Scan</dt><dd>{ageSentence(new Date(gnss.scanMs), now).replace(/^as of /, "")}</dd></div>
       </dl>
       <div className="card-actions">
