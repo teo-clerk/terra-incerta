@@ -25,12 +25,13 @@ const CONTROL = /[\p{Cc}\p{Cf}\p{Co}\p{Cn}\p{Cs}\p{Zl}\p{Zp}]|\p{M}{3,}/u;
 const OLDEST_MS = Date.parse("2000-01-01T00:00:00Z");
 const DAY_MS = 86_400_000;
 
-/** The licences this site can name and link. A photo under any other is listed, not shown. */
+/** The licences this site can name and link (links shown to the visitor, not fetched). A photo under any other is
+ * listed, not shown. */
 const LICENCES: Record<string, { name: string; url: string }> = {
-  "etalab-2.0": { name: "Licence Ouverte 2.0 (Etalab)", url: "https://alliance.numerique.gouv.fr/licence-ouverte-open-licence/" },
-  "CC-BY-SA-4.0": { name: "CC BY-SA 4.0", url: "https://creativecommons.org/licenses/by-sa/4.0/" },
-  "CC-BY-4.0": { name: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/" },
-  "CC0-1.0": { name: "CC0 1.0", url: "https://creativecommons.org/publicdomain/zero/1.0/" },
+  "etalab-2.0": { name: "Licence Ouverte 2.0 (Etalab)", url: "https://alliance.numerique.gouv.fr/licence-ouverte-open-licence/" }, // not fetched
+  "CC-BY-SA-4.0": { name: "CC BY-SA 4.0", url: "https://creativecommons.org/licenses/by-sa/4.0/" }, // not fetched
+  "CC-BY-4.0": { name: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/" }, // not fetched
+  "CC0-1.0": { name: "CC0 1.0", url: "https://creativecommons.org/publicdomain/zero/1.0/" }, // not fetched
 };
 
 export interface Licence { id: string; name: string; url: string | null }
@@ -153,7 +154,7 @@ function photoOf(f: unknown, lat: number, lon: number, nowMs: number): (StreetPh
     moreAuthors: more,
     instanceHost: host,
     pictures: picturesOf(instance, f.id, f, licence, authors),
-    page: instance ? viewerLink(instance.viewer, f.id) : host ? viewerLink(`https://${host}`, f.id) : null,
+    page: instance ? viewerLink(instance.viewer, f.id) : host ? viewerLink(`https://${host}`, f.id) : null, // a link, not fetched
   };
 }
 

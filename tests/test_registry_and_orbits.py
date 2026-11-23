@@ -76,10 +76,16 @@ def test_every_host_the_page_fetches_from_is_allowed_by_the_production_csp():
     # A CSP source is a host ("https://h") or a path prefix ("https://h/bucket/"); either must cover the URL.
     sources = re.findall(r'"(https://[^"\s]+)"', csp_source)
     for path in fetching:
-        # A URL that opens a string literal; links inside HTML (href="…") are shown, not fetched.
-        for url in re.findall(r"""(?<!=)["'`](https://[^"'`{}\s]+)""", path.read_text(encoding="utf-8")):
-            covered = any(url == s_ or url.startswith(s_ if s_.endswith("/") else s_ + "/") for s_ in sources)
-            assert covered, f"{path.name}: {url} not covered by the CSP"
+        for line in path.read_text(encoding="utf-8").splitlines():
+            # A line that says "not fetched" holds an address that is shown as a link or compared with an answer
+            # (street photos' licences, terms, viewers and instance names); it may never be a line that fetches.
+            if "not fetched" in line:
+                assert not re.search(r"\bfetch\b\s*\(", line), f"{path.name}: a line that fetches says it does not"
+                continue
+            # A URL that opens a string literal; links inside HTML (href="…") are shown, not fetched.
+            for url in re.findall(r"""(?<!=)["'`](https://[^"'`{}\s]+)""", line):
+                covered = any(url == s_ or url.startswith(s_ if s_.endswith("/") else s_ + "/") for s_ in sources)
+                assert covered, f"{path.name}: {url} not covered by the CSP"
 
 
 SUBDAILY_TILES = {"type": "xyz", "url": "https://t/{time}/{z}/{x}/{y}.png", "temporal": "subdaily", "step_minutes": 10, "lag_minutes": 60, "max_age_minutes": 180}

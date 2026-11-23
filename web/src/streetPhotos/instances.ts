@@ -21,12 +21,12 @@ export interface Instance {
 
 export const SHOWN_INSTANCES: readonly Instance[] = [
   {
-    via: "https://panoramax.ign.fr",
+    via: "https://panoramax.ign.fr", // compared with the answer's via link, not fetched
     name: "IGN's Panoramax (panoramax.ign.fr)",
     pictures: "https://panoramax-storage-public-fast.s3.gra.perf.cloud.ovh.net/derivates/",
-    viewer: "https://panoramax.ign.fr",
+    viewer: "https://panoramax.ign.fr", // a link, not fetched
     terms: {
-      url: "https://panoramax.ign.fr/api/pages/terms-of-service/fr",
+      url: "https://panoramax.ign.fr/api/pages/terms-of-service/fr", // a link, not fetched
       read: "2026-11-23",
       quote: "Les photos envoyées à Panoramax peuvent comporter des visages et des plaques d'immatriculation. Ces données "
         + "personnelles sont automatiquement floutées lors de l'envoi et préalablement à leur diffusion.",
