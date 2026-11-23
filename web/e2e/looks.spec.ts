@@ -21,6 +21,8 @@ function frameIn(): Rgb[] {
   return Array.from({ length: 96 * 60 }, (_, i) => [d[i * 4], d[i * 4 + 1], d[i * 4 + 2]] as Rgb);
 }
 const frame = (page: Page) => page.evaluate(frameIn);
+/** How long the globe is given to stand still (stillGlobe). */
+const STILL_WAIT_MS = 150_000;
 const lit = (pixels: Rgb[]) => pixels.filter((p) => Math.max(...p) > 24).length;
 
 /** Full-resolution rows at points on the near side of the home view: fine grain survives here, not in the shrunk frame. */
@@ -65,18 +67,24 @@ const sameAcross = (page: Page, gapMs: number) => page.evaluate(`(() => {
 async function stillGlobe(page: Page) {
   await page.getByRole("button", { name: "Pause the clock" }).click();
   let last = "";
-  await expect.poll(async () => {
-    const pixels = await frame(page);
-    const now = JSON.stringify(pixels);
-    const loaded = await page.evaluate(() => window.__eoatlas!.tilesLoaded());
-    const same = now === last && loaded && lit(pixels) > (96 * 60) / 50;
-    last = now;
-    return same;
-  }, { intervals: [1000, 1000, 2000], timeout: 60_000 }).toBe(true);
+  let seen = { loaded: false, lit: 0, same: false };
+  // Alone it settles in about 20 s; in a full run some eleven software-rendered browsers share the machine and the
+  // tiles take far longer, so the wait is patient, and says which condition never held if it gives up.
+  try {
+    await expect.poll(async () => {
+      const pixels = await frame(page);
+      const now = JSON.stringify(pixels);
+      seen = { loaded: await page.evaluate(() => window.__eoatlas!.tilesLoaded()), lit: lit(pixels), same: now === last };
+      last = now;
+      return seen.same && seen.loaded && seen.lit > (96 * 60) / 50;
+    }, { intervals: [1000, 1000, 2000], timeout: STILL_WAIT_MS }).toBe(true);
+  } catch {
+    throw new Error(`The globe never stood still: tiles loaded ${seen.loaded}, ${seen.lit} of ${96 * 60} pixels lit, two reads alike ${seen.same}.`);
+  }
 }
 
 test("a number key turns a look on, its plate says it is a styled picture, and 0 turns it off", async ({ page }) => {
-  test.setTimeout(150_000);
+  test.setTimeout(150_000 + STILL_WAIT_MS);
   await openGlobe(page);
   await consoleOn(page);
   await stillGlobe(page);
@@ -106,7 +114,7 @@ test("a number key turns a look on, its plate says it is a styled picture, and 0
 
 test("under reduced motion a look stands still; with motion allowed its grain moves", async ({ page }) => {
   // Each check renders several frames in a software renderer and holds the page's thread while it does.
-  test.setTimeout(180_000);
+  test.setTimeout(180_000 + STILL_WAIT_MS);
   await openGlobe(page);
   await stillGlobe(page);
   await consoleOn(page);
