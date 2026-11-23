@@ -15,6 +15,9 @@ type CardProps = {
   onBack: (() => void) | null;
   onClose: () => void;
   children: ReactNode;
+  /** When this turns true, a phone's sheet drops to its smallest step, so what the camera follows (always at the
+   * canvas's middle) is not under it. The visitor can raise it again. */
+  peek?: boolean;
 };
 
 type Snap = "peek" | "half" | "full";
@@ -44,11 +47,12 @@ function SheetHandle({ snap, onSnap }: { snap: Snap; onSnap: (s: Snap) => void }
   return <button type="button" className="sheet-handle" aria-label={SNAP_LABEL[snap]} onPointerDown={down} onPointerUp={up} onPointerCancel={cancel} onClick={cycle} />;
 }
 
-export function Card({ cardKey, kicker, title, sub, onBack, onClose, children }: CardProps) {
+export function Card({ cardKey, kicker, title, sub, onBack, onClose, children, peek = false }: CardProps) {
   const headingId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
   const [snap, setSnap] = useState<Snap>("half");
   useEffect(() => { heading.current?.focus({ preventScroll: true }); }, [cardKey]);
+  useEffect(() => { if (peek) setSnap("peek"); }, [peek]);
   return (
     <aside className="card" aria-labelledby={headingId} data-card={cardKey} data-snap={snap}>
       <SheetHandle snap={snap} onSnap={setSnap} />

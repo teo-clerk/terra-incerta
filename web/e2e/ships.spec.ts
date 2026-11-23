@@ -189,7 +189,7 @@ test("a ship clicked opens its card: its crew's details asked once, how far it c
   const opened = card(page, "TEST CARRIER");
   await expect(opened).toBeVisible();
   await expect(opened).toContainText("Cargo ship");
-  await expect(opened).toContainText("12 knots (22 km/h) on course 095°, under way using its engine.");
+  await expect(opened).toContainText("12 knots (22 km/h) on course 095°. Its crew's status: under way using its engine.");
   await expect(opened).toContainText("HELSINKI");
   await expect(opened).toContainText("25 Nov, 06:30 UTC");
   await expect(opened).toContainText("120 m × 20 m");
@@ -206,6 +206,8 @@ test("a ship clicked opens its card: its crew's details asked once, how far it c
   await expect.poll(() => page.evaluate(() => window.__eoatlas!.trackedId())).toBe(`follow-ship-${FRESH}`);
   await expect(followIt).toHaveAttribute("aria-pressed", "true");
   await expect(opened.getByRole("status")).toContainText("Following it, with a line through where it was seen this visit.");
+  // On a phone the sheet drops to its smallest step, so the ship at the canvas's middle is not under it.
+  await expect(opened).toHaveAttribute("data-snap", "peek");
   await followIt.click();
   await expect.poll(() => page.evaluate(() => window.__eoatlas!.trackedId())).toBeNull();
   await expect(followIt).toBeFocused();

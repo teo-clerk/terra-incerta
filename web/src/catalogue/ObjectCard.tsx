@@ -70,7 +70,8 @@ export function ObjectCard({ object, loaded, at, now, follow, onBack, onClose }:
     ? "Drawn from CelesTrak's published elements; its position error is not measured here."
     : `Not drawn at this time: its elements are ${Math.abs(ageDays).toFixed(0)} days ${ageDays >= 0 ? "older than" : "ahead of"} the clock's time, past the ${MAX_UNMEASURED_AGE_DAYS} days this site draws unmeasured elements for.`;
   return (
-    <Card cardKey={`obj-${loaded.feed}-${object.norad}`} kicker={className} title={object.name} onBack={onBack} onClose={onClose} sub={status}>
+    <Card cardKey={`obj-${loaded.feed}-${object.norad}`} kicker={className} title={object.name} onBack={onBack} onClose={onClose} sub={status}
+      peek={follow.state !== null}>
       <dl className="readout live">
         <div><dt>Orbit</dt><dd>{facts.kind.replace(" orbit", "")}</dd></div>
         <div><dt>One orbit</dt><dd>{facts.periodMin < 600 ? `${facts.periodMin.toFixed(1)} min` : `${(facts.periodMin / 60).toFixed(1)} h`}</dd></div>

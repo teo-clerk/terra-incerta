@@ -35,16 +35,19 @@ const SOURCE: Record<FixSource, string | null> = {
   inoperative: "Its last report says its positioning system was not working: the position may be stale or wrong.",
 };
 
+/** A reach under this is inside AIS's own 10 m-or-worse position: not worth a sentence. */
+const MIN_REACH_KM = 0.1;
 const pad3 = (deg: number) => String(Math.round(deg) % 360).padStart(3, "0");
 const knots = (kn: number) => `${kn.toFixed(kn < 10 ? 1 : 0)} knots (${Math.round(kn * 1.852)} km/h)`;
 const kmWords = (km: number) => (km < 10 ? `${km.toFixed(1)} km` : `${Math.round(km)} km`);
 
-/** "12 knots on course 095°, under way using its engine." */
+/** "12 knots on course 095°. Its crew's status: under way using its engine." The status is typed in by the crew and
+ * may disagree with the speed (a moored ship still "under way"), so it is said as theirs. */
 function leadOf(ship: Ship): string {
   const { speedKn, courseDeg, status } = ship.last;
   const moving = speedKn === null ? "Speed not given" : speedKn < 0.5 ? "Not moving" : `${knots(speedKn)}${courseDeg !== null ? ` on course ${pad3(courseDeg)}°` : ""}`;
   const state = navStatusWords(status);
-  return `${moving}${state ? `, ${state}` : ""}.`;
+  return `${moving}.${state ? ` Its crew's status: ${state}.` : ""}`;
 }
 
 const FOLLOW_ENDED = {
@@ -94,9 +97,9 @@ export function ShipCard({ mmsi, ship, mark, vessel, following, followEnded, onF
   const reported = ageSentence(new Date(last.atMs), now);
   const source = SOURCE[last.source];
   return (
-    <Card cardKey={`ship-${mmsi}`} kicker={kicker} title={title} onBack={onBack} onClose={onClose}
+    <Card cardKey={`ship-${mmsi}`} kicker={kicker} title={title} onBack={onBack} onClose={onClose} peek={following}
       sub={<>Last reported {reported.replace(/^as of /, "at ")}. {leadOf(ship)}</>}>
-      {mark?.reachKm != null && mark.reachKm > 0 && (
+      {mark?.reachKm != null && mark.reachKm >= MIN_REACH_KM && (
         <p className="card-plain">
           Since then, at that speed, it could be up to {kmWords(mark.reachKm)} from where it reported: the ring on the globe.
         </p>
