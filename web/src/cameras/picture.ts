@@ -1,9 +1,11 @@
 // A road camera's newest picture (fusion phase 8, stage 2), asked of Digitraffic when its card opens, as the privacy
 // review in docs/plans/2026-11-fusion-phase8.md sets out: no cookie, no referrer, nothing kept in the browser's cache,
 // a size cap enforced while the body arrives, and a JPEG or nothing. The time it was taken is the server's word
-// (Last-Modified), read with care.
+// (Last-Modified), read with care. It carries no header of its own, so it is a CORS simple request: the picture host's
+// GET answers with access-control-allow-origin *, but its OPTIONS preflight fails (seen 2026-11-23), so a header such as
+// Digitraffic-User, which would force a preflight, leaves the card with no picture.
 
-import { DIGITRAFFIC_USER, readCappedBytes } from "../ships/request";
+import { readCappedBytes } from "../ships/request";
 import { pictureUrl } from "./file";
 
 /** Digitraffic's pictures are about 260 kB; this is four times that. */
@@ -29,7 +31,7 @@ export async function fetchPicture(viewId: string, signal: AbortSignal): Promise
   const url = pictureUrl(viewId);
   if (url === null) throw new Error("Not a camera's view.");
   const response = await fetch(url, {
-    signal, credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store", redirect: "error", headers: { "Digitraffic-User": DIGITRAFFIC_USER },
+    signal, credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store", redirect: "error",
   });
   if (!response.ok) throw new Error(`Digitraffic answered ${response.status}.`);
   if (!(response.headers.get("content-type") ?? "").toLowerCase().startsWith("image/jpeg")) throw new Error("The picture is not a JPEG.");

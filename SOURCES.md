@@ -924,7 +924,11 @@ User-Agent and no personal detail in any request.
 - **A road camera's picture.** A camera's card asks `weathercam.digitraffic.fi/{view id}.jpg` for the view's newest
   picture when it opens, when another view is chosen and when "Newest picture" is pressed; a card opened from a
   shared link waits for a press first. No cookie, no referrer, no cache, a 1 MB cap while it arrives, a JPEG or
-  nothing; shown from a blob URL that is let go once off the screen. The time shown is the server's `Last-Modified`
+  nothing; shown from a blob URL that is let go once off the screen. The request carries no header of its own, so the
+  browser sends no preflight: the picture host's GET allows any origin, but its preflight answered with no
+  `Access-Control-Allow-Origin` (seen 2026-11-23), and an earlier `Digitraffic-User` header left every card blank.
+  Digitraffic says it may throttle requests without that header (HTTP 429); a refused picture is said on the card
+  and can be asked again. The time shown is the server's `Last-Modified`
   (held at now if ahead of it, none if before 2000). Nothing asks again on a timer. Same licence and credit as the
   list. The point card names the nearest camera within 15 km from the list, with no request.
 - **Street photos.** [Panoramax](https://panoramax.fr), the federation of open street-photo servers.

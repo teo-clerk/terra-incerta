@@ -24,13 +24,12 @@ async function jpeg(page: Page): Promise<Buffer> {
   return Buffer.from(bytes);
 }
 
-/** Answers the picture host (its preflight too); records each picture asked. */
+/** Answers the picture host as it does, for any origin; records each picture asked. */
 async function servePictures(page: Page, { status = 200, takenMinAgo = 5 }: { status?: number; takenMinAgo?: number } = {}): Promise<Request[]> {
   const body = await jpeg(page);
   const asked: Request[] = [];
   await page.route(PICTURES, (route) => {
-    const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "Digitraffic-User" };
-    if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
+    const cors = { "access-control-allow-origin": "*" };
     asked.push(route.request());
     if (status !== 200) return route.fulfill({ status, body: "", headers: cors });
     return route.fulfill({ body, headers: { ...cors, "content-type": "image/jpeg", "last-modified": new Date(Date.now() - takenMinAgo * 60_000).toUTCString() } });
@@ -77,6 +76,9 @@ test("road cameras ask Digitraffic nothing until a card opens, then one view's p
   const headers = asked[0].headers();
   expect(headers.cookie).toBeUndefined();
   expect(headers.referer).toBeUndefined();
+  // No header of its own: the real host refuses a CORS preflight, and Playwright answers preflights itself while
+  // routing, so the header is checked here rather than by a refused preflight.
+  expect((await asked[0].allHeaders())["digitraffic-user"]).toBeUndefined();
 
   // Another view asks for that view only; "Newest picture" asks again; nothing asks by itself.
   await cam.getByRole("radio", { name: "View 2" }).check();
@@ -93,8 +95,7 @@ test("road cameras ask Digitraffic nothing until a card opens, then one view's p
 });
 
 test("a picture that does not come is said, and can be asked again; an old one says so first", async ({ page }) => {
-  const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "Digitraffic-User" };
-  await page.route(PICTURES, (route) => route.fulfill(route.request().method() === "OPTIONS" ? { status: 204, headers: cors } : { status: 503, body: "", headers: cors }));
+  await page.route(PICTURES, (route) => route.fulfill({ status: 503, body: "", headers: { "access-control-allow-origin": "*" } }));
   await openGlobe(page, `/#/?camera=${INKOO.id}`);
   const cam = card(page, INKOO.title);
   await expect(cam).toBeVisible({ timeout: 30_000 });

@@ -19,6 +19,14 @@ describe("a camera's newest picture", () => {
     expect(init).toMatchObject({ credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store", redirect: "error" });
   });
 
+  it("is a simple request with no header of its own, because Digitraffic's picture host refuses a preflight", async () => {
+    const fetcher = vi.fn(async () => answer(JPEG));
+    vi.stubGlobal("fetch", fetcher);
+    await fetchPicture("C0150301", new AbortController().signal);
+    const [, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit];
+    expect(init.headers).toBeUndefined();
+  });
+
   it("never asks for anything that is not a view's id", async () => {
     const fetcher = vi.fn(async () => answer(JPEG));
     vi.stubGlobal("fetch", fetcher);
