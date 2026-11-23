@@ -30,8 +30,9 @@ const OBJECT_PARAM: Record<FeedName, string> = { catalogue: "object", starlink: 
 /** The files a link may open. Starlink's is not drawn (it failed the frame gate), so its links open nothing. */
 const LINKED_FEEDS: readonly FeedName[] = ["catalogue"];
 const NORAD = /^\d{1,7}$/;
-/** A ship's (or a search-and-rescue aircraft's) Maritime Mobile Service Identity: nine digits. */
-const MMSI = /^\d{9}$/;
+/** A ship's (or a search-and-rescue aircraft's) Maritime Mobile Service Identity: nine digits, the first not 0 (those
+ * are coast stations and groups, which are not drawn, and a number would drop their zeros). */
+const MMSI = /^[1-9]\d{8}$/;
 
 const MAX_HISTORY = 20;
 const MAX_NAME = 80;

@@ -132,6 +132,9 @@ describe("a ship has a link of its own (phase 7)", () => {
     expect(parseDeepLink("#/?ship=23099900")).toBeNull();
     expect(parseDeepLink("#/?ship=2309990011")).toBeNull();
     expect(parseDeepLink("#/?ship=23099900x")).toBeNull();
+    // Coast stations and groups (00…, 0…) are not drawn (ships/ais.ts), and a number would lose their zeros.
+    expect(parseDeepLink("#/?ship=002301234")).toBeNull();
+    expect(parseDeepLink("#/?ship=023012345")).toBeNull();
   });
 
   it("tells two ships apart", () => {

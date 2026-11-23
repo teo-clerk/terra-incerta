@@ -200,11 +200,15 @@ test("a ship clicked opens its card: its crew's details asked once, how far it c
   await expect.poll(async () => (await drawn(page))?.ringKm ?? 0).toBeGreaterThan(0.3);
   await expect(opened).toContainText(/it could be up to \d+\.\d km from where it reported/);
 
-  await opened.getByRole("button", { name: "Follow it" }).click();
+  const followIt = opened.getByRole("button", { name: "Follow it" });
+  await expect(followIt).toHaveAttribute("aria-pressed", "false");
+  await followIt.click();
   await expect.poll(() => page.evaluate(() => window.__eoatlas!.trackedId())).toBe(`follow-ship-${FRESH}`);
-  await expect(opened.getByRole("button", { name: "Stop following" })).toHaveAttribute("aria-pressed", "true");
-  await opened.getByRole("button", { name: "Stop following" }).click();
+  await expect(followIt).toHaveAttribute("aria-pressed", "true");
+  await expect(opened.getByRole("status")).toContainText("Following it, with a line through where it was seen this visit.");
+  await followIt.click();
   await expect.poll(() => page.evaluate(() => window.__eoatlas!.trackedId())).toBeNull();
+  await expect(followIt).toBeFocused();
 
   // Closed and opened again: its details are not asked twice.
   await opened.getByRole("button", { name: /close/i }).click();
@@ -227,6 +231,8 @@ test("a ship's link opened with ships off asks Digitraffic nothing until they ar
 
   await off.getByRole("button", { name: "Turn ships on" }).click();
   await expect(card(page, "TEST CARRIER")).toBeVisible();
+  // The button pressed is gone: the focus moves to the ship's card's heading, not to the page.
+  await expect(card(page, "TEST CARRIER").getByRole("heading", { name: "TEST CARRIER" })).toBeFocused();
   expect(asked.length).toBeGreaterThan(0);
   // Flown to once it is drawn.
   await expect.poll(() => page.evaluate(() => window.__eoatlas!.cameraHeightKm()), { timeout: 15_000 }).toBeLessThan(400);

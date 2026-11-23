@@ -4,6 +4,7 @@
 
 import { ageSentence } from "../feeds/state";
 import { Card, Deeper } from "../ui/Card";
+import { Icon } from "../ui/Icon";
 import type { FixSource, Ship } from "./ais";
 import type { ShipMark } from "./marks";
 import { etaWords, navStatusWords, shipTypeWords, type Vessel } from "./vessel";
@@ -18,6 +19,8 @@ type Props = {
   mark: ShipMark | null;
   vessel: VesselLoad;
   following: boolean;
+  /** Why the last follow ended by itself, if it did. */
+  followEnded: "not-drawn" | "let-go" | null;
   onFollow: (on: boolean) => void;
   /** The time now on Digitraffic's clock. */
   now: Date;
@@ -44,7 +47,29 @@ function leadOf(ship: Ship): string {
   return `${moving}${state ? `, ${state}` : ""}.`;
 }
 
-export function ShipCard({ mmsi, ship, mark, vessel, following, onFollow, now, onBack, onClose }: Props) {
+const FOLLOW_ENDED = {
+  "not-drawn": "Following stopped: it is not drawn at the clock's time.",
+  "let-go": "Following stopped.",
+} as const;
+
+/** "Follow it", kept in place while the ship is not drawn (said why), and one status line always mounted. */
+function FollowAction({ drawn, following, ended, onFollow }: { drawn: boolean; following: boolean; ended: Props["followEnded"]; onFollow: (on: boolean) => void }) {
+  const status = following ? "Following it, with a line through where it was seen this visit."
+    : ended ? FOLLOW_ENDED[ended] : drawn ? "" : "It can be followed once it is drawn at the clock's time.";
+  return (
+    <>
+      <div className="card-actions">
+        <button type="button" className={following ? "tile-button" : "sign-button small"} aria-pressed={following}
+          aria-disabled={!drawn && !following} onClick={() => { if (drawn || following) onFollow(!following); }}>
+          <Icon name="follow" size={18} /><span>Follow it</span>
+        </button>
+      </div>
+      <p role="status" className="drawer-note follow-status">{status}</p>
+    </>
+  );
+}
+
+export function ShipCard({ mmsi, ship, mark, vessel, following, followEnded, onFollow, now, onBack, onClose }: Props) {
   const v = vessel.state === "ready" ? vessel.vessel : null;
   const aircraft = ship?.kind === "sar-aircraft";
   const kicker = aircraft ? "Search-and-rescue aircraft" : shipTypeWords(v?.shipType ?? null) ?? "Ship";
@@ -89,14 +114,7 @@ export function ShipCard({ mmsi, ship, mark, vessel, following, onFollow, now, o
       </dl>
       {vessel.state === "loading" && <p className="card-plain small faint">Asking Digitraffic for its name and type…</p>}
       {vessel.state === "failed" && <p className="card-plain small faint">Its name and type did not load.</p>}
-      {mark && (
-        <div className="card-actions">
-          <button type="button" className="tile-button" aria-pressed={following} onClick={() => onFollow(!following)}>
-            {following ? "Stop following" : "Follow it"}
-          </button>
-        </div>
-      )}
-      {following && <p className="card-plain small faint">The camera follows it, with a line through where it was seen this visit.</p>}
+      <FollowAction drawn={mark !== null} following={following} ended={followEnded} onFollow={onFollow} />
       <Deeper title="How sure">
         <p>
           A ship's position is its own report, by AIS, from its positioning receiver ({last.accuracy === "high" ? "within about 10 m, it says" : "worse than about 10 m, it says"}).
@@ -115,7 +133,8 @@ export function ShipCard({ mmsi, ship, mark, vessel, following, onFollow, now, o
 /** A ship's link opened while ships are off: nothing has been asked of Digitraffic, and it says how to ask. */
 export function ShipsOffCard({ mmsi, onTurnOn, onBack, onClose }: { mmsi: number; onTurnOn: () => void; onBack: (() => void) | null; onClose: () => void }) {
   return (
-    <Card cardKey={`ship-${mmsi}`} kicker="Ship" title={`Ship ${mmsi}`} onBack={onBack} onClose={onClose}
+    // Its own key: once ships are on, the ship's card takes its place and the focus moves to its heading.
+    <Card cardKey={`ship-off-${mmsi}`} kicker="Ship" title={`Ship ${mmsi}`} onBack={onBack} onClose={onClose}
       sub="Ships are off, so this ship is not shown.">
       <p className="card-plain">
         Turning them on asks meri.digitraffic.fi for the ships around Finland and the Baltic about once a minute; until

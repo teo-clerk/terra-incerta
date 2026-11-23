@@ -31,6 +31,9 @@ type Props = {
 const LOADING: VesselLoad = { state: "loading" };
 /** What Digitraffic said of each ship asked about this visit, so a card opened again asks nothing. */
 const known = new Map<number, Vessel | null>();
+/** A ship whose details failed is not asked again for this long, however often its card is opened. */
+const FAILED_FOR_MS = 60_000;
+const failedAt = new Map<number, number>();
 
 function useVessel(on: boolean, mmsi: number): VesselLoad {
   const [answer, setAnswer] = useState<{ mmsi: number; load: VesselLoad } | null>(null);
@@ -40,13 +43,19 @@ function useVessel(on: boolean, mmsi: number): VesselLoad {
       setAnswer({ mmsi, load: { state: "ready", vessel: known.get(mmsi) ?? null } });
       return;
     }
+    if (Date.now() - (failedAt.get(mmsi) ?? Number.NEGATIVE_INFINITY) < FAILED_FOR_MS) {
+      setAnswer({ mmsi, load: { state: "failed" } });
+      return;
+    }
     const asking = new AbortController();
     setAnswer({ mmsi, load: LOADING });
     fetchVessel(mmsi, asking.signal).then((vessel) => {
       known.set(mmsi, vessel);
       if (!asking.signal.aborted) setAnswer({ mmsi, load: { state: "ready", vessel } });
     }, () => {
-      if (!asking.signal.aborted) setAnswer({ mmsi, load: { state: "failed" } });
+      if (asking.signal.aborted) return;
+      failedAt.set(mmsi, Date.now());
+      setAnswer({ mmsi, load: { state: "failed" } });
     });
     return () => asking.abort();
   }, [on, mmsi]);
@@ -60,28 +69,34 @@ function useShipFollow(viewer: CesiumWidget | null, mmsi: number, on: boolean, f
   useEffect(() => { fleetRef.current = fleet; }, [fleet]);
   const following = useRef<ShipFollow | null>(null);
   const [isFollowing, setFollowing] = useState(false);
+  /** Why the last follow ended by itself, said on the card; null while following or after the visitor's own press. */
+  const [ended, setEnded] = useState<"not-drawn" | "let-go" | null>(null);
   const stop = useCallback(() => {
     following.current?.stop();
     following.current = null;
     setFollowing(false);
     onFollowing(null);
   }, [onFollowing]);
+  const lost = useCallback((why: "not-drawn" | "let-go") => { stop(); setEnded(why); }, [stop]);
   const start = useCallback(() => {
     if (!viewer || viewer.isDestroyed() || !layer) return;
     following.current?.stop();
-    following.current = followShip(viewer, mmsi, { ship: () => fleetRef.current?.get(mmsi) ?? null, mark: () => layer.markOf(mmsi) }, { lost: stop });
+    following.current = followShip(viewer, mmsi, { ship: () => fleetRef.current?.get(mmsi) ?? null, mark: () => layer.markOf(mmsi) }, { lost });
     setFollowing(true);
+    setEnded(null);
     onFollowing(stop);
-  }, [viewer, mmsi, layer, stop, onFollowing]);
+  }, [viewer, mmsi, layer, lost, stop, onFollowing]);
+  const press = useCallback(() => { stop(); setEnded(null); }, [stop]);
   useEffect(() => { if (isFollowing && (!on || !layer)) stop(); }, [isFollowing, on, layer, stop]);
-  // A new ship or a new globe ends the follow, and so does the card closing.
+  // A new ship or a new globe ends the follow (the card's state with it), and so does the card closing.
   useEffect(() => () => {
     if (!following.current) return;
     following.current.stop();
     following.current = null;
+    setFollowing(false);
     onFollowing(null);
   }, [viewer, mmsi, onFollowing]);
-  return { isFollowing, start, stop };
+  return { isFollowing, ended, start, stop: press };
 }
 
 export function ShipCardPanel({ viewer, mmsi, on, fleet, layer, atMs, nowMs, onTurnOn, onFollowing, onBack, onClose }: Props) {
@@ -91,7 +106,7 @@ export function ShipCardPanel({ viewer, mmsi, on, fleet, layer, atMs, nowMs, onT
   const ship = fleet === null ? undefined : fleet.get(mmsi) ?? null;
   const mark = ship ? shipMarkAt(ship, atMs, nowMs) : null;
   return (
-    <ShipCard mmsi={mmsi} ship={ship} mark={mark} vessel={vessel} following={follow.isFollowing} now={new Date(nowMs)}
+    <ShipCard mmsi={mmsi} ship={ship} mark={mark} vessel={vessel} following={follow.isFollowing} followEnded={follow.ended} now={new Date(nowMs)}
       onFollow={(want) => (want ? follow.start() : follow.stop())} onBack={onBack} onClose={onClose} />
   );
 }

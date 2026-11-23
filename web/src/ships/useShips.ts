@@ -131,10 +131,14 @@ export function useShips(viewer: CesiumWidget | null, o: Options): ShipsView {
   const seenAt = useRef(seen);
   useEffect(() => { seenAt.current = seen; });
   const found = seen !== null;
+  // Decided on Digitraffic's first answer with the ship's card open: flown to if drawn then, else never (a later scrub
+  // of the clock must not fly the camera at a moment the visitor did not choose).
   useEffect(() => {
     if (seek === null) return;
-    if (seek !== selected || sought === null) { setSeek(null); return; }
-    if (found && seenAt.current) { fly(seenAt.current.lat, seenAt.current.lon); setSeek(null); }
+    if (seek !== selected) { setSeek(null); return; }
+    if (sought === undefined) return;
+    if (found && seenAt.current) fly(seenAt.current.lat, seenAt.current.lon);
+    setSeek(null);
   }, [seek, selected, sought, found, fly]);
   const turnOn = useCallback(() => { onTurnOn(); if (selected !== null) setSeek(selected); }, [onTurnOn, selected]);
   const followStop = useRef<(() => void) | null>(null);
