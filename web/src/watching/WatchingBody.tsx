@@ -29,6 +29,11 @@ export type WatchingProps = {
   navigation?: NavigationHere | null;
   /** Opens the cell's own card (its counts and how sure), by keyboard as well as by a click on the globe. */
   onOpenCell?: (id: string) => void;
+  /** The nearest road camera within 15 km of the place (cameras/), while their list is in. */
+  camera?: { id: string; words: string } | null;
+  onOpenCamera?: (id: string) => void;
+  /** For a place in Finland while the road cameras are off: turns them on. */
+  onCamerasOn?: () => void;
 };
 type Props = WatchingProps & { onStatus: (status: string) => void };
 
@@ -82,6 +87,26 @@ function Galileo({ objects, latDeg, lonDeg, at, navigation, onOpenCell }: Galile
           </li>
         ))}
       </ul>
+    </>
+  );
+}
+
+/** A road camera near the place, by the clicked place (never the visitor's own position); or, in Finland while the
+ * cameras are off, the offer to turn them on. Its picture is asked only once its own card opens. */
+function RoadCamera({ camera, onOpenCamera, onCamerasOn }: Pick<WatchingProps, "camera" | "onOpenCamera" | "onCamerasOn">) {
+  if (camera && onOpenCamera) {
+    return (
+      <>
+        <h3 className="watch-h">A road camera near it</h3>
+        <p>{camera.words} <button type="button" className="link-button" onClick={() => onOpenCamera(camera.id)}>Open its card</button></p>
+      </>
+    );
+  }
+  if (!onCamerasOn) return null;
+  return (
+    <>
+      <h3 className="watch-h">A road camera near it?</h3>
+      <p>Finland&rsquo;s road cameras are off. <button type="button" className="link-button" onClick={onCamerasOn}>Turn them on</button></p>
     </>
   );
 }
@@ -156,7 +181,7 @@ function useTonight(objects: readonly CatalogueObject[] | null, latDeg: number, 
 }
 
 /** The section's body, a chunk of its own loaded when the section first opens (WatchingSection.tsx is the shell). */
-export default function WatchingBody({ latDeg, lonDeg, at, view, onOpen, onStatus, navigation = null, onOpenCell }: Props) {
+export default function WatchingBody({ latDeg, lonDeg, at, view, onOpen, onStatus, navigation = null, onOpenCell, camera = null, onOpenCamera, onCamerasOn }: Props) {
   const load = view.feeds.catalogue;
   const objects = load.state === "ready" ? load.loaded.objects : null;
   const { tonight, retry } = useTonight(objects, latDeg, lonDeg, at);
@@ -174,6 +199,7 @@ export default function WatchingBody({ latDeg, lonDeg, at, view, onOpen, onStatu
   return (
     <>
       <Staring latDeg={latDeg} lonDeg={lonDeg} />
+      <RoadCamera camera={camera} onOpenCamera={onOpenCamera} onCamerasOn={onCamerasOn} />
       <p className="drawer-note" aria-hidden="true">{status}</p>
       {load.state === "failed" && <div className="card-actions"><button type="button" className="tile-button" onClick={() => view.retry("catalogue")}>Try again</button></div>}
       {objects && (

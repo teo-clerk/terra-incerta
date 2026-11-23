@@ -169,3 +169,16 @@ describe("an aircraft in the still picture has a link of its own (phase 7)", () 
     for (const bad of ["", "4CA7B5", "4ca7b", "4ca7b55", "~~a1b2c3", "g00000"]) expect(parseDeepLink(`#/?aircraft=${bad}`)).toBeNull();
   });
 });
+
+describe("a road camera has a link of its own (phase 8)", () => {
+  it("round-trips a camera by its station id", () => {
+    expect(deepLink({ kind: "camera", id: "C01503" })).toBe("#/?camera=C01503");
+    expect(parseDeepLink("#/?camera=C01503")).toEqual({ kind: "camera", id: "C01503" });
+    expect(sameSelection({ kind: "camera", id: "C01503" }, { kind: "camera", id: "C01503" })).toBe(true);
+    expect(sameSelection({ kind: "camera", id: "C01503" }, { kind: "camera", id: "C01504" })).toBe(false);
+  });
+
+  it("ignores a malformed id, never a picture's address", () => {
+    for (const bad of ["", "c01503", "C1503", "C015030", "C0150301", "C01503.jpg", "../C01503"]) expect(parseDeepLink(`#/?camera=${encodeURIComponent(bad)}`)).toBeNull();
+  });
+});

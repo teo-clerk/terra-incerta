@@ -43,6 +43,8 @@ export const FAMILY_INK = {
   /** An aircraft's outline along its track, or its dot when it gives none (phase 7): a still picture, in a pale
    * lilac no other mark wears. */
   aircraft: "#e2ccff",
+  /** A road camera's mark (phase 8): a small camera body with its lens, on the ground, in a soft pink. */
+  camera: "#f9a8d4",
 } as const;
 
 /** The satellite catalogue's classes (catalogue/tally.ts), each its own data ink: none of them the curated fleet's

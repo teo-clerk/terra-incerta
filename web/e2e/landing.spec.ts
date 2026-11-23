@@ -53,6 +53,9 @@ test("the landing page contacts only its known hosts, and never EUMETSAT's or Di
   expect(hosts.has("127.0.0.1:4173")).toBe(true);
   expect(hosts.has("view.eumetsat.int")).toBe(false);
   expect(hosts.has("meri.digitraffic.fi")).toBe(false);
+  expect(hosts.has("weathercam.digitraffic.fi")).toBe(false);
+  // No early hand-shake with any host a later press would ask (privacy review, phase 8).
+  expect(await page.locator('link[rel="preconnect"], link[rel="dns-prefetch"]').count()).toBe(0);
 });
 
 test("the built page's CSP lets in every host the registry's tiles come from, for pictures and readings", () => {
@@ -72,4 +75,7 @@ test("the built page's CSP lets in every host the registry's tiles come from, fo
   // The ships' feed (src/ships/feed.ts), asked once their switch is on, and nothing else of that host.
   expect(lets("connect-src", new URL("https://meri.digitraffic.fi/api/ais/v1/locations?from=1"))).toBe(true);
   expect(lets("connect-src", new URL("https://meri.digitraffic.fi/api/port-call/v1/ports"))).toBe(false);
+  // A road camera's picture, by fetch only (its card turns it into a blob): never as an image source.
+  expect(lets("connect-src", new URL("https://weathercam.digitraffic.fi/C0150301.jpg"))).toBe(true);
+  expect(lets("img-src", new URL("https://weathercam.digitraffic.fi/C0150301.jpg"))).toBe(false);
 });

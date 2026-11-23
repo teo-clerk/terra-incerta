@@ -1,5 +1,6 @@
 import { Cartesian3, JulianDate, Matrix3 } from "@cesium/core";
 import type { AircraftDrawn } from "../aircraft/layer";
+import type { CamerasDrawn } from "../cameras/layer";
 import type { GnssDrawn } from "../gnss/layer";
 import type { ShipsDrawn } from "../ships/layer";
 import { PerspectiveFrustum, SceneTransforms, Transforms, type CesiumWidget } from "@cesium/engine";
@@ -33,6 +34,7 @@ declare global {
       shipsDrawn: () => ShipsDrawn | null;
       gnssDrawn: () => GnssDrawn | null;
       aircraftDrawn: () => AircraftDrawn | null;
+      camerasDrawn: () => CamerasDrawn | null;
       /** What the cyclone layer draws now (cyclones/cycloneLayer.ts), or null before it is added. */
       cyclonesDrawn: () => { marks: number; tracks: number; forecasts: number; cones: number } | null;
       jumpDays: (d: number) => void;
@@ -100,6 +102,7 @@ type Layers = {
   ships: () => ShipsDrawn | null;
   gnss: () => GnssDrawn | null;
   aircraft: () => AircraftDrawn | null;
+  cameras: () => CamerasDrawn | null;
 };
 
 /** How much of the canvas's height the Earth's disc spans: its apparent diameter over the vertical field of view. */
@@ -146,6 +149,7 @@ export function useTestHook(viewer: CesiumWidget | null, layers: Layers, refresh
       shipsDrawn: () => layersRef.current.ships(),
       gnssDrawn: () => layersRef.current.gnss(),
       aircraftDrawn: () => layersRef.current.aircraft(),
+      camerasDrawn: () => layersRef.current.cameras(),
       cyclonesDrawn: () => {
         type Counted = { drawn: () => { marks: number; tracks: number; forecasts: number; cones: number } };
         const layer = layersRef.current.families.find((l): l is Nearable & Counted => typeof (l as Partial<Counted>).drawn === "function");

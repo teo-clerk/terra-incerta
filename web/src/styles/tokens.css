@@ -55,6 +55,7 @@
   /* A ship's mark (globe/ink.ts FAMILY_INK.ship). */
   --ink-ship: #62f5c4;
   --ink-aircraft: #e2ccff;
+  --ink-camera: #f9a8d4;
 
   --font-text: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-data: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;

@@ -170,7 +170,7 @@ test("every layer shows its origin and day, and one tap deeper its producer, lic
   const cards = drawer(page).locator(".layer-card");
   // The registry's layers, and the sky's, the wind's, the ships', the aircraft's and the navigation map's rows at the
   // foot, which keep the same rule.
-  await expect(cards).toHaveCount(LAYER_COUNT + 5);
+  await expect(cards).toHaveCount(LAYER_COUNT + 6);
   for (const c of await cards.all()) {
     await expect(c.locator(".badge").first()).toBeVisible();
     await expect(c.locator(".layer-line").first()).not.toBeEmpty();

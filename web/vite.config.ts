@@ -16,6 +16,9 @@ const ASKED_HOSTS = ["https://view.eumetsat.int/geoserver/"];
 /** Ships from Digitraffic's AIS service (src/ships/), read with fetch only after the visitor turns their switch on.
  * Scoped to the AIS path, as the terrain bucket is. */
 const SHIP_HOSTS = ["https://meri.digitraffic.fi/api/ais/v1/"];
+/** A road camera's newest picture (src/cameras/picture.ts), read with fetch only when its card opens. The pictures sit
+ * at the host's root (C0150301.jpg), so the source is the host; fetch is the only way in (img-src does not name it). */
+const CAMERA_HOSTS = ["https://weathercam.digitraffic.fi"];
 /** Live events (src/events/useEvents.ts): NASA EONET and the USGS earthquake feed, read with fetch. */
 const EVENT_HOSTS = ["https://eonet.gsfc.nasa.gov", "https://earthquake.usgs.gov"];
 
@@ -29,7 +32,7 @@ function contentSecurityPolicy(apiUrl: string | undefined): Plugin {
     "worker-src 'self' blob:",
     "style-src 'self' 'unsafe-inline'",
     `img-src 'self' data: blob: ${TILE_HOSTS.join(" ")} ${ASKED_HOSTS.join(" ")}`,
-    `connect-src 'self' ${TILE_HOSTS.join(" ")} ${ASKED_HOSTS.join(" ")} ${SENTINEL2_HOSTS.join(" ")} ${TERRAIN_HOST} ${EVENT_HOSTS.join(" ")} ${SHIP_HOSTS.join(" ")} ${api}`.trim(),
+    `connect-src 'self' ${TILE_HOSTS.join(" ")} ${ASKED_HOSTS.join(" ")} ${SENTINEL2_HOSTS.join(" ")} ${TERRAIN_HOST} ${EVENT_HOSTS.join(" ")} ${SHIP_HOSTS.join(" ")} ${CAMERA_HOSTS.join(" ")} ${api}`.trim(),
     "font-src 'self'",
     "base-uri 'none'",
     "form-action 'none'",

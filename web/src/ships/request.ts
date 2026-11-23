@@ -14,16 +14,16 @@ export interface Answer {
   json: unknown;
 }
 
-/** The body as text, read as it arrives and given up (the request cancelled) once it passes `max` bytes, whether or
- * not the answer said its length. */
-export async function readCapped(response: Response, max: number): Promise<string> {
+/** The body's bytes, read as they arrive and given up (the request cancelled) once they pass `max`, whether or not
+ * the answer said its length. A road camera's picture is read the same way (cameras/picture.ts). */
+export async function readCappedBytes(response: Response, max: number): Promise<Uint8Array<ArrayBuffer>> {
   const declared = Number(response.headers.get("Content-Length") ?? "0");
   if (declared > max) {
     await response.body?.cancel();
     throw new Error("Digitraffic's answer was too large to read");
   }
   const reader = response.body?.getReader();
-  if (!reader) return "";
+  if (!reader) return new Uint8Array(0);
   const chunks: Uint8Array[] = [];
   let total = 0;
   for (;;) {
@@ -39,7 +39,12 @@ export async function readCapped(response: Response, max: number): Promise<strin
   const bytes = new Uint8Array(total);
   let at = 0;
   for (const c of chunks) { bytes.set(c, at); at += c.byteLength; }
-  return new TextDecoder().decode(bytes);
+  return bytes;
+}
+
+/** The body as text, read as `readCappedBytes` reads it. */
+export async function readCapped(response: Response, max: number): Promise<string> {
+  return new TextDecoder().decode(await readCappedBytes(response, max));
 }
 
 /** Asks Digitraffic; a refusal comes back as its status (and any Retry-After), a good answer as its JSON. */

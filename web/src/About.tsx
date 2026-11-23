@@ -110,6 +110,13 @@ export default function About({ registry, elements }: Props) {
           job's own equal-area hexagons in gpsjam.org's bands, with the classifier ported from God's Eye View.
         </li>
         <li>
+          <strong>Road cameras</strong>: Source: Fintraffic / digitraffic.fi, license{" "}
+          <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC 4.0 BY</a>: the list
+          of Fintraffic&rsquo;s road weather cameras in Finland, taken by this site&rsquo;s scheduled job (where each camera is
+          and which ways it looks; its road and place from its name), and each camera&rsquo;s newest picture, asked by your
+          browser when its card opens. This site keeps no picture.
+        </li>
+        <li>
           <strong>Wind</strong>: NOAA's Global Forecast System, through the NOAA Open Data Dissemination program, open to the
           public with attribution requested. Contains modified NOAA GFS data: the wind is rounded to 0.1 m/s, and between
           the forecast's steps it is blended here.
@@ -166,7 +173,10 @@ export default function About({ registry, elements }: Props) {
         once a minute while the page is shown; it sees your IP address, the time and this site's address (every request
         from one site to another carries it), but no cookie and nothing of where you look. Opening a ship's card asks it
         for that ship's name and type (once a visit), so it sees which ship you opened. The aircraft and the navigation
-        map are this site's own files, made by a scheduled job: turning them on asks no one else.
+        map are this site's own files, made by a scheduled job: turning them on asks no one else. So is the road
+        cameras&rsquo; list; opening a camera&rsquo;s card asks Digitraffic (weathercam.digitraffic.fi) for that camera&rsquo;s
+        newest picture, once, with no cookie and no referrer, so it sees your IP address and which camera you opened.
+        Nothing asks it again by itself, and the picture is not kept.
         Clicking a point computes its passes in your browser; its height and the reading of a layer under the cursor come from
         the tiles around it (about 10 km across for the height, narrower away from the equator), so those hosts can
         tell the area, though the point itself is not sent{API_ON ? " to them" : ""}. &ldquo;Use my location&rdquo;

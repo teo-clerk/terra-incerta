@@ -23,6 +23,8 @@ export type Selection =
   | { kind: "ship"; mmsi: number }
   /** An aircraft in the still picture (aircraft/), by its ICAO address. */
   | { kind: "aircraft"; id: string }
+  /** A road camera (cameras/), by its Digitraffic station id. */
+  | { kind: "camera"; id: string }
   /** A cell of the interference map (gnss/), and where it was clicked (null from a link). */
   | { kind: "cell"; id: string; at: { lat: number; lon: number } | null }
   | { kind: "object"; feed: FeedName; norad: number }
@@ -37,6 +39,8 @@ const LINKED_FEEDS: readonly FeedName[] = ["catalogue"];
 const CELL_ID = /^e\d{1,3}:-?\d{1,6},-?\d{1,6}$/;
 /** An aircraft's ICAO address as adsb.lol writes it: six hex digits, "~" before one that is not an ICAO address. */
 const ICAO = /^~?[0-9a-f]{6}$/;
+/** A road camera's Digitraffic station id: "C" and five digits (a view's id has seven, and is never in a link). */
+const CAMERA_ID = /^C\d{5}$/;
 const NORAD = /^\d{1,7}$/;
 /** A ship's (or a search-and-rescue aircraft's) Maritime Mobile Service Identity: nine digits, the first not 0 (those
  * are coast stations and groups, which are not drawn, and a number would drop their zeros). */
@@ -74,6 +78,8 @@ export function parseDeepLink(hash: string): Selection | null {
   if (cell !== null) return CELL_ID.test(cell) ? { kind: "cell", id: cell, at: null } : null;
   const aircraft = params.get("aircraft");
   if (aircraft !== null) return ICAO.test(aircraft) ? { kind: "aircraft", id: aircraft } : null;
+  const camera = params.get("camera");
+  if (camera !== null) return CAMERA_ID.test(camera) ? { kind: "camera", id: camera } : null;
   const event = params.get("event");
   if (event !== null) return EVENT_ID.test(event) ? { kind: "event", id: event } : null;
   const sightId = params.get("sight");
@@ -100,6 +106,7 @@ export function deepLink(sel: Selection | null): string {
   if (sel.kind === "ship") return `#/?ship=${sel.mmsi}`;
   if (sel.kind === "cell") return `#/?cell=${encodeURIComponent(sel.id)}`;
   if (sel.kind === "aircraft") return `#/?aircraft=${encodeURIComponent(sel.id)}`;
+  if (sel.kind === "camera") return `#/?camera=${sel.id}`;
   if (sel.place.sight) return `#/?sight=${encodeURIComponent(sel.place.sight)}`;
   const params = new URLSearchParams({ lat: sel.place.lat.toFixed(COORD_DIGITS), lon: sel.place.lon.toFixed(COORD_DIGITS), name: sel.place.name });
   return `#/?${params.toString()}`;
@@ -114,6 +121,7 @@ export function sameSelection(a: Selection | undefined, b: Selection): boolean {
   if (a.kind === "ship" && b.kind === "ship") return a.mmsi === b.mmsi;
   if (a.kind === "cell" && b.kind === "cell") return a.id === b.id;
   if (a.kind === "aircraft" && b.kind === "aircraft") return a.id === b.id;
+  if (a.kind === "camera" && b.kind === "camera") return a.id === b.id;
   if (a.kind === "point" && b.kind === "point") {
     return Math.abs(a.place.lat - b.place.lat) < SAME_POINT_DEG && Math.abs(a.place.lon - b.place.lon) < SAME_POINT_DEG
       && (a.place.sight ?? null) === (b.place.sight ?? null);
