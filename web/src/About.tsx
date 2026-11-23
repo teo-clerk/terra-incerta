@@ -95,6 +95,12 @@ export default function About({ registry, elements }: Props) {
           EC JRC/ECHO), made automatically and not reviewed by human experts.
         </li>
         <li>
+          <strong>Ships</strong>: Source: Fintraffic / digitraffic.fi, license{" "}
+          <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC 4.0 BY</a>: the
+          AIS reports Digitraffic's coastal receivers hear around Finland and the Baltic. Changed here: positions between
+          two reports are drawn along the great circle, and values AIS marks as not available are left out.
+        </li>
+        <li>
           <strong>Wind</strong>: NOAA's Global Forecast System, through the NOAA Open Data Dissemination program, open to the
           public with attribution requested. Contains modified NOAA GFS data: the wind is rounded to 0.1 m/s, and between
           the forecast's steps it is blended here.
@@ -147,6 +153,9 @@ export default function About({ registry, elements }: Props) {
         your browser and this site's address, and the tile hosts see which part of the world you look at. Meteosat's
         clouds come from EUMETSAT's view service (view.eumetsat.int), which your browser asks only once you turn one
         of Meteosat's rows on, and then for the rest of the visit; it sees the same, and the clock's time you look at.
+        Ships come from Digitraffic (meri.digitraffic.fi), which your browser asks only while their switch is on, about
+        once a minute while the page is shown; it sees your IP address and the time, and a note that this site is
+        asking, but no referrer, no cookie and nothing of where you look.
         Clicking a point computes its passes in your browser; its height and the reading of a layer under the cursor come from
         the tiles around it (about 10 km across for the height, narrower away from the equator), so those hosts can
         tell the area, though the point itself is not sent{API_ON ? " to them" : ""}. &ldquo;Use my location&rdquo;

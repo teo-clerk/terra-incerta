@@ -442,3 +442,7 @@
 /* The wind over the globe (wind/windLayer.ts): its own canvas above Cesium's, drawn, never touched. */
 .wind-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .wind-ink { background: #fff; }
+/* The ships' marks in their key (ships/layer.ts draws the same shapes): an arrow along the heading, a dot without. */
+.ship-ink { background: var(--ink-ship); }
+.ship-arrow { width: 12px; height: 12px; border-radius: 0; clip-path: polygon(50% 0, 100% 100%, 50% 72%, 0 100%); }
+.ship-dot { width: 8px; height: 8px; margin: 0 2px; border-radius: 50%; }

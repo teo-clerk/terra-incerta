@@ -1,4 +1,5 @@
 import { Cartesian3, JulianDate, Matrix3 } from "@cesium/core";
+import type { ShipsDrawn } from "../ships/layer";
 import { PerspectiveFrustum, SceneTransforms, Transforms, type CesiumWidget } from "@cesium/engine";
 import { precessFromJ2000 } from "../sky/precession";
 import { raDecToUnitVector } from "../sky/stars";
@@ -26,6 +27,8 @@ declare global {
       tilesLoaded: () => boolean;
       /** The entity the camera rides (Cesium's tracked entity), or null. */
       trackedId: () => string | null;
+      /** The ships drawn now (ships/layer.ts), or null while they are off. */
+      shipsDrawn: () => ShipsDrawn | null;
       /** What the cyclone layer draws now (cyclones/cycloneLayer.ts), or null before it is added. */
       cyclonesDrawn: () => { marks: number; tracks: number; forecasts: number; cones: number } | null;
       jumpDays: (d: number) => void;
@@ -90,6 +93,7 @@ type Layers = {
   drawn: Readonly<Record<string, boolean>>;
   /** The families' layers (fires, cyclones and the rest), for what the cyclone layer draws. */
   families: readonly Nearable[];
+  ships: () => ShipsDrawn | null;
 };
 
 /** How much of the canvas's height the Earth's disc spans: its apparent diameter over the vertical field of view. */
@@ -133,6 +137,7 @@ export function useTestHook(viewer: CesiumWidget | null, layers: Layers, refresh
       frameStats: frames.stats,
       tilesLoaded: () => viewer.scene.globe.tilesLoaded,
       trackedId: () => viewer.trackedEntity?.id ?? null,
+      shipsDrawn: () => layersRef.current.ships(),
       cyclonesDrawn: () => {
         type Counted = { drawn: () => { marks: number; tracks: number; forecasts: number; cones: number } };
         const layer = layersRef.current.families.find((l): l is Nearable & Counted => typeof (l as Partial<Counted>).drawn === "function");

@@ -41,7 +41,7 @@ const LANDING_HOSTS = new Set([
   "s3.amazonaws.com", "eonet.gsfc.nasa.gov", "earthquake.usgs.gov",
 ]);
 
-test("the landing page contacts only its known hosts, and never EUMETSAT's", async ({ page }) => {
+test("the landing page contacts only its known hosts, and never EUMETSAT's or Digitraffic's", async ({ page }) => {
   const hosts = new Set<string>();
   page.on("request", (r) => {
     const url = new URL(r.url());
@@ -52,6 +52,7 @@ test("the landing page contacts only its known hosts, and never EUMETSAT's", asy
   expect([...hosts].filter((h) => !LANDING_HOSTS.has(h)), "hosts contacted at landing that are not in the list").toEqual([]);
   expect(hosts.has("127.0.0.1:4173")).toBe(true);
   expect(hosts.has("view.eumetsat.int")).toBe(false);
+  expect(hosts.has("meri.digitraffic.fi")).toBe(false);
 });
 
 test("the built page's CSP lets in every host the registry's tiles come from, for pictures and readings", () => {
@@ -68,4 +69,7 @@ test("the built page's CSP lets in every host the registry's tiles come from, fo
     expect(lets("img-src", url), url.href).toBe(true);
     expect(lets("connect-src", url), url.href).toBe(true);
   }
+  // The ships' feed (src/ships/feed.ts), asked once their switch is on, and nothing else of that host.
+  expect(lets("connect-src", new URL("https://meri.digitraffic.fi/api/ais/v1/locations?from=1"))).toBe(true);
+  expect(lets("connect-src", new URL("https://meri.digitraffic.fi/api/port-call/v1/ports"))).toBe(false);
 });

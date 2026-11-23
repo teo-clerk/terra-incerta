@@ -1,7 +1,8 @@
-// The Layers drawer's contents, fetched the first time the drawer opens: the registry's rows, then the sky's and the
-// wind's. Kept off the landing page, whose own script has a budget (e2e/landing.spec.ts).
+// The Layers drawer's contents, fetched the first time the drawer opens: the registry's rows, then the sky's, the
+// wind's and the ships'. Kept off the landing page, whose own script has a budget (e2e/landing.spec.ts).
 
 import type { ComponentProps } from "react";
+import { ShipsRow } from "../ships/ShipsRow";
 import { SkyRow } from "../sky/SkyRow";
 import { WindRow } from "../wind/WindRow";
 import { LayerList } from "./LayerList";
@@ -9,13 +10,15 @@ import { LayerList } from "./LayerList";
 type Props = Omit<ComponentProps<typeof LayerList>, "children"> & {
   sky: ComponentProps<typeof SkyRow>;
   wind: ComponentProps<typeof WindRow>;
+  ships: ComponentProps<typeof ShipsRow>;
 };
 
-export default function LayersDrawer({ sky, wind, ...list }: Props) {
+export default function LayersDrawer({ sky, wind, ships, ...list }: Props) {
   return (
     <LayerList {...list}>
       <SkyRow {...sky} />
       <WindRow {...wind} />
+      <ShipsRow {...ships} />
     </LayerList>
   );
 }

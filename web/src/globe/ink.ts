@@ -28,7 +28,7 @@ export const EVENT_INK = {
   quake: "#f07ad8",
 } as const;
 
-/** The phase 4 families' own marks, each paired with its own glyph shape: a launch is an upward chevron. */
+/** The families' own marks (phase 4 on), each paired with its own glyph shape: a launch is an upward chevron. */
 export const FAMILY_INK = {
   launch: "#b8f36b",
   /** A mapped fire perimeter's outline, and the hollow flame of one no EONET wildfire matches. */
@@ -37,6 +37,9 @@ export const FAMILY_INK = {
   detection: "#ff6a4d",
   /** A cyclone's mark (a two-armed spiral), its track and its forecast; its cone is a pale wash of the same ink. */
   cyclone: "#6fd3ff",
+  /** A ship's arrow along its heading, or its dot when it gives none (phase 7); at the sea's surface, never in orbit
+   * where the catalogue's greens are. */
+  ship: "#62f5c4",
 } as const;
 
 /** The satellite catalogue's classes (catalogue/tally.ts), each its own data ink: none of them the curated fleet's

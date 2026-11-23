@@ -759,3 +759,41 @@ User-Agent and no personal detail in any request.
 - **A story in the address** (`#/?story=wildfire:eonet-…`, `storm:eonet-…`, `satellite:<NORAD>`) names an event or a
   satellite, never the visitor's place. About's privacy section says so, and says what a story's 10 m chapter sends.
 - **Ported from God's Eye View**: the seek and camera kernel only (`docs/fusion/PORTING.md`, phase 6 rows).
+
+## Addendum, 2026-11-23 (phase 7, stage 1: ships around Finland and the Baltic)
+
+- **Digitraffic marine traffic (AIS)**, Fintraffic. `https://meri.digitraffic.fi/api/ais/v1/locations` (GeoJSON, one
+  feature per ship: `mmsi`, coordinates, and `sog`, `cog`, `heading`, `navStat`, `rot`, `posAcc`, `raim`, the report's
+  second `timestamp` and `timestampExternal`, when Digitraffic received it, in ms). `?from=<ms>` returns only the
+  ships that reported since then. `/api/ais/v1/vessels/{mmsi}` gives a ship's name, call sign, type, destination and
+  draught (stage 2).
+  - **Licence**, read 2026-11-23 at digitraffic.fi/en/terms-of-service: "Fintraffic's open data is licensed under the
+    Creative Commons 4.0 By license. It gives the right to distribute, remix, tweak, and build upon our data, even
+    commercially, as long as you credit the source". **Credit**, as the page asks: "Source: Fintraffic / digitraffic.fi,
+    license CC 4.0 BY", with a link to the licence and, as the page requires of modified material, a note of the
+    change: positions between two reports are drawn along the great circle, and values AIS marks as not available
+    are left out. The credit is on screen while ships are drawn (Cesium's credits), and in About and the Layers row.
+  - **Access.** The service answers browsers: its preflight allows any origin and the `Digitraffic-User` header.
+    Digitraffic asks every client to send that header and has throttled requests without it since 3 Dec 2024 (HTTP
+    429). The page sends a generic value that names neither the site nor anyone using it. The answer carries
+    `cache-control: max-age=60`. No limit is published.
+  - **Measured 2026-11-23.** One request returned 781 ships, 15.9–32.5° E and 57.7–65.8° N, 326 kB. Reports were
+    0.4 minutes old at the newest, 1.6 at the median, over 9 hours at the 90th percentile and 23 hours at the oldest;
+    575 were under an hour old. `?from=` two minutes back returned 460 ships in 18 kB. In the sample, 10 ships
+    reported 102.2 knots or more (AIS's "that or more"), 4 reported 58–90 knots while moored or at anchor, 2 were
+    search-and-rescue aircraft (MMSI 111…, speed in whole knots, 184 for one), 66 gave course 360 and 100 heading 511
+    (both "not available"), and 26 gave a seconds field of 60–63: 20 no time, 1 dead reckoning, 5 positioning system
+    inoperative.
+  - **How it is read** (`web/src/ships/ais.ts`). A record without a 9-digit MMSI, a position on the Earth and a
+    received time is skipped and counted, never the whole answer. A vessel's speed of 102.2 knots or more, or over
+    60, is unknown; an aircraft's from 1022. Course 360 and heading 511 are unknown, and so is status 15. A ship
+    silent for over an hour is not drawn and is let go.
+  - **The host.** `meri.digitraffic.fi` is a new host for the browser, so it is asked only while the ships' switch is
+    on. The row names it beside the switch before it is pressed. The CSP lets in only its AIS path
+    (`https://meri.digitraffic.fi/api/ais/v1/`), and `landing.spec` checks that the landing page never contacts it.
+    About's privacy section says what it sees.
+- **Not used.** aisstream.io, the world's ships: its page states no terms, licence or rule on republishing, says
+  "Direct browser connections are not permitted", and needs a key from an account. OpenSky Network, the world's
+  aircraft: its terms page refused to be read (HTTP 403), and its API documentation says it is for research and
+  non-commercial purposes.
+- **Ported from God's Eye View**: the motion between fixes only (`docs/fusion/PORTING.md`, phase 7 row).

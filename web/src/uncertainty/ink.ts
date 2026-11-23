@@ -29,3 +29,25 @@ export function uncertaintyInk(u: Uncertainty): Ink {
   const t = Math.max(0, (age - FULL_UNTIL_DAYS) / (MAX_UNMEASURED_AGE_DAYS - FULL_UNTIL_DAYS));
   return { draw: true, alpha: 1 - t * (1 - FADED_ALPHA), bandKm: null };
 }
+
+/** A moving thing's last report (a ship, an aircraft; phase 7): drawn at full strength for the first tenth of its
+ * limit, fading to the same faded strength at the limit and not drawn past it; its reach is how far it could have gone
+ * since at its reported speed (null when no speed is believed). A report from the future is not drawn. */
+export interface MovingReport {
+  ageMs: number;
+  speedMps: number | null;
+  limitMs: number;
+}
+export interface MovingInk {
+  draw: boolean;
+  alpha: number;
+  reachKm: number | null;
+}
+const MOVING_FULL_FRACTION = 0.1;
+const NOT_DRAWN: MovingInk = { draw: false, alpha: 0, reachKm: null };
+
+export function movingInk({ ageMs, speedMps, limitMs }: MovingReport): MovingInk {
+  if (!Number.isFinite(ageMs) || ageMs < 0 || ageMs > limitMs) return NOT_DRAWN;
+  const t = Math.max(0, (ageMs / limitMs - MOVING_FULL_FRACTION) / (1 - MOVING_FULL_FRACTION));
+  return { draw: true, alpha: 1 - t * (1 - FADED_ALPHA), reachKm: speedMps === null ? null : (speedMps * ageMs) / 1e6 };
+}

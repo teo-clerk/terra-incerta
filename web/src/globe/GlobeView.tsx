@@ -75,6 +75,7 @@ import { lookById, lookForKey, lookKindWords, lookPlate, measuredPlate, type Loo
 import { useLooks } from "../looks/useLooks";
 import { useConsoleMode } from "../ui/consoleMode";
 import { useWind } from "../wind/useWind";
+import { useShips } from "../ships/useShips";
 import { useSky } from "../sky/useSky";
 
 // A drawer's list or the readout loaded as its own chunk (lazyParts.ts): reloading the page fetches it afresh.
@@ -353,8 +354,11 @@ export default function GlobeView({ registry, elements }: Props) {
   const families = useFamilies(viewer, { drawer, visible: revealed.events, current, events: live.events, openEvent: selectedEvent,
     at: clockDate, now: new Date(), open: openFamily, openGround, nameOf, onBack: canBack ? back : null, onClose: leaveCard, story: telling.families });
   const nearLayers = useMemo(() => [...catalogue.layers, ...families.layers], [catalogue.layers, families.layers]);
+  // Ships from Digitraffic (ships/useShips.ts): asked only once their switch is on.
+  const [shipsOn, setShipsOn] = useState(false);
+  const ships = useShips(viewer, { on: shipsOn, atMs: clockMs, onOpenLayers: () => showDrawer("layers") });
   useTestHook(viewer, { satellites: satLayer, events: eventLayer, objects: catalogue.layers, names: names.layer, sign: !!sign, drawn: imagery.enabled,
-    families: families.layers }, refreshClock, (current?.kind === "event" && fireTarget) || telling.pairTarget ? pair : scene, telling.handle);
+    families: families.layers, ships: ships.drawn }, refreshClock, (current?.kind === "event" && fireTarget) || telling.pairTarget ? pair : scene, telling.handle);
 
   const pickEvent = useCallback((e: EarthEvent) => openEvent(e, true), [openEvent]);
   const toggleKind = useCallback((kind: EventKind, on: boolean) => setEventKinds((prev) => ({ ...prev, [kind]: on })), []);
@@ -658,7 +662,8 @@ export default function GlobeView({ registry, elements }: Props) {
                   shown={imagery.shown} loading={imagery.loading} satelliteNames={satelliteNames} clockMs={clockMs}
                   onToggle={imagery.toggle} onOpacity={imagery.setAlpha} onSatellite={(n) => openSatellite(n, true)}
                   sky={{ on: skyOn, locked: consoleOn, state: skyState, onToggle: setSkyChoice }}
-                  wind={{ on: windOn, state: wind.state, onToggle: setWindOn, onRetry: wind.retry }} />
+                  wind={{ on: windOn, state: wind.state, onToggle: setWindOn, onRetry: wind.retry }}
+                  ships={{ on: shipsOn, state: ships.state, onToggle: setShipsOn, onRetry: ships.retry }} />
               </Suspense>
               </ErrorBoundary>
             )}
@@ -734,6 +739,7 @@ export default function GlobeView({ registry, elements }: Props) {
                 parts={key.parts} dayLabel={key.dayLabel} dayText={key.dayText} failing={key.failing} active={!drawer} onOpenLayers={() => showDrawer("layers")} />
             )}
             {wind.plate}
+            {ships.plate}
           </NowShowing>
         </div>
         {/* Cesium writes the imagery's credits here; they stay on screen while a drawer hides the corner above. */}
@@ -746,7 +752,7 @@ export default function GlobeView({ registry, elements }: Props) {
           title="Look across the ground to see mountains in 3D">3D</button>
       </div>
       <Clock at={clockDate} window={clockWindow} withdrawAt={fleet.withdrawAt} withdrawBefore={fleet.withdrawBefore} speed={speed} playing={playing}
-        familyNote={emptySentence(emptyAt([...families.spans, ...(wind.span ? [wind.span] : []), ...frameSpans], clockDate.getTime()))}
+        familyNote={emptySentence(emptyAt([...families.spans, ...(wind.span ? [wind.span] : []), ...(ships.span ? [ships.span] : []), ...frameSpans], clockDate.getTime()))}
         onPlay={handlePlay} onSpeed={handleSpeed} onNow={() => setClock(new Date())} onScrub={setClock} onStepDay={stepDay} />
     </div>
   );

@@ -52,6 +52,8 @@
   /* Data inks, not chrome: the strips the satellites image (also in globe/ink.ts). */
   --ink-optical: #ffffff;
   --ink-radar: #bfb4ff;
+  /* A ship's mark (globe/ink.ts FAMILY_INK.ship). */
+  --ink-ship: #62f5c4;
 
   --font-text: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-data: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
