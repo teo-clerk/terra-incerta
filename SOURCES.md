@@ -798,3 +798,18 @@ User-Agent and no personal detail in any request.
   aircraft: its terms page refused to be read (HTTP 403), and its API documentation says it is for research and
   non-commercial purposes.
 - **Ported from God's Eye View**: the motion between fixes only (`docs/fusion/PORTING.md`, phase 7 row).
+
+## Addendum, 2026-11-23 (phase 7, stage 2: a ship's card, and following it)
+
+- **A ship's details.** Opening a ship's card asks `https://meri.digitraffic.fi/api/ais/v1/vessels/{mmsi}` once a
+  visit, behind the same switch and under the same CSP path, so Digitraffic sees which ship was opened. Its name, call
+  sign, destination and the rest are typed in by each ship's crew: they are cleaned of control characters, cut to 40
+  characters and shown as text, never as markup. The IMO number is kept only with seven digits, the draught only
+  between 0.1 and 25.4 m, the arrival only with a month and a day, and length and beam only from antenna distances
+  above zero. A 404 means Digitraffic does not know the ship; the card then shows its MMSI alone.
+- **The ring.** The selected ship's ring is as wide as its reported speed times the age of its newest report: how far
+  it could have gone since, not where it went, drawn in a pale wash of the ship ink. Between two reports there is no
+  ring, since both are known.
+- **The link.** `#/?ship=<mmsi>`, nine digits or nothing. Opened while ships are off, it loads only the ships' code from
+  this site; the card says ships are off and names meri.digitraffic.fi beside "Turn ships on". Nothing is asked of
+  Digitraffic before that press.

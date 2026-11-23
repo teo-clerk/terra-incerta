@@ -119,3 +119,24 @@ describe("a phase 4 family's record has a link of its own", () => {
     expect(sameSelection(a, { ...a, family: "perimeter" })).toBe(false);
   });
 });
+
+describe("a ship has a link of its own (phase 7)", () => {
+  it("round-trips a ship by its MMSI", () => {
+    const sel = { kind: "ship", mmsi: 230999001 } as const;
+    expect(deepLink(sel)).toBe("#/?ship=230999001");
+    expect(parseDeepLink(deepLink(sel))).toEqual(sel);
+  });
+
+  it("refuses anything but nine digits", () => {
+    expect(parseDeepLink("#/?ship=")).toBeNull();
+    expect(parseDeepLink("#/?ship=23099900")).toBeNull();
+    expect(parseDeepLink("#/?ship=2309990011")).toBeNull();
+    expect(parseDeepLink("#/?ship=23099900x")).toBeNull();
+  });
+
+  it("tells two ships apart", () => {
+    const a = { kind: "ship", mmsi: 230999001 } as const;
+    expect(sameSelection(a, { ...a })).toBe(true);
+    expect(sameSelection(a, { kind: "ship", mmsi: 230999002 })).toBe(false);
+  });
+});

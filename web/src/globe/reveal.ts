@@ -6,7 +6,7 @@
 // Every height is a share of the landing height, which changes with the window (framing.ts, homeHeight).
 
 export type Drawer = "layers" | "events" | "satellites" | "places";
-export type CardKind = "point" | "satellite" | "object" | "event" | "family";
+export type CardKind = "point" | "satellite" | "object" | "event" | "family" | "ship";
 
 export interface RevealInput {
   drawer: Drawer | null;

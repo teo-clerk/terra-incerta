@@ -1,5 +1,5 @@
 // What the card shows, the trail the Back button walks, and the URL that shares it: #/?sat=60989,
-// #/?event=usgs-us7000ty43 or #/?lat=40.83&lon=14.14&name=Campi%20Flegrei. Anything malformed in a link is ignored,
+// #/?event=usgs-us7000ty43, #/?ship=230999001 or #/?lat=40.83&lon=14.14&name=Campi%20Flegrei. Anything malformed in a link is ignored,
 // never guessed at.
 
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -20,6 +20,7 @@ const FAMILY_ID = /^[A-Za-z0-9_.:-]{1,64}$/;
 export type Selection =
   | { kind: "satellite"; norad: number }
   | { kind: "family"; family: FamilyName; id: string }
+  | { kind: "ship"; mmsi: number }
   | { kind: "object"; feed: FeedName; norad: number }
   | { kind: "event"; id: string }
   | { kind: "point"; place: Place };
@@ -29,6 +30,8 @@ const OBJECT_PARAM: Record<FeedName, string> = { catalogue: "object", starlink: 
 /** The files a link may open. Starlink's is not drawn (it failed the frame gate), so its links open nothing. */
 const LINKED_FEEDS: readonly FeedName[] = ["catalogue"];
 const NORAD = /^\d{1,7}$/;
+/** A ship's (or a search-and-rescue aircraft's) Maritime Mobile Service Identity: nine digits. */
+const MMSI = /^\d{9}$/;
 
 const MAX_HISTORY = 20;
 const MAX_NAME = 80;
@@ -56,6 +59,8 @@ export function parseDeepLink(hash: string): Selection | null {
     const id = params.get(family);
     if (id !== null) return FAMILY_ID.test(id) ? { kind: "family", family, id } : null;
   }
+  const ship = params.get("ship");
+  if (ship !== null) return MMSI.test(ship) ? { kind: "ship", mmsi: Number(ship) } : null;
   const event = params.get("event");
   if (event !== null) return EVENT_ID.test(event) ? { kind: "event", id: event } : null;
   const sightId = params.get("sight");
@@ -79,6 +84,7 @@ export function deepLink(sel: Selection | null): string {
   if (sel.kind === "object") return `#/?${OBJECT_PARAM[sel.feed]}=${sel.norad}`;
   if (sel.kind === "event") return `#/?event=${encodeURIComponent(sel.id)}`;
   if (sel.kind === "family") return `#/?${sel.family}=${encodeURIComponent(sel.id)}`;
+  if (sel.kind === "ship") return `#/?ship=${sel.mmsi}`;
   if (sel.place.sight) return `#/?sight=${encodeURIComponent(sel.place.sight)}`;
   const params = new URLSearchParams({ lat: sel.place.lat.toFixed(COORD_DIGITS), lon: sel.place.lon.toFixed(COORD_DIGITS), name: sel.place.name });
   return `#/?${params.toString()}`;
@@ -90,6 +96,7 @@ export function sameSelection(a: Selection | undefined, b: Selection): boolean {
   if (a.kind === "object" && b.kind === "object") return a.feed === b.feed && a.norad === b.norad;
   if (a.kind === "event" && b.kind === "event") return a.id === b.id;
   if (a.kind === "family" && b.kind === "family") return a.family === b.family && a.id === b.id;
+  if (a.kind === "ship" && b.kind === "ship") return a.mmsi === b.mmsi;
   if (a.kind === "point" && b.kind === "point") {
     return Math.abs(a.place.lat - b.place.lat) < SAME_POINT_DEG && Math.abs(a.place.lon - b.place.lon) < SAME_POINT_DEG
       && (a.place.sight ?? null) === (b.place.sight ?? null);

@@ -12,12 +12,19 @@ const ship = (over: Partial<ShipReport> = {}, fixes = [{ atMs: T - 60_000, lat: 
 
 describe("shipMarkAt", () => {
   it("draws a ship at its newest report, full strength while fresh, pointing along its heading", () => {
-    expect(shipMarkAt(ship(), T + 60_000, T + 60_000)).toEqual({ lat: 60, lon: 25, directionDeg: 85, alpha: 1, ageMs: 60_000 });
+    expect(shipMarkAt(ship(), T + 60_000, T + 60_000)).toMatchObject({ lat: 60, lon: 25, directionDeg: 85, alpha: 1, ageMs: 60_000 });
+  });
+
+  it("reaches as far as it could have gone since its newest report at its speed, and not between two reports", () => {
+    // 12 knots for 10 minutes: 2 nautical miles, 3.704 km.
+    expect(shipMarkAt(ship(), T + 600_000, T + 600_000)!.reachKm).toBeCloseTo(3.704, 6);
+    expect(shipMarkAt(ship(), T - 30_000, T + 600_000)!.reachKm).toBeNull();
+    expect(shipMarkAt(ship({ speedKn: null }), T + 600_000, T + 600_000)!.reachKm).toBeNull();
   });
 
   it("with the clock ahead of now, keeps each ship where it last reported, aged by the time now", () => {
     // The clock plays at 60 times by default: an hour ahead within a minute. There is nothing from the future to show.
-    expect(shipMarkAt(ship(), T + 3 * KEEP_SILENT_MS, T + 60_000)).toEqual({ lat: 60, lon: 25, directionDeg: 85, alpha: 1, ageMs: 60_000 });
+    expect(shipMarkAt(ship(), T + 3 * KEEP_SILENT_MS, T + 60_000)).toMatchObject({ lat: 60, lon: 25, directionDeg: 85, alpha: 1, ageMs: 60_000 });
     expect(shipMarkAt(ship(), T + 3 * KEEP_SILENT_MS, T + KEEP_SILENT_MS + 1)).toBeNull();
   });
 

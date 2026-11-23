@@ -17,7 +17,12 @@ export interface ShipMark {
   alpha: number;
   /** How old, by the clock, the report drawn is. */
   ageMs: number;
+  /** How far it could have gone since its newest report at its reported speed (km), drawn as a ring there; null
+   * between two reports (both are known) or when no speed is believed. */
+  reachKm: number | null;
 }
+
+const KNOT_MPS = 1852 / 3600;
 
 /** The direction a ship points: its heading, else its course while it moves. Its newest report's, whatever the time. */
 function directionOf(ship: Ship): number | null {
@@ -35,10 +40,12 @@ export function shipMarkAt(ship: Ship, tMs: number, nowMs: number): ShipMark | n
   const fix = fixAtOrBefore(ship.fixes, at);
   if (!fix) return null;
   const ageMs = at - fix.atMs;
-  const ink = movingInk({ ageMs, speedMps: null, limitMs: KEEP_SILENT_MS });
+  const held = fix === ship.fixes[ship.fixes.length - 1];
+  const speed = held && ship.last.speedKn !== null ? ship.last.speedKn * KNOT_MPS : null;
+  const ink = movingInk({ ageMs, speedMps: speed, limitMs: KEEP_SILENT_MS });
   const where = ink.draw ? shipPositionAt(ship.fixes, at) : null;
   if (!where) return null;
-  return { lat: where.lat, lon: where.lon, directionDeg: directionOf(ship), alpha: ink.alpha, ageMs };
+  return { lat: where.lat, lon: where.lon, directionDeg: directionOf(ship), alpha: ink.alpha, ageMs, reachKm: ink.reachKm };
 }
 
 const hhmm = (ms: number) => new Date(ms).toISOString().slice(11, 16);

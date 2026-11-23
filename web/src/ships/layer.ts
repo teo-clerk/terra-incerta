@@ -1,14 +1,25 @@
-// Ships on the globe (fusion phase 7, stage 1): one billboard each in the ship ink, an arrow along its heading (shape,
-// not colour alone) or a dot when it gives no direction, faded as its report ages; drawn at the clock's time from the
-// reports seen this visit (marks.ts). One collection for every ship, so a poll or a clock step touches no entity.
+// Ships on the globe (fusion phase 7, stages 1 and 2): one billboard each in the ship ink, an arrow along its heading
+// (shape, not colour alone) or a dot when it gives no direction, faded as its report ages; drawn at the clock's time
+// from the reports seen this visit (marks.ts). One collection for every ship, so a poll or a clock step touches no
+// entity. The selected ship is drawn larger, with a ring as wide as it could have gone since its newest report, in a
+// pale wash of its own ink (the shared uncertainty rule, as a cyclone's cone is).
 
-import { Cartesian3, Color, NearFarScalar } from "@cesium/core";
-import { BillboardCollection, Credit, VerticalOrigin, type Billboard, type CesiumWidget } from "@cesium/engine";
+import { Cartesian3, Color, Ellipsoid, EllipsoidalOccluder, NearFarScalar } from "@cesium/core";
+import {
+  BillboardCollection, CallbackPositionProperty, CallbackProperty, ColorMaterialProperty, Credit, SceneTransforms, VerticalOrigin,
+  type Billboard, type CesiumWidget, type Entity,
+} from "@cesium/engine";
+import type { ScreenPoint } from "../globe/picking";
 import { FAMILY_INK, INK } from "../globe/ink";
 import type { Fleet } from "./ais";
 import { shipMarkAt, type ShipMark } from "./marks";
 
 const MARK_PX = 14;
+const SELECTED_SCALE = 1.5;
+/** At most this many ships are offered under a pointer. */
+const MAX_NEAR = 10;
+const RING_FILL_ALPHA = 0.12;
+const RING_EDGE_ALPHA = 0.75;
 const DENSITY = 2;
 /** Smaller far off, so a harbour seen from orbit is not one blot. */
 const BY_DISTANCE = new NearFarScalar(2.0e5, 1.0, 6.0e6, 0.5);
@@ -26,9 +37,24 @@ const scratchColor = new Color();
 export interface ShipsDrawn {
   shown: number;
   marks: (ShipMark & { mmsi: number })[];
+  /** Where each drawn ship is on screen (those on the Earth's near side). */
+  points: ShipHit[];
+  /** The ship drawn larger, and its ring's radius (km) when one is drawn. */
+  selected: number | null;
+  ringKm: number | null;
+}
+
+export interface ShipHit extends ScreenPoint {
+  d: number;
 }
 
 export interface ShipLayer {
+  /** The ships drawn within ``radius`` px of a window point, nearest first. */
+  near: (x: number, y: number, radius: number) => ShipHit[];
+  /** Draws a ship larger, with its ring; null for none. */
+  highlight: (mmsi: number | null) => void;
+  /** A ship's mark as last drawn, or null when it is not drawn. */
+  markOf: (mmsi: number) => ShipMark | null;
   setFleet: (fleet: Fleet) => void;
   /** The clock's time, and the time now on Digitraffic's clock (the hook's, refreshed while the clock is paused). */
   setTime: (atMs: number, nowMs: number) => void;
@@ -82,9 +108,27 @@ export function addShips(viewer: CesiumWidget): ShipLayer {
   let atMs = Date.now();
   let nowMs = atMs;
   let marks: (ShipMark & { mmsi: number })[] = [];
+  const byMmsi = new Map<number, ShipMark>();
+  let selected: number | null = null;
+  const ink = Color.fromCssColorString(FAMILY_INK.ship);
+  const ringOf = () => (selected === null ? null : byMmsi.get(selected) ?? null);
+  const reachM = () => Math.max(1, (ringOf()?.reachKm ?? 0) * 1000);
+  const ring: Entity = viewer.entities.add({
+    id: "ship-ring",
+    position: new CallbackPositionProperty((_t, result) => {
+      const m = ringOf();
+      return m ? Cartesian3.fromDegrees(m.lon, m.lat, 0, undefined, result) : undefined;
+    }, false),
+    ellipse: {
+      show: new CallbackProperty(() => (ringOf()?.reachKm ?? 0) > 0, false),
+      semiMajorAxis: new CallbackProperty(reachM, false), semiMinorAxis: new CallbackProperty(reachM, false), height: 0,
+      material: new ColorMaterialProperty(ink.withAlpha(RING_FILL_ALPHA)), outline: true, outlineColor: ink.withAlpha(RING_EDGE_ALPHA),
+    },
+  });
 
   const draw = () => {
     const next: (ShipMark & { mmsi: number })[] = [];
+    byMmsi.clear();
     for (const [mmsi, board] of boards) {
       const ship = fleet.get(mmsi);
       const mark = ship ? shipMarkAt(ship, atMs, nowMs) : null;
@@ -99,13 +143,32 @@ export function addShips(viewer: CesiumWidget): ShipLayer {
       board.alignedAxis = mark.directionDeg === null ? Cartesian3.ZERO : northAt(mark.lat, mark.lon, scratchNorth);
       board.rotation = mark.directionDeg === null ? 0 : -mark.directionDeg * RAD;
       board.color = Color.fromAlpha(Color.WHITE, mark.alpha, scratchColor);
+      board.scale = mmsi === selected ? SELECTED_SCALE : 1;
       next.push({ mmsi, ...mark });
+      byMmsi.set(mmsi, mark);
     }
     marks = next;
     viewer.scene.requestRender();
   };
 
+  /** The drawn ships within ``radius`` px of a window point, nearest first. */
+  const within = (x: number, y: number, radius: number): ShipHit[] => {
+    const { scene, camera } = viewer;
+    const occluder = new EllipsoidalOccluder(Ellipsoid.WGS84, camera.positionWC);
+    const hits: ShipHit[] = [];
+    for (const [mmsi, m] of byMmsi) {
+      const at = Cartesian3.fromDegrees(m.lon, m.lat, 0, undefined, scratchPosition);
+      const win = occluder.isPointVisible(at) ? SceneTransforms.worldToWindowCoordinates(scene, at) : undefined;
+      const d = win ? Math.hypot(win.x - x, win.y - y) : Number.POSITIVE_INFINITY;
+      if (win && d <= radius) hits.push({ id: `ship-${mmsi}`, kind: "ship", label: `Ship ${mmsi}`, x: win.x, y: win.y, d });
+    }
+    return hits.sort((a, b) => a.d - b.d);
+  };
+
   return {
+    near: (x, y, radius) => within(x, y, radius).slice(0, MAX_NEAR),
+    highlight: (mmsi) => { selected = mmsi; draw(); },
+    markOf: (mmsi) => byMmsi.get(mmsi) ?? null,
     setFleet: (f) => {
       fleet = f;
       for (const [mmsi, board] of boards) {
@@ -119,10 +182,14 @@ export function addShips(viewer: CesiumWidget): ShipLayer {
       draw();
     },
     setTime: (at, now) => { atMs = at; nowMs = now; draw(); },
-    drawn: () => ({ shown: marks.length, marks }),
+    drawn: () => {
+      const ring = ringOf()?.reachKm ?? null;
+      return { shown: marks.length, marks, points: within(0, 0, Number.POSITIVE_INFINITY), selected, ringKm: ring !== null && ring > 0 ? ring : null };
+    },
     stop: () => {
       if (viewer.isDestroyed()) return;
       viewer.creditDisplay.removeStaticCredit(CREDIT);
+      viewer.entities.remove(ring);
       viewer.scene.primitives.remove(collection);
       viewer.scene.requestRender();
     },

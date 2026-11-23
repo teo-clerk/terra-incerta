@@ -60,6 +60,7 @@ export function ShipsRow({ on, state, onToggle, onRetry }: Props) {
             <p>
               Your browser asks Digitraffic directly, so it sees your IP address and the time, as any website does, this
               site's address (every request from one site to another carries it), and a generic name for this page.
+              Opening a ship's card asks for that ship's name and type, so Digitraffic sees which ship you opened.
               Nothing else of yours, no place you look at and no cookie, is sent.
             </p>
             <dl className="meta">

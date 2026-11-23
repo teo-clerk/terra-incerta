@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Request } from "@playwright/test";
-import { openGlobe, seriousProblems } from "./globe-helpers";
+import { card, openGlobe, seriousProblems } from "./globe-helpers";
 
 // Ships from Digitraffic (fusion phase 7, stage 1): nothing is asked of it before the switch; once on, the browser
 // asks it, saying who is asking and nothing of the visitor's; ships are drawn at the clock's time from their reports,
@@ -140,4 +140,106 @@ test("turning the switch off stops the asking and takes the ships and their cred
   const after = asked.length;
   await page.waitForTimeout(1_500);
   expect(asked.length).toBe(after);
+});
+
+// Stage 2: a ship's card, its details asked of Digitraffic once on opening, its ring, Follow, and its link.
+const VESSEL = /^https:\/\/meri\.digitraffic\.fi\/api\/ais\/v1\/vessels\/(\d+)$/;
+const FRESH = 230999001;
+
+/** Answers Digitraffic's vessel details for the fresh ship (404 for any other); records each request's MMSI. */
+async function serveVessels(page: Page): Promise<number[]> {
+  const asked: number[] = [];
+  await page.route(VESSEL, (route) => {
+    const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "Digitraffic-User" };
+    if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
+    const mmsi = Number(VESSEL.exec(route.request().url())![1]);
+    asked.push(mmsi);
+    if (mmsi !== FRESH) return route.fulfill({ status: 404, body: "", headers: cors });
+    return route.fulfill({
+      headers: cors,
+      json: {
+        mmsi, name: "TEST CARRIER", callSign: "OH1234", imo: 9260275, shipType: 70, destination: "HELSINKI", draught: 72,
+        eta: (11 << 16) | (25 << 11) | (6 << 6) | 30, referencePointA: 100, referencePointB: 20, referencePointC: 10, referencePointD: 10,
+        posType: 1, timestamp: Date.now(),
+      },
+    });
+  });
+  return asked;
+}
+
+/** Clicks a drawn ship where it is on screen. */
+async function clickShip(page: Page, mmsi: number) {
+  await page.evaluate(() => window.__eoatlas!.lookFrom(24.9, 60.1, 600));
+  await expect.poll(async () => (await drawn(page))?.points.some((p) => p.id === `ship-${mmsi}`) ?? false).toBe(true);
+  const at = (await drawn(page))!.points.find((p) => p.id === `ship-${mmsi}`)!;
+  const box = (await page.locator(".cesium-widget canvas").boundingBox())!;
+  await page.mouse.click(box.x + at.x, box.y + at.y);
+}
+
+test("a ship clicked opens its card: its crew's details asked once, how far it could have gone, and Follow", async ({ page }) => {
+  await serveShips(page);
+  const vessels = await serveVessels(page);
+  await openGlobe(page);
+  await shipsSwitch(page, true);
+  await expect.poll(async () => (await drawn(page))?.shown ?? 0).toBe(3);
+  await page.getByRole("button", { name: "Pause the clock" }).click();
+  expect(vessels).toEqual([]);
+  await clickShip(page, FRESH);
+
+  const opened = card(page, "TEST CARRIER");
+  await expect(opened).toBeVisible();
+  await expect(opened).toContainText("Cargo ship");
+  await expect(opened).toContainText("12 knots (22 km/h) on course 095°, under way using its engine.");
+  await expect(opened).toContainText("HELSINKI");
+  await expect(opened).toContainText("25 Nov, 06:30 UTC");
+  await expect(opened).toContainText("120 m × 20 m");
+  expect(page.url()).toContain(`#/?ship=${FRESH}`);
+  expect(vessels).toEqual([FRESH]);
+  // Drawn larger, with a ring as far as 12 knots goes in the minute or so since its report.
+  await expect.poll(async () => (await drawn(page))?.selected).toBe(FRESH);
+  await expect.poll(async () => (await drawn(page))?.ringKm ?? 0).toBeGreaterThan(0.3);
+  await expect(opened).toContainText(/it could be up to \d+\.\d km from where it reported/);
+
+  await opened.getByRole("button", { name: "Follow it" }).click();
+  await expect.poll(() => page.evaluate(() => window.__eoatlas!.trackedId())).toBe(`follow-ship-${FRESH}`);
+  await expect(opened.getByRole("button", { name: "Stop following" })).toHaveAttribute("aria-pressed", "true");
+  await opened.getByRole("button", { name: "Stop following" }).click();
+  await expect.poll(() => page.evaluate(() => window.__eoatlas!.trackedId())).toBeNull();
+
+  // Closed and opened again: its details are not asked twice.
+  await opened.getByRole("button", { name: /close/i }).click();
+  await clickShip(page, FRESH);
+  await expect(card(page, "TEST CARRIER")).toBeVisible();
+  expect(vessels).toEqual([FRESH]);
+  expect(seriousProblems()).toEqual([]);
+});
+
+test("a ship's link opened with ships off asks Digitraffic nothing until they are turned on from its card", async ({ page }) => {
+  const asked = await serveShips(page);
+  const vessels = await serveVessels(page);
+  await openGlobe(page, `/#/?ship=${FRESH}`);
+  const off = card(page, `Ship ${FRESH}`);
+  await expect(off).toContainText("Ships are off, so this ship is not shown.");
+  await expect(off).toContainText("Turning them on asks meri.digitraffic.fi");
+  await page.waitForTimeout(500);
+  expect(asked).toHaveLength(0);
+  expect(vessels).toHaveLength(0);
+
+  await off.getByRole("button", { name: "Turn ships on" }).click();
+  await expect(card(page, "TEST CARRIER")).toBeVisible();
+  expect(asked.length).toBeGreaterThan(0);
+  // Flown to once it is drawn.
+  await expect.poll(() => page.evaluate(() => window.__eoatlas!.cameraHeightKm()), { timeout: 15_000 }).toBeLessThan(400);
+  await page.getByRole("button", { name: "Layers", exact: true }).click();
+  await expect(page.locator("#drawer").getByLabel(SHIPS)).toBeChecked();
+});
+
+test("a link to a ship Digitraffic has not heard from within the hour says so", async ({ page }) => {
+  await serveShips(page);
+  await serveVessels(page);
+  await openGlobe(page);
+  await shipsSwitch(page, true);
+  await expect.poll(async () => (await drawn(page))?.shown ?? 0).toBe(3);
+  await page.evaluate(() => { window.location.hash = "#/?ship=276999004"; });
+  await expect(card(page, "Ship 276999004")).toContainText("Digitraffic has had no report of it within the hour");
 });
