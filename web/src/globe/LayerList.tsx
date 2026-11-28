@@ -6,9 +6,12 @@ import type { ReactNode } from "react";
 import { hostOf, mayAsk, press } from "../layers/ask";
 import { exclusiveGroup, listed, partsOf } from "../layers/choice";
 import { dayWords, shownWords, tokenWords, type Shown } from "../layers/days";
-import { ageText, layerAge, resolutionText } from "../lib/format";
+import { madeOn } from "../layers/thumbs";
+import { titleParts } from "../layers/titleParts";
+import { ageText, formatDate, layerAge, resolutionText } from "../lib/format";
 import type { Category, Layer } from "../lib/types";
 import { OriginBadge, safeHref } from "../ui/OriginBadge";
+import { LayerThumb } from "./LayerThumb";
 
 type Props = {
   layers: Layer[];
@@ -78,16 +81,19 @@ function LayerCard({ layer, on, alpha, isFailing, date, names, describedBy, isHe
   // The page's own names and borders are held back on the landing globe (globe/reveal.ts): say when they appear.
   const summary = [date, layer.resolution_m ? `${resolutionText(layer.resolution_m)} pixels` : null,
     drawn ? "shown as you come closer, and while this list is open" : null].filter(Boolean).join(" · ");
+  // The source and pixel size in a title's bracket are drawn quieter; the label's text, and so its name, is unchanged.
+  const title = titleParts(layer.title);
   return (
     <li className={on ? "layer-card on" : "layer-card"}>
       <div className="layer-title">
         <input id={inputId} type="checkbox" className="switch" checked={on} disabled={isHeld}
           aria-describedby={[asks ? askId : null, isHeld ? heldId : null, describedBy].filter(Boolean).join(" ") || undefined}
           onChange={(e) => onToggle(press(layer, on, e.target.checked).on)} />
-        <label htmlFor={inputId}>{layer.title}</label>
+        <label htmlFor={inputId}>{title.name}{title.more && <span className="title-more">{title.more}</span>}</label>
         <OriginBadge origin={layer.origin} />
         {stale && <span className="badge badge-stale">Stale</span>}
       </div>
+      <LayerThumb id={layer.id} />
       <p className="layer-line">{summary}</p>
       {asks && (
         <p className="layer-line" id={askId}>
@@ -144,6 +150,9 @@ export function LayerList({ layers, enabled, opacity, failing, shown, loading, s
         );
       })}
       {children}
+      <p className="drawer-note thumbs-note">
+        The small pictures were made from this globe on {formatDate(madeOn)}; the street map's is a drawing. The globe shows the newest data.
+      </p>
     </div>
   );
 }

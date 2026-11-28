@@ -129,6 +129,11 @@ export default function About({ registry, elements }: Props) {
           public with attribution requested. Contains modified NOAA GFS data: the wind is rounded to 0.1 m/s, and between
           the forecast's steps it is blended here.
         </li>
+        <li>
+          <strong>The small pictures in the Layers drawer</strong>: examples photographed from this globe, so from the
+          sources above and under their credits; they ship with the site and ask no other host. The street map&rsquo;s is a
+          drawing, not a copy of its tiles. The globe itself always shows the newest data.
+        </li>
       </ul>
       <p className="small faint">
         Launches, perimeters, fire detections, cyclones and the wind are fetched by the site&rsquo;s scheduled jobs and served from this

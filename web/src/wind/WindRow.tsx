@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import { OriginBadge } from "../ui/OriginBadge";
 import { WIND_STATUS, type WindState } from "./useWind";
+import { LayerThumb } from "../globe/LayerThumb";
 
 type Props = {
   on: boolean;
@@ -33,6 +34,7 @@ export function WindRow({ on, state, onToggle, onRetry }: Props) {
             <label htmlFor="layer-wind">Wind at 10 m</label>
             <OriginBadge origin="forecast" />
           </div>
+          <LayerThumb id="wind" />
           <p className="layer-line">NOAA's global forecast, steps three hours apart, blended to the clock's time · 1° grid (about 110 km)</p>
           <p className="visually-hidden" role="status">{on ? WIND_STATUS[state] : ""}</p>
           {on && (state === "failed" || loading) && (

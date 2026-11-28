@@ -4,6 +4,7 @@
 
 import { AIRCRAFT_STATUS, type AircraftState } from "../aircraft/useAircraft";
 import { GNSS_STATUS, type GnssState } from "./useGnss";
+import { LayerThumb } from "../globe/LayerThumb";
 
 type Row<S> = {
   on: boolean;
@@ -27,6 +28,7 @@ function AircraftRow({ on, state, onToggle, onRetry }: Row<AircraftState>) {
         <label htmlFor="layer-aircraft">Aircraft over Europe</label>
         <span className="badge badge-official" title="Each aircraft's own report of where it was, as adsb.lol's receivers heard it.">Reported</span>
       </div>
+      <LayerThumb id="aircraft" />
       <p className="layer-line">A still picture from one scan every three hours, each aircraft where it was heard · up to three hours old</p>
       <p className="visually-hidden" role="status">{on ? AIRCRAFT_STATUS[state] : ""}</p>
       {on && state === "failed" && (
@@ -62,6 +64,7 @@ function GnssRow({ on, state, onToggle, onRetry }: Row<GnssState>) {
             <label htmlFor="layer-gnss">Navigation reported by aircraft</label>
             <span className="badge badge-official" title="What aircraft reported of their own navigation, as adsb.lol's receivers heard it.">Reported</span>
           </div>
+          <LayerThumb id="gnss" />
           <p className="layer-line">Where aircraft over Europe reported low navigation accuracy, one scan every three hours · cells of about 14,600 km²</p>
           <p className="visually-hidden" role="status">{on ? GNSS_STATUS[state] : ""}</p>
           {on && state === "failed" && (

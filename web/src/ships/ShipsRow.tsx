@@ -3,6 +3,7 @@
 // the page's one live region for the ships (GlobeView.tsx), not here: the plate may be on screen too.
 
 import type { ShipsState } from "./useShips";
+import { LayerThumb } from "../globe/LayerThumb";
 
 type Props = {
   on: boolean;
@@ -30,6 +31,7 @@ export function ShipsRow({ on, state, onToggle, onRetry }: Props) {
             <label htmlFor="layer-ships">Ships around Finland and the Baltic</label>
             <span className="badge badge-official" title="Each ship's own report of where it is, as Digitraffic received it.">Reported</span>
           </div>
+          <LayerThumb id="ships" />
           <p className="layer-line">Live AIS reports, each ship drawn where it last said it was · up to an hour old</p>
           <p className="layer-line" id="layer-ships-asks">
             {on

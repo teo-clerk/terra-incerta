@@ -3,6 +3,7 @@
 // from this site; only a card, once opened, asks Digitraffic for a picture.
 
 import { CAMERAS_STATUS, type CamerasState } from "./useCameras";
+import { LayerThumb } from "../globe/LayerThumb";
 
 type Props = {
   on: boolean;
@@ -25,6 +26,7 @@ export function CamerasRow({ on, state, onToggle, onRetry }: Props) {
             <label htmlFor="layer-cameras">Road cameras in Finland</label>
             <span className="badge badge-official" title="Fintraffic's own cameras, as Digitraffic publishes them.">Official</span>
           </div>
+          <LayerThumb id="cameras" />
           <p className="layer-line">Fintraffic&rsquo;s road weather cameras · about a picture every 10 minutes, shown when a camera is opened</p>
           <p className="layer-line" id="layer-cameras-asks">
             {`Opening a camera asks ${HOST} for its newest picture, so it sees your IP address and which camera and view; until then your browser does not contact it.`}

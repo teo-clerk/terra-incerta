@@ -3,6 +3,7 @@
 
 import { OriginBadge } from "../ui/OriginBadge";
 import type { SkyState } from "./useSky";
+import { LayerThumb } from "../globe/LayerThumb";
 
 type Props = {
   on: boolean;
@@ -29,6 +30,7 @@ export function SkyRow({ on, locked, state, onToggle }: Props) {
             <label htmlFor="layer-sky">Stars and the Milky Way</label>
             <OriginBadge origin="official" />
           </div>
+          <LayerThumb id="sky" />
           <p className="layer-line">Catalogue of 1991, its 9,096 stars moved to the clock's date · the Milky Way's glow, photographed for ESO in 2009</p>
           {/* A status only while the sky is asked for; announced from a region kept mounted. */}
           <p className="visually-hidden" role="status">{on ? STATUS[state] : ""}</p>
