@@ -1,0 +1,32 @@
+{
+  "made": "2026-11-28",
+  "pictures": {
+    "aerosol_depth": "data/thumbs/aerosol_depth.jpg",
+    "aircraft": "data/thumbs/aircraft.jpg",
+    "black_marble_night": "data/thumbs/black_marble_night.jpg",
+    "cameras": "data/thumbs/cameras.jpg",
+    "gnss": "data/thumbs/gnss.jpg",
+    "goes_east_infrared": "data/thumbs/goes_east_infrared.jpg",
+    "meteosat_0_infrared": "data/thumbs/meteosat_0_infrared.jpg",
+    "meteosat_iodc_infrared": "data/thumbs/meteosat_iodc_infrared.jpg",
+    "natural_earth": "data/thumbs/natural_earth.jpg",
+    "natural_earth_names": "data/thumbs/natural_earth_names.jpg",
+    "osm_reference": "data/thumbs/osm_reference.svg",
+    "rain_rate": "data/thumbs/rain_rate.jpg",
+    "rain_rate_30min": "data/thumbs/rain_rate_30min.jpg",
+    "s2_cloudless_2016": "data/thumbs/s2_cloudless_2016.jpg",
+    "s2_cloudless_2017": "data/thumbs/s2_cloudless_2017.jpg",
+    "sea_ice": "data/thumbs/sea_ice.jpg",
+    "sea_temperature": "data/thumbs/sea_temperature.jpg",
+    "sea_temperature_anomaly": "data/thumbs/sea_temperature_anomaly.jpg",
+    "ships": "data/thumbs/ships.jpg",
+    "sky": "data/thumbs/sky.jpg",
+    "snow_cover": "data/thumbs/snow_cover.jpg",
+    "viirs_brightness_temperature": "data/thumbs/viirs_brightness_temperature.jpg",
+    "viirs_false_colour": "data/thumbs/viirs_false_colour.jpg",
+    "viirs_fires": "data/thumbs/viirs_fires.jpg",
+    "viirs_true_colour": "data/thumbs/viirs_true_colour.jpg",
+    "wind": "data/thumbs/wind.jpg",
+    "worldcover_2021": "data/thumbs/worldcover_2021.jpg"
+  }
+}

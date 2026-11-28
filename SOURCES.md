@@ -951,3 +951,24 @@ User-Agent and no personal detail in any request.
     CC BY-SA 4.0. Each shown photo names its authors (display names only, at most three, as text) and its licence.
   - **Not done.** No face or plate processing of any kind; no photo is kept; no author's other photos or sequence;
     360° photos are shown flat. God's Eye View's street-level and camera code gave ideas only; nothing was ported.
+
+## Addendum, 2026-11-28 (the Layers drawer's small pictures)
+
+- **What they are.** Each row of the Layers drawer shows a 38 px picture of what that row draws: a photograph of this
+  app's own globe, taken by `make thumbs` (`web/scripts/layer-thumbs.mjs`) from a local build with that row on and
+  whatever would cover it off. The files ship with the site (`web/public/data/thumbs/`, each under 12 kB), are asked for
+  only while the Layers drawer is open, and ask no other host; the CSP is unchanged. The drawer names the day they were
+  made (`web/src/layers/thumbs.json`) and says the globe shows the newest data.
+- **What they show.** The picture rows show the clock's instant 2026-11-25 12:00 UTC (the daily pictures' day). The
+  ships are Digitraffic's live AIS at the moment of the run, asked for once from the maintainer's machine as the app
+  itself asks; aircraft, the GPS interference cells and the road cameras come from the committed sample feeds, so no
+  adsb.lol scan and no camera picture was asked for. The script bars the browser from adsb.lol, OpenStreetMap's tiles,
+  every Panoramax host, Element 84 and Digitraffic's camera pictures: a request to one stops the run.
+- **Credits.** Each picture is a reduced view of its row's own sources and carries that row's credit and licence, which
+  the row names one press deeper, under "What it is, and how sure" (NASA and NOAA open data; CC BY 4.0 for ESA WorldCover, EOX's cloudless mosaics, EUMETSAT
+  Meteosat with its year, Digitraffic's ships, Fintraffic's cameras and the sky's ESO/S. Brunier Milky Way and Yale
+  Bright Star Catalogue; Natural Earth in the public domain; adsb.lol's ODbL 1.0 data as a produced work). About's
+  sources list says the same in one line.
+- **The street map's is a drawing.** OpenStreetMap's tile policy forbids keeping or bulk-downloading its tiles, and the
+  licence on the tiles' cartography was not checked, so the row's picture is a small drawing in the app's own colours
+  (`osm_reference.svg`), not a tile, and the drawer says so.

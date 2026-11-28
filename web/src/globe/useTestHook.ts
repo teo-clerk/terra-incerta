@@ -50,6 +50,10 @@ declare global {
       lookFrom: (lon: number, lat: number, heightKm: number) => void;
       satellitePoints: () => ScreenPoint[];
       eventPoints: () => ScreenPoint[];
+      /** The satellites', events', catalogue objects' and families' marks within ``radius`` canvas pixels of (x, y), so
+       * the layer pictures (scripts/layer-thumbs.mjs) can be cut where none is drawn. Ships, aircraft and cameras have
+       * their own readers above. */
+      marksNear: (x: number, y: number, radius: number) => ScreenPoint[];
       /** Each drawn catalogue file's counts (catalogue/layer.ts), and its drawn objects on the near side, projected. */
       catalogue: () => { stats: Partial<Record<string, CatalogueStats>>; points: ScreenPoint[] };
       /** Shown satellite names with letters still drawn as gaps, and those letters. Cesium adds a letter to its atlas the
@@ -178,6 +182,13 @@ export function useTestHook(viewer: CesiumWidget | null, layers: Layers, refresh
       clockMs: () => JulianDate.toDate(viewer.clock.currentTime).getTime(),
       satellitePoints: () => layersRef.current.satellites?.screenPoints() ?? [],
       eventPoints: () => layersRef.current.events?.screenPoints() ?? [],
+      marksNear: (x, y, radius) => {
+        const { satellites, events, objects, families } = layersRef.current;
+        const drawn = [...(satellites?.screenPoints() ?? []), ...(events?.screenPoints() ?? [])]
+          .filter((p) => Math.hypot(p.x - x, p.y - y) <= radius);
+        const near = [...objects, ...families].flatMap((l) => l.near(x, y, radius)).map(({ id, kind, label, x: px, y: py }) => ({ id, kind, label, x: px, y: py }));
+        return [...drawn, ...near];
+      },
       catalogue: () => {
         const objects = layersRef.current.objects;
         return { stats: Object.fromEntries(objects.map((l) => [l.feed, l.stats()])), points: objects.flatMap((l) => l.screenPoints()) };

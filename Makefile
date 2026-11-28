@@ -2,7 +2,7 @@
 PY      := uv run --no-sync
 WEB     := cd web &&
 
-.PHONY: help install test lint cov synth arena-synth lab registry places basemap legends elements feeds event-feeds gdacs-feed s2-fixtures s2-oracle s2-ledger web-install web-test web-build e2e bundle-audit check wind-feed air-feed cameras-feed refresh
+.PHONY: help install test lint cov synth arena-synth lab registry places basemap legends elements feeds event-feeds gdacs-feed s2-fixtures s2-oracle s2-ledger web-install web-test web-build e2e bundle-audit check wind-feed air-feed cameras-feed refresh thumbs
 
 help:            ## list targets
 	@grep -E '^[a-z0-9-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*## /\t/'
@@ -41,6 +41,9 @@ basemap:         ## NETWORK: download Natural Earth borders, coastlines and coun
 
 legends:         ## NETWORK: fetch the GIBS colormaps the registry names into web/public/data/legends.json
 	$(PY) eoatlas-legends
+
+thumbs:          ## NETWORK: photograph each Layers row on a running build (THUMBS_FROM, default 127.0.0.1:4173; ONLY=id,id retakes some)
+	$(WEB) node scripts/layer-thumbs.mjs
 
 s2-fixtures:     ## UTM vectors (pyproj) and the end-to-end COGs for the in-browser Sentinel-2 reader
 	$(PY) eoatlas-s2fixtures utm
