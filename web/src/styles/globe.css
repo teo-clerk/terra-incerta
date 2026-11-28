@@ -7,10 +7,14 @@
   --card-w: min(410px, calc(100% - 2 * var(--gutter)));
   /* Where chrome pinned to the top starts (below the header), and the sizes the phone stacks under it. */
   --top: calc(var(--header-h) + var(--gutter)); --search-h: 44px; --tabs-h: 44px; --clock-h: 44px;
-  /* Left free at the bottom left under an open drawer, for the credits. */
+  /* Left free at the bottom left under the drawer: the corner's room, or under an open drawer only the credits' line. */
   --foot-room: 64px;
+  /* The credits' line, measured and set inline by useCreditsRoom; this is its height before that, or while hidden. */
+  --credits-h: 20px;
   position: relative; min-height: 0; height: 100%; overflow: hidden; background: var(--backdrop);
 }
+/* An open drawer hides the corner, so it reaches down to just above the credits (measured by useCreditsRoom). */
+.globe-wrap:is(.has-drawer, .drawer-leaving) { --foot-room: calc(var(--credits-h) + var(--s2)); }
 .globe { position: absolute; inset: 0; }
 /* The ring is drawn inside the canvas and starts below the header, which would otherwise hide its top edge. */
 .globe:focus-visible { outline: none; box-shadow: none; }

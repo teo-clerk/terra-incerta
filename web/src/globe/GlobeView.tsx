@@ -70,6 +70,7 @@ import { emptyAt, emptySentence } from "../feeds/spans";
 import { burnedKm2 } from "../sentinel2/severity";
 import { reveal, type Drawer } from "./reveal";
 import { useTestHook } from "./useTestHook";
+import { useCreditsRoom } from "./useCreditsRoom";
 import { useExit } from "../ui/exit";
 import { lookById, lookForKey, lookKindWords, lookPlate, measuredPlate, type LookId } from "../looks/looks";
 import { useLooks } from "../looks/useLooks";
@@ -117,6 +118,7 @@ function initialPlace(): Place {
 export default function GlobeView({ registry, elements }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const credits = useRef<HTMLDivElement>(null);
+  useCreditsRoom(credits);
   const viewer = useViewer(container, credits);
   // Whatever a render of this view changed in the scene gets drawn: the globe draws on demand (renderGovernor.ts).
   // A child component that changes the scene on its own state, with no input and no render here, must wake it itself.
