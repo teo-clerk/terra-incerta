@@ -30,13 +30,31 @@ test("the landing page asks for no row picture; the Layers drawer shows one, loa
   await openLayers(page);
   const rows = page.locator("#drawer .layer-card");
   await expect(rows).toHaveCount(LAYER_COUNT + HAND_WRITTEN.length);
-  const count = await rows.count();
-  for (let i = 0; i < count; i += 1) {
-    const picture = rows.nth(i).locator(".layer-thumb img");
-    await expect(picture).toHaveCount(1);
-    await picture.scrollIntoViewIfNeeded();
-    await expect.poll(() => picture.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
-  }
+  // One pass inside the page, scrolling only the drawer, waiting on each picture's own load or error. Playwright's
+  // scrollIntoViewIfNeeded waits for two frames with the same box, and the globe under SwiftShader draws about 2.5
+  // frames a second, so 27 rows cost about 28 s at best and failed the 90 s budget on a slower day (3.1 s a row,
+  // 28 Nov 2026). This pass does not wait on the globe's frame rate.
+  const pictures = await page.locator("#drawer").evaluate(async (drawer) => {
+    const loaded = (img: HTMLImageElement) => img.complete && img.naturalWidth > 0;
+    const settle = (img: HTMLImageElement) => new Promise<boolean>((resolve) => {
+      const timer = window.setTimeout(() => resolve(loaded(img)), 10_000);
+      const done = () => { window.clearTimeout(timer); resolve(loaded(img)); };
+      img.addEventListener("load", done, { once: true });
+      img.addEventListener("error", done, { once: true });
+      if (img.complete) done();
+    });
+    const results: { row: number; shown: boolean; src: string }[] = [];
+    const cards = [...drawer.querySelectorAll<HTMLElement>(".layer-card")];
+    for (const [row, card] of cards.entries()) {
+      const img = card.querySelector<HTMLImageElement>(".layer-thumb img");
+      if (!img) { results.push({ row, shown: false, src: "(no picture)" }); continue; }
+      drawer.scrollTop += card.getBoundingClientRect().top - drawer.getBoundingClientRect().top - 48;
+      results.push({ row, shown: await settle(img), src: img.getAttribute("src") ?? "" });
+    }
+    return results;
+  });
+  expect(pictures).toHaveLength(LAYER_COUNT + HAND_WRITTEN.length);
+  expect(pictures.filter((p) => !p.shown)).toEqual([]);
   const site = new URL(page.url()).origin;
   expect(asked.filter((url) => new URL(url).origin !== site)).toEqual([]);
   expect(seriousProblems()).toEqual([]);
@@ -79,8 +97,10 @@ test("on a laptop the open drawer shows no fewer whole rows than before, and the
     if (!drawer || !credits) return null;
     drawer.scrollTop = 0;
     const box = drawer.getBoundingClientRect();
+    // A row under the jump bar is not seen, so whole rows count from the bar's bottom.
+    const under = drawer.querySelector(".layer-jumps")?.getBoundingClientRect().bottom ?? box.top;
     const whole = [...drawer.querySelectorAll(".layer-card")]
-      .filter((c) => { const r = c.getBoundingClientRect(); return r.top >= box.top - 1 && r.bottom <= box.bottom + 1; }).length;
+      .filter((c) => { const r = c.getBoundingClientRect(); return r.top >= under - 1 && r.bottom <= box.bottom + 1; }).length;
     const column = document.querySelector(".hud-top")?.getBoundingClientRect();
     const line = credits.getBoundingClientRect();
     return { whole, columnBottom: column?.bottom ?? Infinity, creditsTop: line.top, creditsBottom: line.bottom, creditsHeight: line.height };

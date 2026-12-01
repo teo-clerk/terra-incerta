@@ -100,7 +100,7 @@ function GnssRow({ on, state, onToggle, onRetry }: Row<GnssState>) {
 export function AirRows({ aircraft, gnss }: { aircraft: Row<AircraftState>; gnss: Row<GnssState> }) {
   return (
     <section aria-labelledby="layers-air">
-      <h3 id="layers-air" className="drawer-h">In the air</h3>
+      <h3 id="layers-air" className="drawer-h" tabIndex={-1}>In the air</h3>
       <ul className="layer-list">
         <AircraftRow {...aircraft} />
         <GnssRow {...gnss} />

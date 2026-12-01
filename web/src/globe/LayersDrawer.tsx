@@ -7,7 +7,10 @@ import { CamerasRow } from "../cameras/CamerasRow";
 import { AirRows } from "../gnss/AirRows";
 import { ShipsRow } from "../ships/ShipsRow";
 import { SkyRow } from "../sky/SkyRow";
+import { listed } from "../layers/choice";
+import { jumpsFor } from "../layers/jumps";
 import { WindRow } from "../wind/WindRow";
+import { LayerJumps } from "./LayerJumps";
 import { LayerList } from "./LayerList";
 
 type Props = Omit<ComponentProps<typeof LayerList>, "children"> & {
@@ -18,13 +21,17 @@ type Props = Omit<ComponentProps<typeof LayerList>, "children"> & {
 };
 
 export default function LayersDrawer({ sky, wind, ships, jobs, ...list }: Props) {
+  // The bar comes first, a direct child of the scrolling drawer, so it sticks over the whole list.
   return (
-    <LayerList {...list}>
-      <SkyRow {...sky} />
-      <WindRow {...wind} />
-      <ShipsRow {...ships} />
-      <AirRows aircraft={jobs.aircraft} gnss={jobs.gnss} />
-      <CamerasRow {...jobs.cameras} />
-    </LayerList>
+    <>
+      <LayerJumps jumps={jumpsFor(listed(list.layers).map((l) => l.id))} />
+      <LayerList {...list}>
+        <SkyRow {...sky} />
+        <WindRow {...wind} />
+        <ShipsRow {...ships} />
+        <AirRows aircraft={jobs.aircraft} gnss={jobs.gnss} />
+        <CamerasRow {...jobs.cameras} />
+      </LayerList>
+    </>
   );
 }

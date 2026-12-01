@@ -136,7 +136,7 @@ export function LayerList({ layers, enabled, opacity, failing, shown, loading, s
         if (!inGroup.length) return null;
         return (
           <section key={g.category} aria-labelledby={`layers-${g.category}`}>
-            <h3 id={`layers-${g.category}`} className="drawer-h">{g.title}</h3>
+            <h3 id={`layers-${g.category}`} className="drawer-h" tabIndex={-1}>{g.title}</h3>
             <p className="drawer-note" id={`layers-${g.category}-note`}>{g.note}</p>
             <ul className="layer-list">
               {inGroup.map((layer) => (

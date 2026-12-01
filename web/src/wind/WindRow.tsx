@@ -26,7 +26,7 @@ export function WindRow({ on, state, onToggle, onRetry }: Props) {
   }, [state]);
   return (
     <section aria-labelledby="layers-wind">
-      <h3 id="layers-wind" className="drawer-h">Weather in motion</h3>
+      <h3 id="layers-wind" className="drawer-h" tabIndex={-1}>Weather in motion</h3>
       <ul className="layer-list">
         <li className={on ? "layer-card on" : "layer-card"}>
           <div className="layer-title">

@@ -102,9 +102,15 @@
   .brand-name { display: none; }
 }
 
-/* The narrowest windows (a small phone, or 400 % zoom): the four tabs drop their icons to stay on one line. */
+/* The narrowest windows (a small phone, or 400 % zoom): the four tabs drop their icons to stay on one line, and the
+   Layers drawer's six jump chips draw closer, so a 360 px phone keeps them on one line too. */
 @media (max-width: 380px) {
   .hud-tab svg { display: none; }
+  .layer-jump { padding: 0 7px; }
+}
+/* Forced colours give each chip a 1px outline; it comes out of the narrow padding too. */
+@media (max-width: 380px) and (forced-colors: active) {
+  .layer-jump { padding: 0 6px; }
 }
 
 /* A phone on its side: a half sheet reaches up over the clock, which steps aside while a sheet is open. */
