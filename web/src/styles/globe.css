@@ -228,6 +228,18 @@
   .layer-jumps::after { forced-color-adjust: none; background: CanvasText; }
 }
 
+/* A long section note: one line, its whole text one tap deeper, with the rows' disclosure chevron. */
+.note-more > summary { display: block; list-style: none; padding: 3px 0; cursor: pointer; }
+.note-more > summary::-webkit-details-marker { display: none; }
+.note-more > summary::before {
+  content: ""; display: inline-block; vertical-align: 2px; width: 6px; height: 6px; margin: 0 8px 0 1px;
+  border: solid var(--label-2); border-width: 0 1.5px 1.5px 0; border-radius: 1px; transform: rotate(-45deg);
+  transition: transform 200ms var(--ease-out);
+}
+.note-more[open] > summary::before { transform: rotate(45deg) translate(-1px, -1px); }
+.note-more > summary:hover { color: var(--label); }
+.note-more > p { margin: 4px 0 0; }
+
 /* ---- the invitation: today's story, at the foot of the left column, above the caption */
 .invitation {
   position: relative; display: grid; gap: 10px; width: 100%; padding: 14px 16px;

@@ -41,7 +41,10 @@ async function camerasOn(page: Page) {
   await page.getByRole("button", { name: "Layers", exact: true }).click();
   const box = page.locator("#drawer").getByLabel(SWITCH);
   await box.evaluate((e) => e.scrollIntoView({ block: "center" }));
-  await expect(page.locator("#layer-cameras-asks")).toContainText("Opening a camera asks weathercam.digitraffic.fi for its newest picture");
+  // The short line names the host and what it sees; the full sentence is in the row's disclosure.
+  await expect(page.locator("#layer-cameras-asks")).toContainText("Opening a camera shows weathercam.digitraffic.fi your IP address");
+  const card = page.locator("#drawer .layer-card", { has: page.locator("#layer-cameras") });
+  await expect(card).toContainText("Opening a camera asks weathercam.digitraffic.fi for its newest picture");
   await box.check();
   await page.getByRole("button", { name: "Layers", exact: true }).click();
 }
@@ -104,7 +107,8 @@ test("a picture that does not come is said, and can be asked again; an old one s
   await page.unroute(PICTURES);
   await servePictures(page, { takenMinAgo: 150 });
   await cam.getByRole("button", { name: "Try again" }).click();
-  await expect(cam.getByText(/^An old picture: taken at \d\d:\d\d UTC, 2 hours ago, as Digitraffic's server says\. The camera may be stopped\./)).toBeVisible();
+  // Between 00:00 and 02:30 UTC the picture was taken the day before, and the line names that day first.
+  await expect(cam.getByText(/^An old picture: taken at (?:\d{1,2} [A-Z][a-z]{2} \d{4}, )?\d\d:\d\d UTC, 2 hours ago, as Digitraffic's server says\. The camera may be stopped\./)).toBeVisible();
 });
 
 test("a link to a camera turns the cameras on and flies there, and asks for its picture only once pressed", async ({ page }) => {

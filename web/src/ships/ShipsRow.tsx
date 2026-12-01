@@ -33,10 +33,9 @@ export function ShipsRow({ on, state, onToggle, onRetry }: Props) {
           </div>
           <LayerThumb id="ships" />
           <p className="layer-line">Live AIS reports, each ship drawn where it last said it was · up to an hour old</p>
+          {/* The host is named in one line beside the switch; the whole sentence opens the disclosure below. */}
           <p className="layer-line" id="layer-ships-asks">
-            {on
-              ? `Your browser is asking ${HOST} for the ships about once a minute while this page is shown. Turning it off stops that and forgets the ships seen.`
-              : `Turning this on asks ${HOST} for the ships; until then your browser does not contact it.`}
+            {on ? `Asking ${HOST} about once a minute` : `Asks ${HOST} only when on`}
           </p>
           {on && (state === "failed" || state === "stale") && (
             <p className="caveat">
@@ -46,6 +45,11 @@ export function ShipsRow({ on, state, onToggle, onRetry }: Props) {
           )}
           <details className="deeper">
             <summary>What it is, and how sure</summary>
+            <p>
+              {on
+                ? `Your browser is asking ${HOST} for the ships about once a minute while this page is shown. Turning it off stops that and forgets the ships seen.`
+                : `Turning this on asks ${HOST} for the ships; until then your browser does not contact it.`}
+            </p>
             <p>
               Ships broadcast where they are by AIS, from their own positioning receiver, every few seconds to minutes.
               Digitraffic, Finland's open traffic data service, gathers what its coastal receivers hear: the Gulf of

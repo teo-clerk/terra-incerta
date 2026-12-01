@@ -33,9 +33,12 @@ type Props = {
   clockMs?: number;
 };
 
-const GROUPS: { category: Category; title: string; note: string }[] = [
-  { category: "overlay", title: "Read on top", note: "Something measured, drawn over the picture, one at a time. Each follows the clock's day: open the clock and drag its time back to see last week." },
-  { category: "base", title: "The picture underneath", note: "Photographs of the whole Earth, stitched from many passes. The day's pictures follow the clock, one at a time." },
+// A long note shows one line (`short`) and keeps its whole text, word for word, one tap deeper.
+const GROUPS: { category: Category; title: string; note: string; short?: string }[] = [
+  { category: "overlay", title: "Read on top", short: "Measured, drawn over the picture, one at a time",
+    note: "Something measured, drawn over the picture, one at a time. Each follows the clock's day: open the clock and drag its time back to see last week." },
+  { category: "base", title: "The picture underneath", short: "Photographs of the whole Earth, one at a time",
+    note: "Photographs of the whole Earth, stitched from many passes. The day's pictures follow the clock, one at a time." },
   { category: "map", title: "Names and borders", note: "So you always know where you are." },
   { category: "night", title: "At night", note: "Shown only where it is night now." },
 ];
@@ -72,7 +75,11 @@ function LayerCard({ layer, on, alpha, isFailing, date, names, describedBy, isHe
   const heldId = `${inputId}-held`;
   const askId = `${inputId}-asks`;
   // A new host is named beside its switch before it is pressed: pressing it is the visitor's leave to ask that host.
+  // The line beside the switch is short; its whole sentence opens the row's disclosure.
   const asks = layer.ask_first ? hostOf(layer) : null;
+  const asking = on && mayAsk(layer);
+  const asksLine = asking ? `Asking ${asks} while on` : `Asks ${asks} only when on`;
+  const asksSentence = asking ? `Your browser is asking ${asks} for these pictures.` : `Turning this on asks ${asks} for its pictures; until then your browser does not contact it.`;
   const licenceHref = safeHref(layer.licence_url);
   const { stale } = layerAge(layer);
   // Drawn by the page from a bundled file, not tiles: no opacity, and a failure means the file, not a provider.
@@ -95,16 +102,13 @@ function LayerCard({ layer, on, alpha, isFailing, date, names, describedBy, isHe
       </div>
       <LayerThumb id={layer.id} />
       <p className="layer-line">{summary}</p>
-      {asks && (
-        <p className="layer-line" id={askId}>
-          {on && mayAsk(layer) ? `Your browser is asking ${asks} for these pictures.` : `Turning this on asks ${asks} for its pictures; until then your browser does not contact it.`}
-        </p>
-      )}
+      {asks && <p className="layer-line" id={askId}>{asksLine}</p>}
       {isHeld && <p className="layer-line" id={heldId}>On while the console's look is “Thermal, measured”; choose None there to give it back.</p>}
       {on && layer.caveat && <p className="caveat">{layer.caveat}</p>}
       {on && isFailing && <p className="caveat" role="status">{drawn ? "This page could not load its map file, so the names and borders are missing." : "Tiles are failing to load from this provider: what you see may be incomplete."}</p>}
       <details className="deeper">
         <summary>What it is, and how sure</summary>
+        {asks && <p>{asksSentence}</p>}
         <p>{layer.description}</p>
         <dl className="meta">
           <dt>Producer</dt><dd>{layer.producer}</dd>
@@ -126,6 +130,19 @@ function LayerCard({ layer, on, alpha, isFailing, date, names, describedBy, isHe
   );
 }
 
+/** A group's note. A long one is one line, its whole text one tap deeper. The whole text keeps the note's id: a
+ *  description is read from hidden text too, so the one-at-a-time switches it describes still hear all of it. */
+function GroupNote({ category, note, short }: { category: Category; note: string; short?: string }) {
+  const id = `layers-${category}-note`;
+  if (!short) return <p className="drawer-note" id={id}>{note}</p>;
+  return (
+    <details className="drawer-note note-more">
+      <summary>{short}</summary>
+      <p id={id}>{note}</p>
+    </details>
+  );
+}
+
 export function LayerList({ layers, enabled, opacity, failing, shown, loading, satelliteNames, held = null, onToggle, onOpacity, onSatellite, children, clockMs }: Props) {
   return (
     <div className="layer-groups">
@@ -137,7 +154,7 @@ export function LayerList({ layers, enabled, opacity, failing, shown, loading, s
         return (
           <section key={g.category} aria-labelledby={`layers-${g.category}`}>
             <h3 id={`layers-${g.category}`} className="drawer-h" tabIndex={-1}>{g.title}</h3>
-            <p className="drawer-note" id={`layers-${g.category}-note`}>{g.note}</p>
+            <GroupNote category={g.category} note={g.note} short={g.short} />
             <ul className="layer-list">
               {inGroup.map((layer) => (
                 <LayerCard key={layer.id} layer={layer} on={enabled[layer.id] ?? false} alpha={opacity[layer.id] ?? layer.opacity}

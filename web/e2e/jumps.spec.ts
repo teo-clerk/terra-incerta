@@ -3,7 +3,8 @@ import { SECTION_IDS } from "../src/layers/jumps";
 import { openGlobe, seriousProblems } from "./globe-helpers";
 
 // The Layers drawer's shorter list (docs/plans/2026-11-layer-picker.md, stage 2): a bar of six chips at the drawer's
-// top, each landing on a place in the list just under the bar.
+// top, each landing on a place in the list just under the bar; the two long section notes one line each, the rest one
+// tap deeper; and the privacy lines of the rows that ask another host shortened, their full sentences one tap deeper.
 // The minimums are the whole rows each place showed at the drawer's top before the bar (scratchpad landings.cjs,
 // measured 2026-11-28 on the stage 1 build).
 
@@ -22,6 +23,7 @@ const ROWS_ON_OPENING = [
   { size: { width: 1440, height: 900 }, rows: 4 },
   { size: { width: 390, height: 844 }, rows: 3 },
 ];
+const ASKED_HOSTS = ["view.eumetsat.int", "meri.digitraffic.fi", "weathercam.digitraffic.fi"];
 
 async function openLayers(page: Page) {
   await page.getByRole("button", { name: "Layers", exact: true }).click();
@@ -209,6 +211,37 @@ test("a glide the reader takes over with the wheel is not aimed again once it en
   expect(aimed).toBe(1);
 });
 
+test("the two long section notes are one line each, their whole text one tap deeper and still read to their switches", async ({ page }) => {
+  await page.setViewportSize(LAPTOP);
+  await openGlobe(page);
+  await openLayers(page);
+  const drawer = page.locator("#drawer");
+  const notes = [
+    { heading: "layers-overlay", rest: "open the clock and drag its time back to see last week." },
+    { heading: "layers-base", rest: "Photographs of the whole Earth, stitched from many passes." },
+  ];
+  for (const { heading, rest } of notes) {
+    const more = drawer.locator("section", { has: page.locator(`#${heading}`) }).locator("details.note-more");
+    const summary = more.locator("summary");
+    await expect(summary).toContainText("one at a time");
+    const lines = await summary.evaluate((e) => {
+      const range = document.createRange();
+      range.selectNodeContents(e);
+      return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
+    });
+    expect(lines, heading).toBe(1);
+    const body = drawer.locator(`#${heading}-note`);
+    await expect(body).toBeHidden();
+    await summary.click();
+    await expect(body).toBeVisible();
+    await expect(body).toContainText(rest);
+  }
+  // The one-at-a-time switches still hear their group's whole note, as before the notes were shortened: a description
+  // is read from hidden text too.
+  await expect(drawer.locator("#layer-viirs_fires")).toHaveAccessibleDescription(/drag its time back to see last week/);
+  await expect(drawer.locator("#layer-viirs_true_colour")).toHaveAccessibleDescription(/stitched from many passes/);
+});
+
 test("the section headings the chips know are in the drawer, once each, in the drawer's order", async ({ page }) => {
   await page.setViewportSize(LAPTOP);
   await openGlobe(page);
@@ -278,6 +311,40 @@ for (const contrast of ["no-preference", "more"] as const) {
     });
   });
 }
+
+test("the rows that ask another host name it in one short line, the full sentence one tap deeper, and nothing is asked", async ({ page }) => {
+  const asked: string[] = [];
+  page.on("request", (r) => { const host = new URL(r.url()).hostname; if (ASKED_HOSTS.includes(host)) asked.push(r.url()); });
+  await page.setViewportSize(LAPTOP);
+  await openGlobe(page);
+  await openLayers(page);
+  const drawer = page.locator("#drawer");
+  const rows = [
+    { id: "layer-meteosat_0_infrared", host: "view.eumetsat.int", lines: 1,
+      full: "Turning this on asks view.eumetsat.int for its pictures; until then your browser does not contact it." },
+    { id: "layer-meteosat_iodc_infrared", host: "view.eumetsat.int", lines: 1,
+      full: "Turning this on asks view.eumetsat.int for its pictures; until then your browser does not contact it." },
+    { id: "layer-ships", host: "meri.digitraffic.fi", lines: 1,
+      full: "Turning this on asks meri.digitraffic.fi for the ships; until then your browser does not contact it." },
+    { id: "layer-cameras", host: "weathercam.digitraffic.fi", lines: 2,
+      full: "Opening a camera asks weathercam.digitraffic.fi for its newest picture, so it sees your IP address and which camera and view; until then your browser does not contact it." },
+  ];
+  for (const { id, host, lines, full } of rows) {
+    const line = drawer.locator(`#${id}-asks`);
+    await line.scrollIntoViewIfNeeded();
+    await expect(line, id).toContainText(host);
+    const height = await line.evaluate((e) => e.getBoundingClientRect().height);
+    expect(height, id).toBeLessThanOrEqual(16 * lines + 1);
+    const card = drawer.locator(".layer-card", { has: page.locator(`#${id}`) });
+    const sentence = card.locator("details.deeper").getByText(full, { exact: true });
+    await expect(sentence, id).toBeHidden();
+    await card.locator("details.deeper > summary").click();
+    await expect(sentence, id).toBeVisible();
+  }
+  // The cameras' line still says what that host sees, before any press.
+  await expect(drawer.locator("#layer-cameras-asks")).toContainText("your IP address");
+  expect(asked).toEqual([]);
+});
 
 for (const { size, rows } of ROWS_ON_OPENING) {
   test(`at ${size.width} x ${size.height} the bar is one line and at least ${rows} whole rows show below it on opening`, async ({ page }) => {

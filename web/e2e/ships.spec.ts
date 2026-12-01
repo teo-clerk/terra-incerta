@@ -47,7 +47,10 @@ async function shipsSwitch(page: Page, on: boolean) {
   await page.getByRole("button", { name: "Layers", exact: true }).click();
   const box = page.locator("#drawer").getByLabel(SHIPS);
   await box.evaluate((e) => e.scrollIntoView({ block: "center" }));
-  await expect(page.locator("#layer-ships-asks")).toContainText(on ? "Turning this on asks meri.digitraffic.fi" : "Your browser is asking meri.digitraffic.fi");
+  // The short line names the host beside the switch; its full sentence is in the row's disclosure.
+  await expect(page.locator("#layer-ships-asks")).toContainText(on ? "Asks meri.digitraffic.fi only when on" : "Asking meri.digitraffic.fi about once a minute");
+  const card = page.locator("#drawer .layer-card", { has: page.locator("#layer-ships") });
+  await expect(card).toContainText(on ? "Turning this on asks meri.digitraffic.fi" : "Your browser is asking meri.digitraffic.fi");
   await box.setChecked(on);
   await page.getByRole("button", { name: "Layers", exact: true }).click();
 }
