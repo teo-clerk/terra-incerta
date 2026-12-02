@@ -5,9 +5,10 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Layer } from "../lib/types";
 import { listed } from "./choice";
-import { JUMPS, READER_INPUT, SECTION_IDS, afterGlide, jumpTop, jumpsFor } from "./jumps";
+import { JUMPS, MAX_BAR_SHARE, READER_INPUT, SECTION_IDS, afterGlide, barSticks, jumpTop, jumpsFor } from "./jumps";
 
-const registry = JSON.parse(readFileSync("public/data/layers.json", "utf8")) as { layers: Layer[] };
+// Read from beside this file, so the test does not depend on the folder it is run from.
+const registry = JSON.parse(readFileSync(new URL("../../public/data/layers.json", import.meta.url), "utf8")) as { layers: Layer[] };
 const listedIds = listed(registry.layers).map((l) => l.id);
 
 describe("the jump bar's chips", () => {
@@ -70,6 +71,24 @@ describe("where a chip lands", () => {
 
   it("gives a whole number of pixels", () => {
     expect(Number.isInteger(jumpTop({ ...base, targetTop: 400.6, barHeight: 35.2 }))).toBe(true);
+  });
+});
+
+describe("whether the bar sticks", () => {
+  it("sticks while it takes at most a quarter of the drawer's visible height", () => {
+    expect(MAX_BAR_SHARE).toBe(0.25);
+    expect(barSticks(38, 424)).toBe(true); // a laptop, 9 %
+    expect(barSticks(38, 174)).toBe(true); // a phone on its side, 22 %
+    expect(barSticks(25, 100)).toBe(true); // exactly a quarter
+  });
+
+  it("lets go once it would take more, as at 400 % zoom", () => {
+    expect(barSticks(26, 100)).toBe(false);
+    expect(barSticks(68, 143)).toBe(false); // 320 x 256: two lines, 48 %
+  });
+
+  it("keeps sticking while the drawer has no height to measure yet", () => {
+    expect(barSticks(38, 0)).toBe(true);
   });
 });
 

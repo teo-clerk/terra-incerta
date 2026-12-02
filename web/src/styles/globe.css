@@ -202,6 +202,9 @@
   background: var(--glass-thick); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
   overflow: hidden; border-radius: var(--radius-panel) var(--radius-panel) 0 0;
 }
+/* A bar that would cover more than a quarter of the drawer (two lines at 400 % zoom) lets go: LayerJumps marks it, and
+   it sits at the list's top and scrolls away with it. */
+.layer-jumps[data-loose] { position: relative; top: auto; }
 /* The drawer's rim drawn again over the bar: an inset shadow paints beneath children, so the bar's own material would
    hide the drawer's edge where it sits. Its bottom line falls 1px below the bar and is clipped; a chip's focus ring
    still fits inside the bar's 6px padding. */
@@ -215,16 +218,17 @@
 }
 @keyframes jumps-edge { from { opacity: 0; } to { opacity: 1; } }
 .layer-jump {
-  height: 26px; padding: 0 9px; border: 0; border-radius: var(--radius-pill); background: var(--fill); color: var(--label-2);
-  font: 590 12px/26px var(--font-text); white-space: nowrap; cursor: pointer;
+  min-height: 26px; padding: 5px 9px; border: 0; border-radius: var(--radius-pill); background: var(--fill); color: var(--label-2);
+  font: 590 12px/1.3334 var(--font-text); white-space: nowrap; cursor: pointer;
   transition: color 160ms var(--ease-out), background-color 160ms var(--ease-out), transform var(--press) var(--ease-out);
 }
 .layer-jump:hover { color: var(--label); background: var(--fill-hi); }
 @media (prefers-reduced-motion: no-preference) { .layer-jump:active { transform: scale(0.96); } }
-/* Forced colours drop the fills that draw a chip and the bar's hairline: each chip gets an outline (its 1px taken out of
-   the padding, so the line keeps its length), and the hairline keeps a system colour. */
+/* A chip is 26px from its 16px line and its padding, not a fixed height, so it grows with its words (a large minimum
+   font size). Forced colours drop the fills that draw a chip and the bar's hairline: each chip gets an outline (its
+   1px taken out of the padding, so the chip keeps its size), and the hairline keeps a system colour. */
 @media (forced-colors: active) {
-  .layer-jump { border: 1px solid ButtonText; padding: 0 8px; line-height: 24px; }
+  .layer-jump { border: 1px solid ButtonText; padding: 4px 8px; }
   .layer-jumps::after { forced-color-adjust: none; background: CanvasText; }
 }
 

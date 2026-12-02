@@ -366,3 +366,75 @@ test("on a 360 px phone the six chips still sit on one line", async ({ page }) =
   expect(tops).toHaveLength(CHIPS.length);
   expect(new Set(tops).size).toBe(1);
 });
+
+test("at 400 % zoom the bar, which would cover half the drawer, sits at the list's top and scrolls away; back at a laptop's size it sticks again", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 256 });
+  await openGlobe(page);
+  await openLayers(page);
+  const state = () => page.evaluate(() => {
+    const drawer = document.querySelector<HTMLElement>(".drawer")!;
+    const nav = drawer.querySelector<HTMLElement>(".layer-jumps")!;
+    return { room: getComputedStyle(drawer).getPropertyValue("--jumps-h").trim(), height: nav.offsetHeight,
+      barBottomBelowTop: nav.getBoundingClientRect().bottom - (drawer.getBoundingClientRect().top + drawer.clientTop) };
+  });
+  // No room is kept for it, and once the list scrolls it is gone from the drawer's top.
+  expect(["", "0px"]).toContain((await state()).room);
+  await page.evaluate(() => { document.querySelector<HTMLElement>(".drawer")!.scrollTop = 900; });
+  expect((await state()).barBottomBelowTop).toBeLessThanOrEqual(0);
+  // From the list's top, a chip still lands its place, now at the drawer's very top, with the focus on it.
+  await page.evaluate(() => { document.querySelector<HTMLElement>(".drawer")!.scrollTop = 0; });
+  await bar(page).getByRole("button", { name: "Wind", exact: true }).click();
+  await expect(page.locator("#layers-wind")).toBeFocused();
+  const placed = await page.evaluate(() => {
+    const drawer = document.querySelector<HTMLElement>(".drawer")!;
+    const section = document.getElementById("layers-wind")!.closest("section")!;
+    return { offset: section.getBoundingClientRect().top - (drawer.getBoundingClientRect().top + drawer.clientTop),
+      atEnd: drawer.scrollTop >= drawer.scrollHeight - drawer.clientHeight - 1 };
+  });
+  if (placed.atEnd) expect(placed.offset).toBeGreaterThanOrEqual(-1);
+  else expect(Math.abs(placed.offset)).toBeLessThanOrEqual(1);
+
+  await page.setViewportSize(LAPTOP);
+  await expect.poll(async () => { const s = await state(); return s.room === `${s.height}px`; }).toBe(true);
+  // The wider layout draws the drawer in again: measure once its entrance has finished, as on opening.
+  await expect.poll(() => page.evaluate(() => document.querySelector(".drawer")?.getAnimations().every((a) => a.playState === "finished"))).toBe(true);
+  await page.evaluate(() => { document.querySelector<HTMLElement>(".drawer")!.scrollTop = 1200; });
+  const stuck = await state();
+  expect(Math.abs(stuck.barBottomBelowTop - stuck.height)).toBeLessThanOrEqual(1);
+});
+
+test("a chip grows with its text, so a large minimum font size cannot clip its word", async ({ page }) => {
+  await page.setViewportSize(LAPTOP);
+  await openGlobe(page);
+  await openLayers(page);
+  // As a browser's minimum font size would: the words grow, the stylesheet's pixel sizes do not.
+  await page.addStyleTag({ content: ".layer-jump { font-size: 30px !important; }" });
+  const heights = await bar(page).getByRole("button").evaluateAll((buttons) => buttons.map((b) => b.getBoundingClientRect().height));
+  for (const height of heights) expect(height).toBeGreaterThanOrEqual(30 * 1.2);
+});
+
+test("each chip keeps its short name and is described by the place it lands on", async ({ page }) => {
+  await page.setViewportSize(LAPTOP);
+  await openGlobe(page);
+  await openLayers(page);
+  const described: Record<Chip, RegExp> = {
+    Fire: /^Fires and hot spots/, Clouds: /^Clouds every 10 minutes/, Photos: /^The picture underneath$/,
+    Map: /^Names, borders and coastlines/, Wind: /^Weather in motion$/, Aircraft: /^In the air$/,
+  };
+  for (const chip of CHIPS) {
+    const button = bar(page).getByRole("button", { name: chip, exact: true });
+    await expect(button, chip).toHaveAccessibleName(chip);
+    await expect(button, chip).toHaveAccessibleDescription(described[chip]);
+  }
+  // Chrome's own tree too, not only Playwright's reading: a description pointing at a row's switch gives its label.
+  const cdp = await page.context().newCDPSession(page);
+  const { root } = await cdp.send("DOM.getDocument", { depth: -1 });
+  const { nodeIds } = await cdp.send("DOM.querySelectorAll", { nodeId: root.nodeId, selector: "#drawer .layer-jumps button" });
+  const seen: { name?: string; description?: string }[] = [];
+  for (const nodeId of nodeIds) {
+    const { nodes } = await cdp.send("Accessibility.getPartialAXTree", { nodeId, fetchRelatives: false });
+    seen.push({ name: nodes[0].name?.value as string | undefined, description: nodes[0].description?.value as string | undefined });
+  }
+  expect(seen.map((s) => s.name)).toEqual([...CHIPS]);
+  CHIPS.forEach((chip, i) => expect(seen[i].description ?? "", chip).toMatch(described[chip]));
+});

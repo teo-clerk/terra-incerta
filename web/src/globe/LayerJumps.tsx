@@ -1,14 +1,20 @@
 // The Layers drawer's jump bar (docs/plans/2026-11-layer-picker.md, stage 2): one line of chips stuck to the drawer's
 // top, each landing a place in the long list just under the bar, with the focus on it so Tab carries on from there.
 // Only the drawer scrolls (scrollIntoView would also scroll the clipped column around it). The bar's height is written
-// as --jumps-h on the drawer, whose scroll-padding keeps Tab and Shift+Tab from leaving the focus under the bar.
+// as --jumps-h on the drawer, whose scroll-padding keeps Tab and Shift+Tab from leaving the focus under the bar. A bar
+// that would cover more than a quarter of the drawer (two lines at 400 % zoom) lets go: it sits at the list's top and
+// scrolls away, keeps no room, and a chip lands its place at the drawer's very top.
 
-import { useEffect, useRef, type MutableRefObject, type RefObject } from "react";
-import { afterGlide, jumpTop, targetIdOf, type Jump } from "../layers/jumps";
+import { useEffect, useRef, useState, type MutableRefObject, type RefObject } from "react";
+import { afterGlide, barSticks, jumpTop, targetIdOf, type Jump } from "../layers/jumps";
 import { usePrefersReducedMotion } from "../ui/motion";
 
-/** Measures the bar into --jumps-h on its drawer, and takes it back on unmount: every tab shares the drawer. */
-function useJumpsRoom(bar: RefObject<HTMLElement | null>): void {
+/**
+ * Measures the bar into --jumps-h on its drawer while it sticks, and says when it lets go (it would cover too much of
+ * the drawer). Takes the room back on unmount: every tab shares the drawer.
+ */
+function useJumpsRoom(bar: RefObject<HTMLElement | null>): boolean {
+  const [loose, setLoose] = useState(false);
   useEffect(() => {
     const element = bar.current;
     const drawer = element?.closest<HTMLElement>(".drawer");
@@ -16,24 +22,30 @@ function useJumpsRoom(bar: RefObject<HTMLElement | null>): void {
     const write = () => {
       // offsetHeight, not the drawn box: the drawer scales in as it opens, and a scaled box reads short.
       const height = element.offsetHeight;
-      if (height > 0) drawer.style.setProperty("--jumps-h", `${height}px`);
+      const sticks = barSticks(height, drawer.clientHeight);
+      if (sticks && height > 0) drawer.style.setProperty("--jumps-h", `${height}px`);
       else drawer.style.removeProperty("--jumps-h");
+      setLoose(!sticks);
     };
     write();
+    // The drawer too: its height changes with the window's, and with it how much of it the bar would cover.
     const watch = new ResizeObserver(write);
     watch.observe(element);
+    watch.observe(drawer);
     return () => { watch.disconnect(); drawer.style.removeProperty("--jumps-h"); };
   }, [bar]);
+  return loose;
 }
 
-/** Where the drawer must scroll for the place to sit just under the bar, measured from where everything is now. */
+/** Where the drawer must scroll for the place to sit just under the bar (or at the top, once the bar has let go),
+ *  measured from where everything is now. */
 function aimAt(nav: HTMLElement, drawer: HTMLElement, shown: HTMLElement): number {
   const containerTop = drawer.getBoundingClientRect().top + drawer.clientTop;
   return jumpTop({
     targetTop: shown.getBoundingClientRect().top,
     containerTop,
     scrollTop: drawer.scrollTop,
-    barHeight: nav.getBoundingClientRect().bottom - containerTop,
+    barHeight: nav.hasAttribute("data-loose") ? 0 : nav.getBoundingClientRect().bottom - containerTop,
     scrollMax: drawer.scrollHeight - drawer.clientHeight,
   });
 }
@@ -70,16 +82,19 @@ export function LayerJumps({ jumps }: { jumps: readonly Jump[] }) {
   const bar = useRef<HTMLElement>(null);
   const glide = useRef<AbortController | null>(null);
   const still = usePrefersReducedMotion();
-  useJumpsRoom(bar);
+  const loose = useJumpsRoom(bar);
   useEffect(() => () => glide.current?.abort(), []);
   if (!jumps.length) return null;
   return (
-    <nav ref={bar} className="layer-jumps" aria-label="Jump to">
+    <nav ref={bar} className="layer-jumps" aria-label="Jump to" data-loose={loose ? "" : undefined}>
       {jumps.map((jump) => (
         <button
           key={jump.id}
           type="button"
           className="layer-jump"
+          // Its short name stays the visible word; the place it lands on (a heading, or a row's switch, whose name is
+          // the row's title) is read as its description.
+          aria-describedby={targetIdOf(jump)}
           onClick={() => { if (bar.current) land(bar.current, jump, !still, glide); }}
         >
           {jump.label}

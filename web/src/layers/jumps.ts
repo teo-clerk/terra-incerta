@@ -54,6 +54,14 @@ export function jumpTop({ targetTop, containerTop, scrollTop, barHeight, scrollM
   return Math.min(Math.max(wanted, 0), Math.max(scrollMax, 0));
 }
 
+/** The most of the drawer's visible height the bar may cover and still stick: past it (two lines at 400 % zoom take
+ *  about half), the bar sits at the list's top and scrolls away with it. */
+export const MAX_BAR_SHARE = 0.25;
+
+/** Whether the bar sticks over the list. A drawer not yet laid out (no height) keeps the bar sticking. */
+export const barSticks = (barHeight: number, drawerHeight: number): boolean =>
+  drawerHeight <= 0 || barHeight <= drawerHeight * MAX_BAR_SHARE;
+
 /** The reader's own input on the list: any of these during a glide means they took it over. A scroll is not one. */
 export const READER_INPUT = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
 
