@@ -123,7 +123,9 @@ test("a day ahead, past the newest frame and its age limit, the clock's popover 
   await openGlobe(page);
   await cloudsOn(page);
   await page.getByRole("button", { name: "Clock", exact: true }).click();
-  const note = page.locator(".clock-pop .clock-note");
+  // The frames' note only: the orbit data's own note shares the class, and it shows at "now" once the committed
+  // orbit catalogue is a few days old.
+  const note = page.locator(".clock-pop .clock-note", { hasText: "from the frames of" });
   await expect(note).toHaveCount(0);
   await page.getByRole("button", { name: "Forward one day" }).click();
   await expect(note).toHaveText(new RegExp(`^Nothing at this time from the frames of “${CLOUDS.replace(/[()]/g, "\\$&")}”, which cover times up to \\d\\d:\\d\\d UTC, \\d{1,2} [A-Z][a-z]{2} \\d{4}\\.$`));
