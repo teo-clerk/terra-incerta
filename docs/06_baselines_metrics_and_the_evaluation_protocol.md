@@ -1,10 +1,9 @@
 # 08.06 — Baselines, Metrics and the Evaluation Protocol: Every Score Is Measured Away From Its Own Neighbours
 
-> **Track**: Project 08 · **Est. time**: 5 h · **Difficulty**: 4 · **Milestone**: `P8-M2`, `P8-M5`
+> **Est. time**: 5 h · **Difficulty**: 4 · **Milestone**: `P8-M2`, `P8-M5`
 >
 > **Prerequisites**: [`05_layer_store_tiling_and_the_storage_budget.md`](05_layer_store_tiling_and_the_storage_budget.md);
-> `00_FOUNDATIONS/10_evaluation_metrics_and_uncertainty.md`, where precision, average precision
-> and the bootstrap are **assumed** and not re-derived.
+> precision, average precision and the bootstrap are **assumed** and not re-derived.
 > **Learning objectives** — after this you can:
 >
 > 1. Specify the three baselines precisely enough that two people would implement the same one.
@@ -124,7 +123,7 @@ floodfusion discipline, applied to a second project.
    the paired interval of the difference. Explain the width ratio from §7.
 4. **Write the protocol.** Draft `reports/protocol.md` in full, including the predicted
    direction of each core comparison.
-5. **The interview question.** In under two minutes, out loud, without notes: _"Your search
+5. **The two-minute question.** In under two minutes, out loud, without notes: _"Your search
    finds 95 % correct results. Why should I believe it?"_ Your answer must contain the
    exclusion radius, the OSM audit and the paired interval.
 

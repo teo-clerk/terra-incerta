@@ -1,6 +1,6 @@
-# 08.10 — Assessment: Exercises and the Φ-lab Interview Simulation
+# 08.10 — Exercises and self-assessment
 
-> **Track**: Project 08 · **Est. time**: 6 h · **Difficulty**: 4 · **Milestone**: `P8-M6`
+> **Est. time**: 6 h · **Difficulty**: 4 · **Milestone**: `P8-M6`
 >
 > **Prerequisites**: documents [`00`](00_mission_brief_open_earth_observatory.md) to
 > [`09`](09_evaluation_launch_and_report.md) of this project, and a filled Arena.
@@ -199,19 +199,19 @@ the served one (row 10), or was not regenerated after a re-run.
 
 ---
 
-## 5. Part E — The Φ-lab technical interview simulation
+## 5. Part E — Oral defence
 
 Three rounds of fifteen minutes, with the observatory open.
 
-**Round 1 — The page.** The interviewer clicks a point you have not prepared and asks you to
+**Round 1 — The page.** The examiner clicks a point you have not prepared and asks you to
 explain every dossier entry, including any that abstained. Expect: origin classes, data dates,
 the homogeneity band, the ground-motion product level.
 
-**Round 2 — The Arena.** The interviewer asks whether AlphaEarth beats the open European
+**Round 2 — The Arena.** The examiner asks whether AlphaEarth beats the open European
 embeddings. Expect: rows 7 and 8 with paired intervals, the temporal-aggregation hypothesis,
 the leakage row, and what you would run next with a second region.
 
-**Round 3 — The public.** The interviewer plays a journalist, then a conservation officer, then
+**Round 3 — The public.** The examiner plays a journalist, then a conservation officer, then
 a homeowner who is upset by the ground-motion layer. Expect: the sensitive-species policy, the
 relative-suitability legend, the line-of-sight caveat, and the privacy notice.
 
@@ -235,7 +235,7 @@ relative-suitability legend, the line-of-sight caveat, and the privacy notice.
 | Public-endpoint security and privacy                        | Unvalidated routes             | Validation and rate limits                | Adds coordinate-precision logging and a privacy notice         |
 | Communicating uncertainty to the public                     | Shows numbers only             | Shows intervals                           | Abstains below a defended threshold and explains it in plain language |
 
-Starred rows are those an interviewer probes first. A score below 3 on any starred row means the
+Starred rows are those an examiner probes first. A score below 3 on any starred row means the
 corresponding milestone is not closed.
 
 ---
@@ -244,11 +244,5 @@ corresponding milestone is not closed.
 
 - **Documents 01, 02 and 03 of this project** — look up the derivations of Part A before you
   check your answers.
-- **`06_SYNTHESIS_AND_CAREER/docs/04_technical_interview_preparation.md`** — look up the
-  general defence rubric, of which §6 is the project-specific extension.
 - **Your `reports/protocol.md` and `reports/deviations.md`** — look up what you committed to,
   before Round 2 asks whether you changed it.
-
----
-
-**Next**: [`../../06_SYNTHESIS_AND_CAREER/README.md`](../../06_SYNTHESIS_AND_CAREER/README.md)

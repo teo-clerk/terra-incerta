@@ -41,10 +41,10 @@ Only if that fails, fall back to Earth Engine:
    <https://code.earthengine.google.com/register>.
 2. In the Cloud console, enable the **Earth Engine API** for that project and **set a budget alert**
    (Billing → Budgets & alerts), so an export can never surprise you.
-3. Authenticate on this machine. In this session, type:
+3. Authenticate on this machine:
    ```
-   ! gcloud auth login
-   ! gcloud auth application-default login
+   gcloud auth login
+   gcloud auth application-default login
    ```
 4. Put the project id in `.env`: `EE_PROJECT=your-project-id`.
 

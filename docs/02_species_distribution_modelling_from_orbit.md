@@ -1,10 +1,9 @@
 # 08.02 — Species Distribution Modelling From Orbit: A Map of Animals, or a Map of Observers
 
-> **Track**: Project 08 · **Est. time**: 5 h · **Difficulty**: 4 · **Milestone**: `P8-M2`, `P8-M4`
+> **Est. time**: 5 h · **Difficulty**: 4 · **Milestone**: `P8-M2`, `P8-M4`
 >
 > **Prerequisites**: [`01_earth_embeddings_what_the_vectors_measure.md`](01_earth_embeddings_what_the_vectors_measure.md);
-> `00_FOUNDATIONS/10_evaluation_metrics_and_uncertainty.md`, where the bootstrap and the blocking
-> unit are **assumed** and not re-derived.
+> the bootstrap and the spatial blocking unit are **assumed** and not re-derived.
 > **Learning objectives** — after this you can:
 >
 > 1. Write the likelihood of presence-only records as an inhomogeneous Poisson process.
@@ -162,7 +161,7 @@ older than the earliest embedding year is modelled against a landscape it may no
    never compares raw AUC across them.
 4. **The policy in practice.** Choose one listed species and state the grid size your policy
    assigns it, the number of habitat cells that survive generalisation, and what a visitor sees.
-5. **The interview question.** In under two minutes, out loud, without notes: _"Is your habitat
+5. **The two-minute question.** In under two minutes, out loud, without notes: _"Is your habitat
    map a map of animals?"_ Your answer must contain observer effort, target-group background
    and the price of the correction.
 

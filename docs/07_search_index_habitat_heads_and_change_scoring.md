@@ -1,10 +1,9 @@
 # 08.07 — Search Indices, Habitat Heads and Change Scoring: Three Estimators on One Store
 
-> **Track**: Project 08 · **Est. time**: 6 h · **Difficulty**: 4 · **Milestone**: `P8-M4`
+> **Est. time**: 6 h · **Difficulty**: 4 · **Milestone**: `P8-M4`
 >
 > **Prerequisites**: [`06_baselines_metrics_and_the_evaluation_protocol.md`](06_baselines_metrics_and_the_evaluation_protocol.md);
-> `00_FOUNDATIONS/09_rtx4060_vram_playbook.md`, where the analytic memory ledger is **assumed**
-> and not re-derived.
+> the analytic memory ledger is **assumed** and not re-derived.
 > **Learning objectives** — after this you can:
 >
 > 1. Compute the cost of an exact search over the store, and state when an approximate index is
@@ -120,7 +119,7 @@ figures, which you look up. $P = 8.6\times10^{7}$ gives $2P = 172$ MB. With $T =
 width 768, the widest per-sample tensor is the MLP hidden state, $197 \times 3072 \times 2\ \mathrm{B}
 = 1.21$ MB; with input and output streams and SDPA not materialising the attention matrix,
 take $a_\ell \approx 2.5$ MB as a generous bound. Take $M_{\mathrm{ctx}}$ at the top of the
-range of `00_FOUNDATIONS/09` §1 — 350 MiB of context plus 400 MiB of workspaces, about
+typical range — 350 MiB of context plus 400 MiB of workspaces, about
 0.75 GB. At $B = 256$:
 
 $$M_{\mathrm{peak}} \approx 0.75\ \mathrm{GB} + 0.17\ \mathrm{GB} + 256 \times 2.5\ \mathrm{MB}
@@ -129,7 +128,7 @@ $$M_{\mathrm{peak}} \approx 0.75\ \mathrm{GB} + 0.17\ \mathrm{GB} + 256 \times 2
 against 6.8 GiB of plannable tensor memory.
 
 **VRAM is not the constraint for extraction; reading tiles from disk is.** Write the ledger for
-the real encoder with `tools/vram/memory_estimator.py` before the first run, measure
+the real encoder before the first run, measure
 `torch.cuda.max_memory_allocated()`, and record both (`P8-M4.5`). Then measure tiles per second
 and compare with the disk read rate: whichever is lower sets the extraction wall clock.
 
@@ -145,7 +144,7 @@ and compare with the disk read rate: whichever is lower sets the extraction wall
    at which precision exceeds $p^{*}$, and the fraction of queries that would abstain.
 4. **Your ledger.** Write the inference ledger for TerraMind from its published configuration
    and compare with the measured peak.
-5. **The interview question.** In under two minutes, out loud, without notes: _"Your search uses
+5. **The two-minute question.** In under two minutes, out loud, without notes: _"Your search uses
    an approximate index. What did that cost you?"_ Your answer must contain recall at 100
    against exact search and its effect on the Arena.
 

@@ -1,10 +1,9 @@
 # 08.05 — The Layer Store: Tiling, Grids, the Storage Budget and a Split That Does Not Leak
 
-> **Track**: Project 08 · **Est. time**: 6 h · **Difficulty**: 4 · **Milestone**: `P8-M1`
+> **Est. time**: 6 h · **Difficulty**: 4 · **Milestone**: `P8-M1`
 >
 > **Prerequisites**: [`04_data_access_licences_and_attribution.md`](04_data_access_licences_and_attribution.md);
-> `00_FOUNDATIONS/05_geodesy_crs_and_resampling.md` and `00_FOUNDATIONS/11_reproducibility_and_research_hygiene.md`,
-> where projections, resampling and data versioning are **assumed** and not re-derived.
+> projections, resampling and data versioning are **assumed** and not re-derived.
 > **Learning objectives** — after this you can:
 >
 > 1. Compute the storage of the store at each resolution, and the overhead of a full
@@ -39,7 +38,7 @@ year costs:
 | 1 km       | $3.02\times10^{5}$                                  | ≈ 19 MB                                |
 
 **The store holds 100 m everywhere and 10 m only in three zoom windows** of about 2500 km² each
-(≈ 4.8 GB for one year, README §6.1). Choose windows that contain your hardest classes — one
+(≈ 4.8 GB for one year, "Storage" in SPECIFICATION.md). Choose windows that contain your hardest classes — one
 agricultural, one urban and coastal, one mountainous — in `P8-M0.5`.
 
 ## 3. The aggregation pyramid
@@ -62,7 +61,7 @@ Each source arrives on its own grid: AlphaEarth in its native tiling `(verify)`,
 own global grid `[NC]`, EGMS on a 100 m pan-European grid `(verify its projection)`, and the
 globe in geographic coordinates. Store everything on **one equal-area grid** — EPSG:3035
 (ETRS89-LAEA) for a European region — and reproject the others onto it once, with the
-resampling kernel chosen per data type (`00_FOUNDATIONS/05`): nearest for labels, area-weighted
+resampling kernel chosen per data type: nearest for labels, area-weighted
 mean for continuous fields, vector mean for embeddings.
 
 **Why equal-area is not optional.** Background points (doc 02 §3) must be uniform over *area*.
@@ -86,7 +85,7 @@ The browser receives **only visual tiles**; embeddings never leave the server.
 | Vector layers            | PMTiles                                     | Static hosting with byte-range support        |
 | Arena results            | JSON per row                                | Static, read by the trust-panel generator     |
 
-PMTiles and COG both rely on HTTP range requests — the mechanism of `00_FOUNDATIONS/07` — so a
+PMTiles and COG both rely on HTTP range requests, so a
 static host that honours `Range` headers is enough for every visual layer.
 
 ## 6. Labels on the store grid
@@ -123,7 +122,7 @@ the largest $L$ for all rows, so that the Arena compares models and not split si
 
 Lay a square grid of side $L$ on the EPSG:3035 grid, assign each block to one of five folds with
 a fixed seed, and write the assignment to `store/split.parquet`. Record its SHA-256 in the
-manifest and in `MY_PLAN.md`. The split is **never regenerated**: every later job reads the file
+manifest and in the milestone record. The split is **never regenerated**: every later job reads the file
 and checks the hash. A changed hash is a changed experiment, and the protocol of doc 06 §8 makes
 that a recorded deviation, not a silent one.
 
@@ -141,7 +140,7 @@ that a recorded deviation, not a silent one.
    object size.
 4. **Your correlogram.** Plot $\bar c(r)$ for AlphaEarth and one Major TOM family. State $L$ for
    each and the $L$ you adopt.
-5. **The interview question.** In under two minutes, out loud, without notes: _"How did you
+5. **The two-minute question.** In under two minutes, out loud, without notes: _"How did you
    choose your block size?"_ Your answer must contain the correlogram, the null level and the
    exclusion radius.
 

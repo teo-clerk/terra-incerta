@@ -1,9 +1,8 @@
 # 08.01 — Earth Embeddings: What Sixty-Four Numbers Measure, and What Their Similarity Does Not
 
-> **Track**: Project 08 · **Est. time**: 5 h · **Difficulty**: 3 · **Milestone**: `P8-M1`, `P8-M4`
+> **Est. time**: 5 h · **Difficulty**: 3 · **Milestone**: `P8-M1`, `P8-M4`
 >
 > **Prerequisites**: [`00_mission_brief_open_earth_observatory.md`](00_mission_brief_open_earth_observatory.md);
-> `00_FOUNDATIONS/08_deep_learning_inductive_biases_for_eo.md` and Project 05 docs 01–02, where
 > masked autoencoding and contrastive pre-training are **assumed** and not re-derived.
 > **Learning objectives** — after this you can:
 >
@@ -90,7 +89,7 @@ anisotropy of §3 raises it further. A raw cosine on the user interface is there
 information. Every search mode displays a **calibrated score**: the percentile of the result's
 similarity in the measured null distribution of the index, or a rank. Doc 07 §4.
 
-> **Interview trap.** "The top result has similarity 0.81, so it is a strong match." Ask what
+> **Common trap.** "The top result has similarity 0.81, so it is a strong match." Ask what
 > the 99.99th percentile of the null is for that index. If it is 0.78, the match is barely
 > distinguishable from chance.
 
@@ -183,7 +182,7 @@ habitat.
    $3\sigma_0$ when $c = 0.2$. Convert it to square metres at 100 m.
 5. **Quantisation, measured.** Quantise one year's vectors to int8 and measure the change in
    top-100 overlap for 200 queries. Compare with the prediction of §7.
-6. **The interview question.** In under two minutes, out loud, without notes: _"Why does your
+6. **The two-minute question.** In under two minutes, out loud, without notes: _"Why does your
    search show a percentile instead of a similarity score?"_ Your answer must contain the null
    spread, the maximum over $N$, and anisotropy.
 

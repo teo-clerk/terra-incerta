@@ -1,7 +1,7 @@
-# Project 08 — Milestones `P8-M0` … `P8-M6`
+# Milestones `P8-M0` … `P8-M6`
 
 > **Package**: `eoatlas` · **Est. total**: ~110 h directed work + a few GPU-hours of inference (to be measured)
-> **Prerequisite**: [`README.md`](README.md), and foundations modules 01, 04, 05, 07, 10.
+> **Prerequisite**: [`README.md`](README.md).
 > **Rule**: a milestone is closed by its **acceptance criterion**, not by elapsed time and
 > not by the code existing. Every criterion below is either a passing test, a measured
 > number, or a written argument you could defend under questioning.
@@ -17,12 +17,12 @@ Each milestone has four parts.
 | **Objective**              | One sentence. What is true at the end that was not true at the start.                                                      |
 | **Tasks**                  | The work. Numbered so you can reference `P8-M1.4` in a commit message.                                                     |
 | **Acceptance criterion**   | The binary gate. Demonstrable, not self-assessed.                                                                          |
-| **Comprehension question** | Answered from memory, out loud, in under two minutes. This is the part that transfers to an interview; it is not optional. |
+| **Comprehension question** | Answered from memory, out loud, in under two minutes. This is the part that tests understanding under questioning; it is not optional. |
 
 **On the comprehension questions.** The failure mode of this project is not "the globe does
 not load". It is "the globe loads beautifully, the solar-farm search returns forty correct
-results, and the student cannot say how many of them are the query's own neighbours". A Φ-lab
-interviewer will open the page and ask exactly that.
+results, and the student cannot say how many of them are the query's own neighbours". A
+specialist reader will open the page and ask exactly that.
 
 **Ordering.** `P8-M1` is the critical path: the Earth Engine export is queued and slow, and
 nothing in the Arena exists until the store and the split exist. Launch the export on the first
@@ -91,7 +91,7 @@ frozen spatial-block assignment derived from the measured correlogram of the emb
    export parameters in the store manifest. Doc 05 §3.
 2. Extract the Major TOM embeddings that intersect the region, for every embedding family you
    will compare. Record the grid-cell count and the embedding width; replace the `(measure)`
-   cell of README §6.1.
+   cell of "Storage" in docs/SPECIFICATION.md.
 3. Build the aggregation pyramid: renormalised mean vectors per cell, int8 quantisation, and the
    **aggregated-norm homogeneity statistic** stored as its own band. Doc 01 §5, doc 05 §3.
 4. Rasterise twenty OSM classes onto the 100 m grid with a stated area-fraction rule; download
@@ -104,7 +104,7 @@ frozen spatial-block assignment derived from the measured correlogram of the emb
 **Acceptance criterion.**
 The manifest lists every artefact with its checksum; a coordinate round trip between the store
 grid and the label grid is below $10^{-6}$ degrees; the block size is justified by a correlogram
-figure on disk; the split file exists and its hash is recorded in `MY_PLAN.md`.
+figure on disk; the split file exists and its hash is recorded in the milestone record.
 
 > If your correlogram never reaches the null within a hundred kilometres, do not shrink the
 > block to keep enough blocks. Report it: the region is too small for an honest block split at
@@ -210,7 +210,7 @@ the API.
    with uniform and with target-group background. Doc 07 §5, doc 02 §4.
 4. Implement the change score $1-\cos(\mathbf{e}_{t_1},\mathbf{e}_{t_2})$ and calibrate it
    against the null distribution measured on cells labelled stable. Doc 07 §6.
-5. Write the **inference VRAM ledger** for TerraMind and the Project 05 encoder **before** the
+5. Write the **inference VRAM ledger** for TerraMind and the own encoder (not trained yet) **before** the
    first extraction, then measure `torch.cuda.max_memory_allocated()`. Doc 07 §8.
 6. Measure query latency for each search mode at the 95th percentile. Doc 07 §7.
 
@@ -268,7 +268,7 @@ clean clone.
 **Tasks.**
 
 1. Generate every trust panel from the Arena result files by script. Doc 09 §4.
-2. Integrate the Project 01 live flood layer with its own trust panel. Doc 09 §5.
+2. Integrate the FloodFusion (https://github.com/teo-clerk/floodfusion) live flood layer with its own trust panel. Doc 09 §5.
 3. Apply the sensitive-species policy of doc 02 §7 and verify it on three listed species.
 4. Run the public launch checklist of doc 09 §5 in full.
 5. Write the 6–8 page report. Doc 09 §6.
@@ -305,7 +305,7 @@ over 200 queries after 20 warm-up queries, on a warm machine. Result cells ship 
 | 3   | Major TOM SigLIP, example query                                         | The same space, queried by example                                           |       |     |       |           |         |        |
 | 4   | Major TOM SSL4EO (multispectral), example query                         | Do the extra bands matter for retrieval?                                     |       |     |       |           |         |        |
 | 5   | TerraMind embeddings, example query                                     | The European multimodal foundation model                                     |       |     |       |           |         |        |
-| 6   | Project 05 encoder, example query                                       | Your own encoder, under the same protocol                                    |       |     |       |           |         |        |
+| 6   | Own encoder (not trained yet), example query                            | Your own encoder, under the same protocol                                    |       |     |       |           |         |        |
 | 7   | **AlphaEarth, example query (reference)**                               | The reference                                                                |       |     |       |           |         |        |
 | 8   | Row 4 encoder averaged over a year of clear scenes                      | **Is AlphaEarth's advantage temporal aggregation?**                          |       |     |       |           |         |        |
 | 9   | Row 7, int8 and PCA to 16 dimensions                                    | What does compression for serving cost?                                      |       |     |       |           |         |        |
@@ -319,7 +319,7 @@ Row 11 must score higher than row 7. If it does not, your exclusion radius or yo
 is not doing what you think.
 
 **Rows 8, 10 and 14 are the scientific core of the project.** Row 8 against row 7 decides the
-scientific question of README §2. Row 10 against row 7 is the gap between the model you
+scientific question of "What you build" in docs/SPECIFICATION.md. Row 10 against row 7 is the gap between the model you
 evaluated and the model the public uses. Row 14 against row 13 decides whether a habitat map
 built from citizen-science records is a map of animals or a map of observers.
 

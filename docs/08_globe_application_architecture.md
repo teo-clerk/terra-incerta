@@ -1,6 +1,6 @@
 # 08.08 — The Globe Application: Architecture, Contracts and Budgets for a Public Endpoint
 
-> **Track**: Project 08 · **Est. time**: 5 h · **Difficulty**: 3 · **Milestone**: `P8-M3`, `P8-M6`
+> **Est. time**: 5 h · **Difficulty**: 3 · **Milestone**: `P8-M3`, `P8-M6`
 >
 > **Prerequisites**: [`07_search_index_habitat_heads_and_change_scoring.md`](07_search_index_habitat_heads_and_change_scoring.md);
 > working fluency in TypeScript, React and FastAPI is **assumed** and not taught.
@@ -30,7 +30,7 @@ switched on, and a log file full of visitors' home coordinates.
 | Layer of the system   | Choice                              | Why                                                                                         |
 | --------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------- |
 | Globe rendering       | CesiumJS                            | Time-dynamic entities, a WGS84 ellipsoid, terrain and imagery layers, open source           |
-| Application shell     | Vite, React, TypeScript             | Your existing stack (SciNet); fast development builds                                       |
+| Application shell     | Vite, React, TypeScript             | Standard TypeScript stack; fast development builds                                          |
 | Orbit propagation     | An SGP4 library in the browser      | Propagation is cheap; elements come from your API, never from the provider directly          |
 | API                   | FastAPI on Python 3.12              | Same interpreter and package as the store, the indices and the Arena                         |
 | Visual tiles          | Static hosting with range requests  | PMTiles and COG need nothing more (doc 05 §5)                                               |
@@ -181,7 +181,7 @@ remain distinguishable under common colour-vision deficiencies.
    server, and the limit that stops it.
 4. **The privacy notice.** Write it in under one hundred words, stating what is logged, at what
    precision, and for how long.
-5. **The interview question.** In under two minutes, out loud, without notes: _"What happens on
+5. **The two-minute question.** In under two minutes, out loud, without notes: _"What happens on
    your server when a visitor clicks on their house?"_ Your answer must contain validation, the
    cache, abstention and the logging precision.
 

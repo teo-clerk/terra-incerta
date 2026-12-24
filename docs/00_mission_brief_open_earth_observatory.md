@@ -1,6 +1,6 @@
 # 08.00 — Mission Brief: An Open Earth Observatory That Says How Far to Trust It
 
-> **Track**: Project 08 · **Est. time**: 3 h · **Difficulty**: 2 · **Milestone**: `P8-M0`
+> **Est. time**: 3 h · **Difficulty**: 2 · **Milestone**: `P8-M0`
 >
 > **Prerequisites**: [`README.md`](../README.md), [`MILESTONES.md`](../MILESTONES.md)
 > **Learning objectives** — after this you can:
@@ -22,8 +22,8 @@
 ## 1. Two readers, one page
 
 The observatory has two readers who want opposite things from it. The **visitor** wants an
-answer at every point on Earth, immediately, in plain language. The **reviewer** — the Φ-lab
-researcher reading your application — wants to know which of those answers would survive a
+answer at every point on Earth, immediately, in plain language. The **reviewer** (a
+specialist reader) wants to know which of those answers would survive a
 spatially blocked test, and will open the page specifically to look for the layer that
 overstates itself.
 
@@ -46,7 +46,7 @@ itself as one. It is a personal, open, explained instrument built on top of them
 | ESA Climate Change Initiative              | Climate data records for essential climate variables `[NC]`          | Official climate layers (biomass, sea ice, sea level)        |
 | ESA Φ-lab and partners: Major TOM          | Open embeddings of the Sentinel archive `[NC]`                       | Contenders in the Arena; the text-search space               |
 | Google DeepMind: AlphaEarth Foundations    | Annual 64-dimensional embeddings at 10 m `[NC]`                      | The reference row of the Arena                               |
-| Destination Earth `(verify current scope)` | Digital-twin infrastructure of the European Commission with ESA, ECMWF and EUMETSAT | Context for the interview: the observatory is a small, transparent instance of the same idea |
+| Destination Earth `(verify current scope)` | Digital-twin infrastructure of the European Commission with ESA, ECMWF and EUMETSAT | The observatory is a small, transparent instance of the same idea |
 
 **What it adds.** None of the services above publishes a head-to-head evaluation of open
 European embeddings against AlphaEarth under one blocked protocol, and none puts that
@@ -78,9 +78,9 @@ layer itself, not in a help page.
 | `own-model` | The output of an estimator you fitted or configured                        | Search results, habitat, change, floodfusion     | Producer, licence, data date, **trust panel**       |
 | `forecast`  | A numerical model's prediction, possibly assimilating observations         | CAMS dust and smoke                              | Producer, licence, **forecast issue and valid time** |
 
-> **Interview trap.** "Sentinel-5P NO₂ is an observation." It is a **retrieval**: a column
+> **Common trap.** "Sentinel-5P NO₂ is an observation." It is a **retrieval**: a column
 > density inferred from measured radiance through an air mass factor that depends on assumed
-> profiles (Project 04). On this page it is `official`, because the retrieval is the agency's,
+> profiles. On this page it is `official`, because the retrieval is the agency's,
 > but your dossier text must not call it a measurement of what the visitor breathes. Doc 03 §5.
 
 ## 5. Requirements
@@ -146,7 +146,7 @@ rather than hidden.
    automatically, and write the procedure that verifies it.
 4. **The service gap.** In one paragraph, state what the observatory provides that Copernicus
    services do not, without claiming anything an operational service would dispute.
-5. **The interview question.** In under two minutes, out loud, without notes: _"Why should Φ-lab
+5. **The two-minute question.** In under two minutes, out loud, without notes: _"Why should Φ-lab
    care about a web viewer?"_ Your answer must contain the Arena, the trust panel and the
    served-versus-evaluated gap.
 
@@ -162,7 +162,7 @@ rather than hidden.
   variables are available at a resolution useful on a globe, before choosing official climate
   layers.
 - **Destination Earth programme pages** — look up its current scope and access model, before
-  you mention it in an interview as context.
+  citing it as context.
 - **ESA Φ-lab news on Major TOM embeddings** — look up the embedding families and partners, so
   that your attribution is exact.
 

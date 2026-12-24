@@ -1,10 +1,9 @@
 # 08.03 — Orbits, Swaths and the Physics of Each Live Layer: An Ephemeris, Not an Animation
 
-> **Track**: Project 08 · **Est. time**: 5 h · **Difficulty**: 3 · **Milestone**: `P8-M3`
+> **Est. time**: 5 h · **Difficulty**: 3 · **Milestone**: `P8-M3`
 >
 > **Prerequisites**: [`02_species_distribution_modelling_from_orbit.md`](02_species_distribution_modelling_from_orbit.md);
-> `00_FOUNDATIONS/01_orbits_and_mission_geometry.md` and `00_FOUNDATIONS/04_sar_physics_from_first_principles.md`,
-> where Keplerian elements, sun-synchronous orbits and interferometric phase are **assumed** and
+> Keplerian elements, sun-synchronous orbits and interferometric phase are **assumed** and
 > not re-derived.
 > **Learning objectives** — after this you can:
 >
@@ -107,12 +106,12 @@ Every layer on the globe is one of three kinds of quantity, and the label says w
 | Layer                                | Kind          | Why                                                                                         |
 | ------------------------------------ | ------------- | ------------------------------------------------------------------------------------------- |
 | Sentinel-2 L2A view                  | Observation   | Measured radiance, corrected to surface reflectance by a model of the atmosphere             |
-| Sentinel-5P tropospheric NO₂ column  | Retrieval     | Inferred from radiance through an air mass factor that depends on assumed profiles (Project 04) |
+| Sentinel-5P tropospheric NO₂ column  | Retrieval     | Inferred from radiance through an air mass factor that depends on assumed profiles           |
 | EGMS velocity                        | Retrieval     | Inferred from InSAR phase time series relative to a reference                                |
 | CAMS dust and smoke                  | Forecast      | A numerical model's prediction, assimilating observations, valid at a future time            |
 | AlphaEarth embedding, your layers    | Model output  | A learned summary, and estimators fitted on it                                               |
 
-> **Interview trap.** "The page shows where the Saharan dust is." It shows where a model
+> **Common trap.** "The page shows where the Saharan dust is." It shows where a model
 > predicts it will be at the valid time. Display the forecast issue time and the valid time,
 > both, every time.
 
@@ -157,7 +156,7 @@ newest data is older than its declared refresh interval displays as stale.
 4. **Two geometries.** Write the two-equation system that recovers vertical and east–west motion
    from ascending and descending line-of-sight velocities, and state the motion component it
    cannot recover.
-5. **The interview question.** In under two minutes, out loud, without notes: _"Your page says
+5. **The two-minute question.** In under two minutes, out loud, without notes: _"Your page says
    the ground under this building is sinking 4 mm a year. What exactly was measured?"_ Your
    answer must contain line of sight, the reference point and the product level.
 

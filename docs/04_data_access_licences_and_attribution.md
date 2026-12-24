@@ -1,10 +1,9 @@
 # 08.04 — Data Access, Licences and Attribution: "Open" Under Whose Terms
 
-> **Track**: Project 08 · **Est. time**: 4 h · **Difficulty**: 2 · **Milestone**: `P8-M0`, `P8-M1`
+> **Est. time**: 4 h · **Difficulty**: 2 · **Milestone**: `P8-M0`, `P8-M1`
 >
 > **Prerequisites**: [`03_orbits_swaths_and_the_physics_of_each_live_layer.md`](03_orbits_swaths_and_the_physics_of_each_live_layer.md);
-> `00_FOUNDATIONS/07_cloud_native_eo_stac_cog_zarr.md`, where STAC search and byte-range reads are
-> **assumed** and not re-derived.
+> STAC search and byte-range reads are **assumed** and not re-derived.
 > **Learning objectives** — after this you can:
 >
 > 1. Build a source register that records, for every layer, its access route, authentication,
@@ -47,7 +46,7 @@ date you read it. Every entry below is a starting point, not a verified fact.
 | OpenStreetMap                  | Geofabrik extracts or Overpass                 | none                         | ODbL                                        | **Share-alike for databases** — §4                 |
 | EFFIS burnt areas              | EFFIS data request or download                 | `(verify)`                   | `(verify)`                                  | Credit JRC                                         |
 | Orbital elements               | CelesTrak                                      | none                         | `(verify)`                                  | Respect update cadence — §7                        |
-| Project 01 floodfusion live    | your repository                                | —                            | your licence                                | Its own trust panel                                |
+| FloodFusion (https://github.com/teo-clerk/floodfusion) live | your repository | — | your licence | Its own trust panel |
 
 Add three columns in `SOURCES.md` that do not fit here: the **exact attribution string**, the
 **latency** (acquisition to availability), and the **date verified**.
@@ -119,7 +118,7 @@ third-party API will be rate-limited off the air at the first spike of traffic.
    licence and the input that forces it.
 3. **The NC fraction.** For five species, report the fraction of GBIF records you would discard
    by excluding CC-BY-NC, and whether it changes the habitat map visibly.
-4. **The interview question.** In under two minutes, out loud, without notes: _"Can you publish
+4. **The two-minute question.** In under two minutes, out loud, without notes: _"Can you publish
    your solar-farm search index?"_ Your answer must contain share-alike, the separation of the
    two indices, and attribution.
 
