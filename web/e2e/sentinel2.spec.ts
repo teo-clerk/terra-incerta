@@ -5,6 +5,10 @@ import { NDVI_RAMP, rampColour } from "../src/sentinel2/palette";
 import { SEVERITY } from "../src/sentinel2/severity";
 import { card, CORS, isoSecond, NOW_MS, openGlobe, searchFor, seriousProblems } from "./globe-helpers";
 
+/** How long a streamed picture may take to be drawn. A hosted runner draws in software on two shared cores: there it
+ * takes minutes, and every check still has to hold. */
+const DRAWN_MS = process.env.CI ? 120_000 : 45_000;
+
 // The live 10 m picture: the browser asks Earth Search for scenes, reads each one's cloud mask, then streams byte
 // ranges of the chosen scene's true-colour file and drapes them on the globe. Every request is answered here from
 // fixture COGs written in GDAL's layout (make s2-fixtures), so the test checks the bytes, the geometry and the words.
@@ -141,6 +145,9 @@ test("a place's newest clear Sentinel-2 picture streams onto the globe, north up
   await openGlobe(page);
   await searchFor(page, "Rome");
   const point = card(page, /^Rome/);
+  // What is sent is said beside the button in a sentence, and in full one press below it.
+  await expect(point.getByText(/sends a box about 20 km across around here,\s+and your IP address, to Element 84 and Amazon\./)).toBeVisible();
+  await point.getByText("What exactly is sent").click();
   await expect(point.getByText("Element 84 Earth Search receives a box about 20 km across (41.80–42.00° N, 12.35–12.65° E); it and Amazon's archive see your IP address, as any site does, and the archive sees which parts of the picture you look at.")).toBeVisible();
   expect(served.requests, "nothing is asked before the visitor asks").toEqual([]);
 
@@ -153,7 +160,7 @@ test("a place's newest clear Sentinel-2 picture streams onto the globe, north up
 
   // Flown in, the four planted quadrants are where they belong: the picture is north up and not mirrored.
   await expect.poll(() => page.evaluate(() => window.__eoatlas!.cameraHeightKm())).toBeLessThan(60);
-  await expect.poll(() => colourAt(page, 0.03, -0.04), { timeout: 45_000 }).toBe("red");
+  await expect.poll(() => colourAt(page, 0.03, -0.04), { timeout: DRAWN_MS }).toBe("red");
   expect(await colourAt(page, 0.03, 0.04)).toBe("green");
   expect(await colourAt(page, -0.03, -0.04)).toBe("blue");
   expect(await colourAt(page, -0.03, 0.04)).toBe("yellow");
@@ -189,9 +196,9 @@ test("two tiles of one pass in two UTM zones are joined at their seam with no ga
   const at = (km: number) => page.evaluate(([lon, lat]) => window.__eoatlas!.pixelAt(lon, lat), [SCENE.centre.lon + km * kmEast, SCENE.centre.lat]);
   const { east, west } = SCENE.seam;
   // Each tile arrives on its own (later under load): wait for each side, as the end state must hold for both.
-  await expect.poll(() => at(-6).then((c) => close(c, west.rgb)), { timeout: 45_000 }).toBe(true);
-  await expect.poll(() => at(4).then((c) => close(c, east.rgb)), { timeout: 45_000 }).toBe(true);
-  await expect.poll(() => at(-1).then((c) => close(c, east.rgb)), { timeout: 45_000 }).toBe(true);
+  await expect.poll(() => at(-6).then((c) => close(c, west.rgb)), { timeout: DRAWN_MS }).toBe(true);
+  await expect.poll(() => at(4).then((c) => close(c, east.rgb)), { timeout: DRAWN_MS }).toBe(true);
+  await expect.poll(() => at(-1).then((c) => close(c, east.rgb)), { timeout: DRAWN_MS }).toBe(true);
   // A row across the seam, from 5 km to 1 km west of the middle: every pixel is one tile, the other, or the blend of
   // the two where the top one's edge fades; nothing darker, which would be the globe or a black edge showing through.
   const [x0, x1] = await Promise.all([-5, -1].map((km) => page.evaluate(([lon, lat]) => window.__eoatlas!.pageXYOf(lon, lat, 0),
@@ -200,7 +207,7 @@ test("two tiles of one pass in two UTM zones are joined at their seam with no ga
     const row = await page.evaluate(([lon, lat, n]) => window.__eoatlas!.pixelRow(lon, lat, n), [SCENE.centre.lon - 5 * kmEast, SCENE.centre.lat, Math.round(x1!.x - x0!.x)]);
     return (row ?? []).filter((c) => !blendOf(c, west.rgb, east.rgb)).length + (row && row.length > 20 ? 0 : 1000);
   };
-  await expect.poll(strays, { timeout: 30_000 }).toBe(0);
+  await expect.poll(strays, { timeout: DRAWN_MS }).toBe(0);
   expect(served.files).toEqual(expect.arrayContaining(["seam-east/TCI.tif", "seam-west/TCI.tif"]));
   await expect.poll(async () => (await page.evaluate(() => window.__eoatlas!.sceneStats().bytes)) === served.bytes).toBe(true);
 
@@ -251,12 +258,12 @@ test("the vegetation and infrared views colour the ground by its bands, hatch th
   const point = card(page, /^Rome/);
   await point.getByRole("button", { name: "See it at 10 m" }).click();
   await expect(point.getByText(`Sentinel-2C · ${formatDate(CLEAR)} · 10:09 UTC`)).toBeVisible();
-  await expect.poll(() => colourAt(page, 0.03, -0.04), { timeout: 45_000 }).toBe("red");
+  await expect.poll(() => colourAt(page, 0.03, -0.04), { timeout: DRAWN_MS }).toBe("red");
 
   // Vegetation: each quadrant takes the key's colour for its NDVI.
   await point.getByRole("radio", { name: "Vegetation" }).check();
   for (const q of ["nw", "ne", "sw", "se"] as const) {
-    await expect.poll(() => rgbAt(page, q).then((c) => close(c, rampColour(NDVI_RAMP.stops, ndviOf(q)))), { timeout: 30_000, message: q }).toBe(true);
+    await expect.poll(() => rgbAt(page, q).then((c) => close(c, rampColour(NDVI_RAMP.stops, ndviOf(q)))), { timeout: DRAWN_MS, message: q }).toBe(true);
   }
   expect(served.files).toEqual(expect.arrayContaining(["clear/B04.tif", "clear/B08.tif"]));
   await expect(page.getByRole("region", { name: /Key for the live Sentinel-2 picture, Vegetation/ })).toBeVisible();
@@ -268,7 +275,7 @@ test("the vegetation and infrared views colour the ground by its bands, hatch th
     [SCENE.centre.lon + east * kmEast, SCENE.centre.lat + north * kmNorth]);
   const stripes = (row: Rgb[] | null) => (row ?? []).filter(([r, g, b]) => Math.min(r, g, b) > 150).length;
   // Polled: the hatch is drawn at the finest level, which can arrive after the quadrant colours above.
-  await expect.poll(async () => stripes(await rowAt(7, 7)), { timeout: 30_000, message: "the cloud is hatched" }).toBeGreaterThan(0);
+  await expect.poll(async () => stripes(await rowAt(7, 7)), { timeout: DRAWN_MS, message: "the cloud is hatched" }).toBeGreaterThan(0);
   const hatched = await rowAt(7, 7);
   expect(stripes(hatched), JSON.stringify(hatched)).toBeLessThan(12);
   expect(stripes(await rowAt(3, 3))).toBe(0);
@@ -285,7 +292,7 @@ test("the vegetation and infrared views colour the ground by its bands, hatch th
   await point.getByRole("radio", { name: "Infrared" }).check();
   const infrared = (q: Quadrant) => [stretch(reflectanceOf(q, "swir22")), stretch(reflectanceOf(q, "nir08")), stretch(reflectanceOf(q, "red"))];
   for (const q of ["se", "nw"] as const) {
-    await expect.poll(() => rgbAt(page, q).then((c) => close(c, infrared(q))), { timeout: 30_000, message: q }).toBe(true);
+    await expect.poll(() => rgbAt(page, q).then((c) => close(c, infrared(q))), { timeout: DRAWN_MS, message: q }).toBe(true);
   }
   expect(served.files).toEqual(expect.arrayContaining(["clear/B12.tif", "clear/B8A.tif"]));
   await expect.poll(async () => (await page.evaluate(() => window.__eoatlas!.sceneStats().bytes)) === served.bytes).toBe(true);
@@ -343,7 +350,7 @@ test("a fire's pictures before and after lie side by side under a divider the ke
 
   // Flown in, in infrared: the burned square lies left of the divider, so it shows the picture before (leaves).
   await expect.poll(() => page.evaluate(() => window.__eoatlas!.cameraHeightKm())).toBeLessThan(60);
-  await expect.poll(() => rgbAtBurn(page).then((c) => close(c, infraredOf(SCENE.reflectance.nw))), { timeout: 45_000 }).toBe(true);
+  await expect.poll(() => rgbAtBurn(page).then((c) => close(c, infraredOf(SCENE.reflectance.nw))), { timeout: DRAWN_MS }).toBe(true);
   // The divider is a slider the card sends focus to: Home takes it to the far left, and the square shows the picture
   // after (a burn scar); its value names both sides' dates.
   const divider = page.getByRole("slider", { name: "Before and after divider" });
@@ -353,7 +360,7 @@ test("a fire's pictures before and after lie side by side under a divider the ke
   // It starts through the middle of the box on screen, wherever the card's flight framed it.
   await expect.poll(async () => Math.abs((await dividerPercent(page)) - (await boxMiddlePercent(page)))).toBeLessThanOrEqual(2);
   await page.keyboard.press("Home");
-  await expect.poll(() => rgbAtBurn(page).then((c) => close(c, infraredOf(SCENE.after.burnt))), { timeout: 30_000 }).toBe(true);
+  await expect.poll(() => rgbAtBurn(page).then((c) => close(c, infraredOf(SCENE.after.burnt))), { timeout: DRAWN_MS }).toBe(true);
   await page.keyboard.press("End");
   await expect.poll(() => rgbAtBurn(page).then((c) => close(c, infraredOf(SCENE.reflectance.nw)))).toBe(true);
 
@@ -361,15 +368,15 @@ test("a fire's pictures before and after lie side by side under a divider the ke
   await fire.getByRole("radio", { name: "Burn severity" }).check();
   await expect(divider).toHaveCount(0);
   const high = SEVERITY.find((c) => c.label === "High")!;
-  await expect.poll(() => rgbAtBurn(page).then((c) => close(c, high.rgb)), { timeout: 30_000 }).toBe(true);
+  await expect.poll(() => rgbAtBurn(page).then((c) => close(c, high.rgb)), { timeout: DRAWN_MS }).toBe(true);
   const kmEast = 1 / (111.32 * Math.cos((SCENE.centre.lat * Math.PI) / 180)), kmNorth = 1 / 111.32;
   const cloudRow = () => page.evaluate(([lon, lat]) => window.__eoatlas!.pixelRow(lon, lat, 16), [SCENE.centre.lon + 7 * kmEast, SCENE.centre.lat + 7 * kmNorth]);
   // Polled for the same reason as the vegetation view's hatch: the finest tiles can land after the square's colour.
   await expect.poll(async () => ((await cloudRow()) ?? []).filter(([r, g, b]) => Math.min(r, g, b) > 150).length,
-    { timeout: 30_000, message: "the cloud before is hatched" }).toBeGreaterThan(0);
+    { timeout: DRAWN_MS, message: "the cloud before is hatched" }).toBeGreaterThan(0);
 
   // The burned area, counted over the whole box: the planted 16 km², all of it high.
-  await expect(fire.getByText(/^Burned, at any severity 1[5-7] km² of the 55\d km² box$/)).toBeVisible({ timeout: 30_000 });
+  await expect(fire.getByText(/^Burned, at any severity 1[5-7] km² of the 55\d km² box$/)).toBeVisible({ timeout: DRAWN_MS });
   await expect(fire.getByRole("row", { name: /^High 1[5-7] km²$/ })).toBeVisible();
 
   // The value under the cursor, from bytes already read.
@@ -384,7 +391,7 @@ test("a fire's pictures before and after lie side by side under a divider the ke
   // short of the edge), so the square shows the picture before.
   await fire.getByRole("radio", { name: "Infrared" }).check();
   await expect(divider).toHaveAttribute("aria-valuetext", /^9\d %/);
-  await expect.poll(() => rgbAtBurn(page).then((c) => close(c, infraredOf(SCENE.reflectance.nw))), { timeout: 30_000 }).toBe(true);
+  await expect.poll(() => rgbAtBurn(page).then((c) => close(c, infraredOf(SCENE.reflectance.nw))), { timeout: DRAWN_MS }).toBe(true);
 });
 
 // The wildfire story's 10 m chapters (fusion phase 6, stage 2) over the same fixture fire: they ask first, in the
@@ -447,7 +454,7 @@ test("a wildfire's story asks before its 10 m chapters, in the card's words; una
 });
 
 test("agreed, the story's 10 m chapters show the pair at the card's box, then the burnt square as high, with the area by class", async ({ page }) => {
-  test.setTimeout(150_000);
+  test.setTimeout(process.env.CI ? 400_000 : 150_000);
   const served = await serveSentinel2(page, undefined, [[SMOKY, "cloudy"], [AFTER, "after"], [BEFORE, "clear"]]);
   const panel = await playFireStory(page);
   await page.evaluate(() => window.__eoatlas!.storyAct({ type: "chapter", index: 2 }));
@@ -460,26 +467,26 @@ test("agreed, the story's 10 m chapters show the pair at the card's box, then th
   // The same two searches as the card's, each sending the same box and nothing more.
   await expect.poll(() => served.searches.length).toBe(2);
   expect(served.searches.map((b) => (b as { bbox: number[] }).bbox)).toEqual([[12.35, 41.8, 12.65, 42], [12.35, 41.8, 12.65, 42]]);
-  await expect(panel.getByText(new RegExp(`^Before: Sentinel-2C on ${formatDate(BEFORE)}, 9\\d % clear\\. After: Sentinel-2C on ${formatDate(AFTER)}, 100 % clear\\.`))).toBeVisible({ timeout: 30_000 });
+  await expect(panel.getByText(new RegExp(`^Before: Sentinel-2C on ${formatDate(BEFORE)}, 9\\d % clear\\. After: Sentinel-2C on ${formatDate(AFTER)}, 100 % clear\\.`))).toBeVisible({ timeout: DRAWN_MS });
   // The clock goes to the picture after, so both are drawn; the camera flies down to the box; the divider is there.
   await expect.poll(async () => Math.abs((await page.evaluate(() => window.__eoatlas!.clockMs())) - AFTER.getTime())).toBeLessThanOrEqual(1);
-  await expect.poll(() => page.evaluate(() => window.__eoatlas!.cameraHeightKm()), { timeout: 30_000 }).toBeLessThan(60);
+  await expect.poll(() => page.evaluate(() => window.__eoatlas!.cameraHeightKm()), { timeout: DRAWN_MS }).toBeLessThan(60);
   await expect(page.getByRole("slider", { name: "Before and after divider" })).toBeVisible();
   // Framed beside the panel, off the globe's middle, the box still has the divider through its middle, so both
   // pictures show.
-  await expect.poll(async () => Math.abs((await dividerPercent(page)) - (await boxMiddlePercent(page))), { timeout: 30_000 }).toBeLessThanOrEqual(2);
+  await expect.poll(async () => Math.abs((await dividerPercent(page)) - (await boxMiddlePercent(page))), { timeout: DRAWN_MS }).toBeLessThanOrEqual(2);
   expect(await boxMiddlePercent(page)).toBeLessThan(45);
-  await expect.poll(() => rgbAtBurn(page).then((c) => close(c, infraredOf(SCENE.reflectance.nw))), { timeout: 45_000 }).toBe(true);
+  await expect.poll(() => rgbAtBurn(page).then((c) => close(c, infraredOf(SCENE.reflectance.nw))), { timeout: DRAWN_MS }).toBe(true);
 
   // Severity: its time waits for the count, then the square is High and the area is given by class.
   await panel.getByRole("button", { name: "Next chapter" }).click();
   await expect(panel.getByRole("heading", { name: "How badly it burned" })).toBeVisible();
   await expect(page.getByRole("slider", { name: "Before and after divider" })).toHaveCount(0);
   const high = SEVERITY.find((c) => c.label === "High")!;
-  await expect.poll(() => rgbAtBurn(page).then((c) => close(c, high.rgb)), { timeout: 30_000 }).toBe(true);
+  await expect.poll(() => rgbAtBurn(page).then((c) => close(c, high.rgb)), { timeout: DRAWN_MS }).toBe(true);
   // High first; the square's edges add slivers of the other classes after it, as on the card.
-  await expect(panel.getByText(/^Burned, at any severity: 1[5-7] km² of the 55\d km² box\. High 1[5-7] km²[,.]/)).toBeVisible({ timeout: 30_000 });
-  await expect.poll(async () => (await storyNow(page))!.gate, { timeout: 30_000 }).toBeNull();
+  await expect(panel.getByText(/^Burned, at any severity: 1[5-7] km² of the 55\d km² box\. High 1[5-7] km²[,.]/)).toBeVisible({ timeout: DRAWN_MS });
+  await expect.poll(async () => (await storyNow(page))!.gate, { timeout: DRAWN_MS }).toBeNull();
   // The live region said the chapter's text when it began; now it says only the count.
   await expect(page.getByRole("status").filter({ hasText: /^Burned, at any severity: 1[5-7] km² of the 55\d km² box\./ })).toHaveCount(1);
 
@@ -491,12 +498,12 @@ test("agreed, the story's 10 m chapters show the pair at the card's box, then th
 });
 
 test("Stop sending places in the story withdraws the yes: the pictures go and the chapter asks again", async ({ page }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(process.env.CI ? 400_000 : 120_000);
   const served = await serveSentinel2(page, undefined, [[SMOKY, "cloudy"], [AFTER, "after"], [BEFORE, "clear"]]);
   const panel = await playFireStory(page);
   await page.evaluate(() => window.__eoatlas!.storyAct({ type: "chapter", index: 2 }));
   await panel.getByRole("button", { name: "Show the pictures" }).click();
-  await expect(page.getByRole("slider", { name: "Before and after divider" })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("slider", { name: "Before and after divider" })).toBeVisible({ timeout: DRAWN_MS });
   await panel.getByRole("button", { name: "Stop sending places" }).click();
   await expect(panel.getByRole("button", { name: "Show the pictures" })).toBeVisible();
   await expect(panel.getByRole("button", { name: "Play the story" }).or(panel.getByRole("button", { name: "Pause the story" }))).toBeFocused();

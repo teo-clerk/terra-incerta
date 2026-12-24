@@ -8,8 +8,9 @@ const executablePath = !process.env.CI && existsSync(SYSTEM_CHROMIUM) ? SYSTEM_C
 // The built site, served as it will be hosted. WebGL runs on SwiftShader in headless Chromium.
 export default defineConfig({
   testDir: "e2e",
-  timeout: 90_000,
-  expect: { timeout: 20_000 },
+  // A hosted runner draws the globe several times slower than a computer with a graphics card.
+  timeout: process.env.CI ? 300_000 : 90_000,
+  expect: { timeout: process.env.CI ? 60_000 : 20_000 },
   fullyParallel: false,
   retries: 0,
   reporter: [["list"]],
