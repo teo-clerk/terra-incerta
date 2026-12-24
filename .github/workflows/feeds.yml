@@ -2,8 +2,8 @@ name: feeds
 
 # The data files made from outside sources, refreshed on a schedule (phase 3 of the fusion onwards).
 #
-# CelesTrak's GP data make both the curated fleet's elements (web/public/data/elements.json, committed to main as
-# before, doc 08 §5, R3) and the catalogue feed (catalogue.json), from one set of downloads (Starlink's group is not
+# CelesTrak's GP data make both the curated fleet's elements (elements.json, doc 08 §5, R3: published from the feeds
+# branch, and committed to main once a week so a clone and the tests have young ones) and the catalogue feed (catalogue.json), from one set of downloads (Starlink's group is not
 # asked: its file is not published, as its points failed the frame gate). CelesTrak
 # updates GP data every two hours and asks for one download per update, so each URL is asked at most once per two
 # hours (eoatlas.feeds.celestrak) and this runs every three. A refusal keeps the last good answers and ends the run's
@@ -248,8 +248,14 @@ jobs:
                   assert isinstance(rec, list), p.name
           assert (root / "state" / "gp_groups.json.gz").stat().st_size > 0
           PY
-      - name: Commit the curated elements to main if they changed
+      - name: Commit the curated elements to main once the committed ones are a week old
         run: |
+          if python3 -c '
+          import json, sys
+          from datetime import UTC, datetime, timedelta
+          fetched = datetime.fromisoformat(json.load(open("web/public/data/elements.json"))["fetched"])
+          sys.exit(datetime.now(UTC) - fetched >= timedelta(days=7))
+          '; then echo "The committed elements are under a week old."; exit 0; fi
           cp /tmp/feeds/elements.json web/public/data/elements.json
           git config user.name "eoatlas-feeds"
           git config user.email "eoatlas-feeds@users.noreply.github.com"
@@ -264,6 +270,7 @@ jobs:
         run: |
           work="$(mktemp -d)"
           cp -r /tmp/feeds/data /tmp/feeds/state "$work"/
+          cp /tmp/feeds/elements.json "$work"/data/elements.json
           cd "$work"
           git init -q -b feeds
           git config user.name "eoatlas-feeds"

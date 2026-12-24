@@ -79,7 +79,8 @@ test("the clock's popover says when the fire detections have nothing at its time
   await expect(page.locator("#drawer").getByRole("status").filter({ hasText: "2 fires drawn" })).toBeAttached({ timeout: 30_000 });
   await page.getByRole("button", { name: "Clock", exact: true }).click();
   const pop = page.getByRole("group", { name: "Clock controls" });
-  await expect(pop).not.toContainText("Nothing at this time from fire detections");
+  // Other feeds' committed samples may be too old for the clock's time and be named in the same sentence.
+  await expect(pop).not.toContainText("fire detections, which cover");
   await pop.getByRole("button", { name: "Back one day" }).click();
-  await expect(pop).toContainText("Nothing at this time from fire detections, which cover the 24 hours to");
+  await expect(pop).toContainText(/Nothing at this time from .*fire detections, which cover the 24 hours to/);
 });

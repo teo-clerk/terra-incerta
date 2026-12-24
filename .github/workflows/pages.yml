@@ -34,20 +34,22 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: npm ci
       - run: npm run build
-      # The feeds workflow keeps the newest feed files on the `feeds` branch. Until that branch exists the committed
+      # The feeds workflow keeps the newest feed files and orbital elements on the `feeds` branch. Until that branch exists the committed
       # samples (web/public/data/feeds, already in dist) are served, and the page states their age.
       - name: Lay the newest feeds over the built site
         working-directory: .
         run: |
           if git fetch --depth 1 origin feeds; then
             mkdir -p /tmp/feeds
-            git archive FETCH_HEAD data/feeds | tar -x -C /tmp/feeds
+            git archive FETCH_HEAD data | tar -x -C /tmp/feeds
             for f in /tmp/feeds/data/feeds/*.json; do
               # A link on the branch would copy a file from this runner into the site: only regular files are laid.
               if [ -L "$f" ] || [ ! -f "$f" ]; then echo "Skipping $f: not a regular file"; continue; fi
               name="$(basename "$f")"
               case "$name" in catalogue.json|launches.json|perimeters.json|fires.json|cyclones-gdacs.json|cyclones-nhc.json|wind.json|gnss.json|aircraft.json|cameras.json) cp "$f" "web/dist/data/feeds/$name" ;; esac
             done
+            e=/tmp/feeds/data/elements.json
+            if [ -f "$e" ] && [ ! -L "$e" ]; then cp "$e" web/dist/data/elements.json; fi
           else
             echo "No feeds branch yet: serving the committed samples."
           fi

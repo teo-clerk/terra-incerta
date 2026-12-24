@@ -59,7 +59,8 @@ def _u8(values: np.ndarray) -> str:
 
 
 def sgp4_fixture(elements_path: Path, norads: tuple[int, ...] = (60989, 62261, 66315), points: int = 6) -> list[dict]:
-    """Sub-satellite points (WGS84) from Python SGP4 + TEME→ECEF, at epoch and up to two days after."""
+    """Sub-satellite points (WGS84) from Python SGP4 + TEME→ECEF, at epoch and up to two days after, each with the
+    elements it was computed from: the published elements.json is refreshed, and the comparison must not move with it."""
     elements = json.loads(elements_path.read_text(encoding="utf-8"))
     by_id = {s["norad"]: s for s in elements["satellites"]}
     out = []
@@ -80,7 +81,7 @@ def sgp4_fixture(elements_path: Path, norads: tuple[int, ...] = (60989, 62261, 6
             r_ecef, _ = teme_to_ecef(np.array(r), np.array(v), t)
             lon, lat, h = _ECEF_TO_GEODETIC.transform(*(r_ecef * 1000.0))
             pts.append({"time": t.isoformat().replace("+00:00", "Z"), "lat": lat, "lon": lon, "height_km": h / 1000.0})
-        out.append({"norad": norad, "points": pts})
+        out.append({"norad": norad, "record": record, "points": pts})
     return out
 
 

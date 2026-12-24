@@ -9,14 +9,15 @@ import { solarElevationDeg } from "./sun";
 const here = dirname(fileURLToPath(import.meta.url));
 const elements: ElementsFile = JSON.parse(readFileSync(join(here, "..", "..", "public", "data", "elements.json"), "utf8"));
 const fixture = JSON.parse(readFileSync(join(here, "sgp4_fixture.json"), "utf8")) as {
-  norad: number; points: { time: string; lat: number; lon: number; height_km: number }[];
+  norad: number; record: SatelliteRecord; points: { time: string; lat: number; lon: number; height_km: number }[];
 }[];
 const byId = (id: number) => elements.satellites.find((s) => s.norad === id) as SatelliteRecord;
 
 describe("SGP4 in the browser agrees with the Python reference", () => {
-  // sgp4_fixture.json is written by `eoatlas-lab fixtures` from the Vallado-verified Python sgp4 package.
+  // sgp4_fixture.json is written by `eoatlas-lab fixtures` from the Vallado-verified Python sgp4 package. It carries the
+  // elements it was computed from, so refreshing elements.json never breaks the comparison.
   it.each(fixture.map((f) => [f.norad, f] as const))("satellite %i matches to 20 m", (_id, f) => {
-    const t = track(byId(f.norad));
+    const t = track(f.record);
     expect(t).not.toBeNull();
     for (const p of f.points) {
       const g = subPoint(t!, new Date(p.time))!;

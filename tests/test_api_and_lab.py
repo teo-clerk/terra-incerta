@@ -137,6 +137,7 @@ def test_ranks_share_ties_and_keep_nan():
 
 def test_sgp4_fixture_and_stale_orbit(tmp_path):
     fixture = lab.sgp4_fixture(lab.Path("web/public/data/elements.json"), norads=(60989,), points=2)
+    assert fixture[0]["record"]["omm"]["NORAD_CAT_ID"] == 60989  # the fixture stands on its own
     p = fixture[0]["points"][0]
     assert -90 <= p["lat"] <= 90 and 700 < p["height_km"] < 900
     report = {"method": "m", "measured": "t", "epsilon": 0.1, "swath_km": 250,
