@@ -13,6 +13,7 @@ describe("drawing the globe at the screen's own density", () => {
     expect(resolutionScaleFor(1.25)).toBe(1);
     expect(resolutionScaleFor(1.5)).toBe(1);
     for (const dpr of [2, 3]) expect(resolutionScaleFor(dpr) * dpr).toBeCloseTo(MAX_PIXEL_RATIO);
+    expect(resolutionScaleFor(2.75, 1) * 2.75).toBeCloseTo(1); // a phone's globe on the move
     expect(resolutionScaleFor(0)).toBe(1); // a browser that reports nothing
   });
 });

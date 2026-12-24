@@ -111,6 +111,11 @@
 }
 
 /* A visitor who asks for less transparency or more contrast, and a browser that cannot blur, get solid panels. */
+/* A phone: blurring what moves behind five panels, frame after frame, costs it dearly. The panels keep a trace of
+   see-through and lose the blur (globe/phonePace.ts has the same query). */
+@media (pointer: coarse) and (max-width: 500px), (pointer: coarse) and (max-height: 500px) {
+  :root { --glass: rgba(23, 27, 33, 0.93); --glass-thick: rgba(25, 29, 36, 0.96); --blur: none; }
+}
 @media (prefers-reduced-transparency: reduce) {
   :root { --glass: var(--surface); --glass-thick: var(--surface); --blur: none; }
 }

@@ -21,6 +21,7 @@ import { tileUrlFor } from "../layers/days";
 import { lightingFadeFor, NIGHT_LIGHTS_MIN_VIEW_KM, resolutionScaleFor, viewFade } from "./closeIn";
 import { skipTurnsAboutNoAxis } from "./cameraGuard";
 import { homeHeight } from "./framing";
+import { isPhone, PHONE_MSAA, pixelRatioCap } from "./phonePace";
 import { createTerrain, type Terrain } from "./terrain";
 import { framingLon } from "../satellites/sun";
 import type { Layer } from "../lib/types";
@@ -101,11 +102,13 @@ export function createViewer(container: HTMLElement, creditContainer?: HTMLEleme
   // service in use, the library is credited in words rather than with the ion logo.
   Ion.defaultAccessToken = "";
   CreditDisplay.cesiumCredit = new Credit('<a href="https://cesium.com/platform/cesiumjs/" target="_blank" rel="noopener noreferrer">CesiumJS</a>', true);
-  const terrain = createTerrain();
+  const phone = isPhone();
+  const terrain = createTerrain({ flatFromAfar: phone });
   const viewer = new CesiumWidget(container, {
     baseLayer: false,
     shouldAnimate: true,
-    // Drawn at the screen's own pixels (up to 2x), not the browser's CSS pixels stretched: on a 2x screen the
+    ...(phone ? { msaaSamples: PHONE_MSAA } : {}),
+    // Drawn at the screen's own pixels (up to 1.5x), not the browser's CSS pixels stretched: on a 2x screen the
     // recommended resolution halves the globe's sharpness, labels and lines included.
     useBrowserRecommendedResolution: false,
     terrainProvider: terrain.provider,
@@ -149,17 +152,20 @@ export function createViewer(container: HTMLElement, creditContainer?: HTMLEleme
 }
 
 /** Keeps the canvas at the screen's density, capped, as the window moves between screens or the page is zoomed (both
- * change ``devicePixelRatio``); checked before each frame, and gone with the scene. */
+ * change ``devicePixelRatio``), and as a phone's globe starts and stops moving (phonePace.ts); gone with the scene. */
 function followPixelRatio(viewer: CesiumWidget): void {
-  let seen = 0;
+  let seen = 0, cap = 0;
   const apply = () => {
     const dpr = window.devicePixelRatio || 1;
-    if (dpr === seen) return;
+    const most = pixelRatioCap(viewer);
+    if (dpr === seen && most === cap) return;
     seen = dpr;
-    viewer.resolutionScale = resolutionScaleFor(dpr);
+    cap = most;
+    viewer.resolutionScale = resolutionScaleFor(dpr, most);
   };
   apply();
-  viewer.scene.preRender.addEventListener(apply);
+  // Before the drawn check, so a change at rest is drawn too (the resize asks for a frame).
+  viewer.scene.preUpdate.addEventListener(apply);
 }
 
 /** The camera's height above the ellipsoid, km. */

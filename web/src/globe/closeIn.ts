@@ -9,8 +9,8 @@ export const MAX_PIXEL_RATIO = 1.5;
 
 /** Cesium's ``resolutionScale`` for a screen's device pixel ratio, with the browser's recommended resolution off:
  * the canvas is then drawn at ``dpr × scale`` pixels per CSS pixel. */
-export function resolutionScaleFor(dpr: number): number {
-  return dpr > MAX_PIXEL_RATIO ? MAX_PIXEL_RATIO / dpr : 1;
+export function resolutionScaleFor(dpr: number, most = MAX_PIXEL_RATIO): number {
+  return dpr > most ? most / dpr : 1;
 }
 
 /** How visible a layer with ``min_view_km`` is at a camera height: 1 above twice that height, 0 below it. */

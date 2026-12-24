@@ -93,12 +93,18 @@ export interface Terrain {
   stats: () => { requested: number; failed: number };
 }
 
-export function createTerrain(): Terrain {
+/** On a phone, tiles this coarse (11° across and more, a height every 19 km) are drawn flat and never fetched: they are
+ * seen from thousands of kilometres up, where the highest mountain is a fifth of a pixel. Fetching them took 1.5 MB
+ * of the landing view and held back its pictures. */
+export const FLAT_TO_LEVEL = 4;
+
+export function createTerrain({ flatFromAfar = false } = {}): Terrain {
   const cache = new TileCache();
   const tilingScheme = new GeographicTilingScheme();
   let inFlight = 0, requested = 0, failed = 0;
 
   const heightmap = (x: number, y: number, level: number): Promise<Float32Array> | undefined => {
+    if (flatFromAfar && level <= FLAT_TO_LEVEL) return Promise.resolve(new Float32Array(GRID * GRID));
     if (inFlight >= MAX_IN_FLIGHT) return undefined;
     const r = tilingScheme.tileXYToRectangle(x, y, level);
     const rect: Rect = { west: CesiumMath.toDegrees(r.west), south: CesiumMath.toDegrees(r.south), east: CesiumMath.toDegrees(r.east), north: CesiumMath.toDegrees(r.north) };
