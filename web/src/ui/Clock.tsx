@@ -1,15 +1,15 @@
-// The clock: a glass pill with play or pause and the time. The time opens a popover with the rest: the speed, back to
-// now, a day at a time, and the scrubber that shows how far the orbit data reaches. Play and pause, and the line that
+// The clock: a pill with play or pause and the time. The time opens a popover with the rest: the dial that turns through
+// the day, back to now, a day at a time, the speed, and the scrubber that shows how far the orbit data reaches. Play and pause, and the line that
 // announces the clock's day, stay in the pill, so they work and speak with the popover closed.
 
 import { useEffect, useId, useRef, useState, type FocusEvent, type KeyboardEvent } from "react";
-import { formatDate, formatTime } from "../lib/format";
+import { formatDate } from "../lib/format";
 import { outOfRange, pillWords, relation, shortDate } from "./clockWords";
+import { DayDial } from "./DayDial";
+import type { Span } from "./dayDial";
 import { Icon } from "./Icon";
 
 export const SPEEDS = [1, 60, 600, 3600] as const;
-
-type Span = { start: Date; stop: Date };
 
 type Props = {
   at: Date;
@@ -60,31 +60,31 @@ function ClockPopover({ id, at, now, window: w, withdrawAt, withdrawBefore, spee
   return (
     // Focusable but not in the tab order: a press on its text keeps focus inside the clock, so Escape stays the popover's.
     <div id={id} className="clock-pop" role="group" aria-label="Clock controls" tabIndex={-1}>
-      <p className="clock-now">
-        <span className="clock-big">{formatTime(at)}</span>
-        <span className="clock-side">
-          <span className="clock-date">{formatDate(at)} · UTC</span>
-          <span className={rel.live ? "clock-rel live" : "clock-rel"}>{rel.text}</span>
-        </span>
-      </p>
+      <div className="clock-now">
+        <DayDial at={at} window={w} noteId={describedBy} onScrub={onScrub} />
+        <div className="clock-side">
+          <p className="clock-words">
+            <span className="clock-date">{formatDate(at)}</span>
+            <span className={rel.live ? "clock-rel live" : "clock-rel"}>{rel.text}</span>
+          </p>
+          <div className="day-steps" role="group" aria-label="Step a day">
+            <button type="button" className="tile-button icon-only" onClick={() => onStepDay(-1)} aria-label="Back one day" title="Back one day (Page Down on the globe)">
+              <Icon name="back" size={16} />
+            </button>
+            <span className="clock-label" aria-hidden="true">Day</span>
+            <button type="button" className="tile-button icon-only" onClick={() => onStepDay(1)} aria-label="Forward one day" title="Forward one day (Page Up on the globe)">
+              <Icon name="arrow" size={16} />
+            </button>
+          </div>
+          <button type="button" className="tile-button" onClick={onNow} aria-label="Back to now"><Icon name="now" size={16} /> Now</button>
+        </div>
+      </div>
       <div className="clock-row">
         <span className="clock-label" aria-hidden="true">Speed</span>
         <div className="speeds" role="group" aria-label="Clock speed">
           {SPEEDS.map((m) => (
             <button key={m} type="button" className="tile-button" aria-pressed={speed === m} onClick={() => onSpeed(m)}>×{m}</button>
           ))}
-        </div>
-      </div>
-      <div className="clock-row">
-        <button type="button" className="tile-button" onClick={onNow} aria-label="Back to now"><Icon name="now" size={16} /> Now</button>
-        <div className="day-steps" role="group" aria-label="Step a day">
-          <button type="button" className="tile-button icon-only" onClick={() => onStepDay(-1)} aria-label="Back one day" title="Back one day (Page Down on the globe)">
-            <Icon name="back" size={16} />
-          </button>
-          <span className="clock-label" aria-hidden="true">Day</span>
-          <button type="button" className="tile-button icon-only" onClick={() => onStepDay(1)} aria-label="Forward one day" title="Forward one day (Page Up on the globe)">
-            <Icon name="arrow" size={16} />
-          </button>
         </div>
       </div>
       {w && <Scrubber window={w} at={at} now={now} withdrawAt={withdrawAt} withdrawBefore={withdrawBefore} noteId={describedBy} onScrub={onScrub} />}
