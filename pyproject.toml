@@ -9,7 +9,7 @@ description = "An interactive Earth observatory: embedding search, habitat and c
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 license = { text = "MIT" }
-authors = [{ name = "Teo Clerk" }]
+authors = [{ name = "Teo Clerici Jurado" }]
 keywords = ["earth-observation", "embeddings", "alphaearth", "major-tom", "species-distribution", "sgp4", "copernicus"]
 dependencies = [
     "numpy>=2.0",

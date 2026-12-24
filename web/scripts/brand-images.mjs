@@ -3,7 +3,7 @@
 // running build (vite preview), the preview shows the real landing globe, captured from that build with its chrome
 // hidden, and names the imagery in it (NASA GIBS, and EOX's CC BY 4.0 base where it shows between the passes).
 // Without it, the preview is drawn from the tokens alone. Rendered by Chromium; run again after a change to the
-// identity or the landing view.
+// identity or the landing view. OG_AT (an ISO time, a few hours ago at most) shows the globe as lit then, for a day side.
 //
 // Usage (from web/): OG_FROM=http://127.0.0.1:4313 node scripts/brand-images.mjs
 
@@ -54,7 +54,7 @@ const og = page(`<div class="card">
 </div>`, 1200, 630);
 
 /** The imagery the landing globe shows, credited as its producers ask. */
-const GLOBE_CREDIT = "Imagery: NASA GIBS (VIIRS, Black Marble); EOxCloudless by EOX IT Services GmbH, CC BY 4.0 (contains modified Copernicus Sentinel data 2016).";
+const GLOBE_CREDIT = "Imagery: NASA GIBS (VIIRS, Black Marble); EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH, CC BY 4.0 (contains modified Copernicus Sentinel data 2016).";
 
 /** The preview with the real landing globe on the right. */
 const ogGlobe = (png) => page(`<div class="card globe-card">
@@ -78,6 +78,11 @@ async function landingGlobe(browser, url) {
   // The page's CSP forbids injected styles, which is right for visitors; this capture hides the chrome with one.
   const context = await browser.newContext({ viewport: { width: 1200, height: 900 }, deviceScaleFactor: 1, reducedMotion: "reduce", bypassCSP: true });
   await context.addInitScript(() => { try { localStorage.setItem("eoatlas.first-run-seen", "1"); } catch { /* private mode */ } });
+  if (process.env.OG_AT) {
+    const back = Date.now() - Date.parse(process.env.OG_AT);
+    if (!(back >= 0 && back < 86_400_000)) throw new Error("OG_AT must be a time in the last 24 hours");
+    await context.addInitScript((ms) => { const Real = Date; globalThis.Date = class extends Real { constructor(...a) { if (a.length) super(...a); else super(Real.now() - ms); } static now() { return Real.now() - ms; } }; }, back);
+  }
   const tab = await context.newPage();
   await tab.goto(`${url}/#/`);
   await tab.waitForFunction(() => (window.__eoatlas?.shown().satellites ?? 0) > 0, null, { timeout: 60_000 });

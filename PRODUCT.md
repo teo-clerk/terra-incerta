@@ -13,7 +13,7 @@ web
 
 ## Users
 
-Curious strangers and Earth-observation people (ESA recruiters among them), equally: a stranger must enjoy it, an
+Curious strangers and Earth-observation specialists, equally: a stranger must enjoy it, an
 expert must trust it. Both arrive by a shared link on a desktop browser or a phone and judge it by first sight and
 by doing: is there something to click, does every visible thing explain itself, is there detail when zoomed in, do
 they learn something.
