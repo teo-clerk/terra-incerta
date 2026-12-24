@@ -14,7 +14,7 @@ export const METRICS: readonly Metric[] = [
   { id: "ap", name: "AP", question: "Find places like this", plain: "Average precision: the same idea over the whole ranking, not just the top 100. 1 would put every true match before every other place." },
   { id: "boyce", name: "Boyce", question: "Map where a species can live", plain: "The continuous Boyce index, per species on held-out blocks: does the habitat map rise where the species is actually recorded? From −1 to 1; 0 is no better than chance." },
   { id: "auc", name: "AUC", question: "Map where a species can live", plain: "The chance that a real record ranks above a random background point. 0.5 is chance, 1 is perfect; it depends on how wide the species' range is, so it is read beside Boyce." },
-  { id: "change_ap", name: "Change AP", question: "Find what changed", plain: "Average precision for burnt against stable cells: how well the cells that really burnt are ranked first. \"Burnt\" means mapped by EFFIS, which misses small fires, so a method that finds them is marked down for false alarms it did not make." },
+  { id: "change_ap", name: "Change AP", question: "Find what changed", plain: "Average precision for burnt against stable cells: how well the cells that really burnt are ranked first. Here the burns are planted, like everything in the synthetic world. On real data \"burnt\" will mean mapped by EFFIS, which misses small fires, so a method that finds them would be marked down for false alarms it did not make." },
 ];
 
 export const metricName = (id: string): string => METRICS.find((m) => m.id === id)?.name ?? id;

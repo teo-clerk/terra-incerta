@@ -44,7 +44,7 @@ test("The Arena: every row, the skipped one says why, and the synthetic banner i
   await page.goto("/#/arena");
   await expect(page.getByText("Synthetic world.")).toBeVisible();
   await expect(page.locator("tbody tr").first()).toBeVisible();
-  await expect(page.getByText(/Skipped: Project 05 has no trained encoder/)).toBeVisible();
+  await expect(page.getByText(/Skipped: no encoder of our own is trained yet/)).toBeVisible();
   await expect(page.getByText("the leakage row minus the reference: must be positive").first()).toBeVisible();
   await expect(page.getByRole("group").filter({ hasText: "How to read the table" })).toBeVisible();
   await expect(page.getByText("Row 11 scores higher").first()).toBeVisible();

@@ -43,7 +43,7 @@ export default function Arena() {
         <h1>The Embedding Arena</h1>
         <p className="lede">
           Fourteen ways of answering three questions (find places like this, map where a species can live, find what
-          changed), scored on the same frozen spatial blocks with the same exclusion radius, with 95 % block-bootstrap
+          changed), tried so far on a synthetic world, not on the Earth: scored on the same frozen spatial blocks with the same exclusion radius, with 95 % block-bootstrap
           intervals.{" "}
           {registered
             ? "The predictions were committed before any row ran."

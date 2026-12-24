@@ -2,7 +2,7 @@
 extends: base.yaml
 name: row06_p05_encoder
 row: 6
-title: Project 05 encoder, example query
+title: Own encoder, example query
 question: Your own encoder, under the same protocol
 family: p05
-skip_reason: 'Project 05 has no trained encoder yet (README §4: row 6 is skipped and recorded as skipped)'
+skip_reason: 'no encoder of our own is trained yet, so row 6 is skipped and recorded as skipped'

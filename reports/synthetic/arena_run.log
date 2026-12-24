@@ -5,7 +5,7 @@ row 02 Major TOM SigLIP, text query             {'p_at_k': 0.658, 'ap': 0.614}
 row 03 Major TOM SigLIP, example query          {'p_at_k': 0.58, 'ap': 0.477, 'boyce': 0.866, 'auc': 0.703, 'change_ap': 0.489}
 row 04 Major TOM SSL4EO (multispectral), exampl {'p_at_k': 0.632, 'ap': 0.496, 'boyce': 0.893, 'auc': 0.742, 'change_ap': 0.756}
 row 05 TerraMind embeddings, example query      {'p_at_k': 0.687, 'ap': 0.538, 'boyce': 0.897, 'auc': 0.753, 'change_ap': 0.889}
-row 06 Project 05 encoder, example query        skipped
+row 06 Own encoder, example query        skipped
 row 08 Row 4 encoder averaged over a year of cl {'p_at_k': 0.763, 'ap': 0.629, 'boyce': 0.789, 'auc': 0.763, 'change_ap': 0.964}
 row 09 Row 7, int8 and PCA to 16 dimensions     {'p_at_k': 0.871, 'ap': 0.711, 'boyce': 0.835, 'auc': 0.769, 'change_ap': 0.068}
 row 10 Row 7, served at the coarse aggregation  {'p_at_k': 0.375, 'ap': 0.432, 'boyce': 0.828, 'auc': 0.736, 'change_ap': 0.992}
@@ -26,7 +26,7 @@ sys	3m3.814s
 | 3 | Major TOM SigLIP, example query | 0.580 [0.557, 0.605] | 0.477 [0.463, 0.492] | 0.866 [0.675, 0.911] | 0.489 [0.330, 0.633] | 37.7 MB | 99.2 |
 | 4 | Major TOM SSL4EO (multispectral), example query | 0.632 [0.606, 0.659] | 0.496 [0.480, 0.513] | 0.893 [0.677, 0.940] | 0.756 [0.620, 0.845] | 37.7 MB | 91.5 |
 | 5 | TerraMind embeddings, example query | 0.687 [0.662, 0.713] | 0.538 [0.520, 0.554] | 0.897 [0.643, 0.942] | 0.889 [0.854, 0.916] | 37.7 MB | 85.2 |
-| 6 | Project 05 encoder, example query | skipped: Project 05 has no trained encoder yet (README §4: row 6 is skipped and recorded as skipped) | | | | | |
+| 6 | Own encoder, example query | skipped: no encoder of our own is trained yet, so row 6 is skipped and recorded as skipped | | | | | |
 | 7 | AlphaEarth, example query (reference) | 0.805 [0.772, 0.841] | 0.638 [0.615, 0.666] | 0.725 [0.615, 0.916] | 0.962 [0.940, 0.984] | 37.7 MB | 137.6 |
 | 8 | Row 4 encoder averaged over a year of clear scenes | 0.763 [0.738, 0.788] | 0.629 [0.609, 0.649] | 0.789 [0.616, 0.919] | 0.964 [0.943, 0.987] | 37.7 MB | 523.9 |
 | 9 | Row 7, int8 and PCA to 16 dimensions | 0.871 [0.845, 0.899] | 0.711 [0.691, 0.733] | 0.835 [0.714, 0.929] | 0.068 [0.036, 0.116] | 2.4 MB | 87.6 |
