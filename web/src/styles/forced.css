@@ -1,0 +1,27 @@
+/* Forced colours (Windows' high contrast) drop the fills and shadows this design draws with, but keep see-through
+   tints, gradients and the blur, which would leave the system's text on grey. Here the material goes solid in the
+   system's own colours, every control gets a line, and what is chosen, open or current takes the highlight. Loaded
+   last. */
+@media (forced-colors: active) {
+  :root {
+    --glass: Canvas; --glass-thick: Canvas; --blur: none; --chassis: Canvas; --chassis-thick: Canvas;
+    --row: none; --row-hi: none; --face: none; --face-hi: none; --well: transparent;
+  }
+  /* A line inside the edge, so nothing changes size; the focus ring still replaces it. */
+  :is(.search-field, .hud-tabs, .drawer, .card, .clock-pill, .clock-pop, .zoom-plates, .plates, .invitation, .story-panel, .console-hud, .toy,
+    .tile-button, .plate-button, .sign-button, button.primary, button:not([class]), .sat-row, .preset, .layer-card, .chooser-item):not(:focus-visible) {
+    outline: 1px solid ButtonText; outline-offset: -1px;
+  }
+  nav a[aria-current="page"], .mode-toggle[aria-pressed="true"], .hud-tab[aria-expanded="true"], .clock-toggle[aria-expanded="true"],
+  .tile-button[aria-pressed="true"], button:not([class])[aria-pressed="true"], .sat-row.selected, .preset.selected,
+  .search-results li[aria-selected="true"], .hud-look:has(input:checked) {
+    forced-color-adjust: none; color: HighlightText !important; background: Highlight !important;
+  }
+  /* What they hold inherits the opt-out, so its text takes the highlight's own colour too. */
+  :is(.hud-tab[aria-expanded="true"], .clock-toggle[aria-expanded="true"], .sat-row.selected, .preset.selected, .search-results li[aria-selected="true"],
+    .hud-look:has(input:checked)) :is(span, svg, kbd) { color: HighlightText !important; }
+  /* Data inks and status marks say what the globe draws, so they keep their own colours, with a line round the pale ones. */
+  :is(.ink, .sat-glyph, .class-dot, .event-glyph), :is(.badge, .clock-rel.live)::before { forced-color-adjust: none; }
+  :is(.ink, .sat-glyph, .class-dot) { outline: 1px solid CanvasText; }
+  .search-icon { color: CanvasText; }
+}

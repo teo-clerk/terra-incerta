@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { isAnyObject, useJson } from "../../lib/data";
+import { groove } from "../../ui/groove";
 import { Readout } from "../Chart";
 
 type SpeciesMaps = {
@@ -83,7 +84,7 @@ export function AnimalsObservers() {
       </div>
       <div className="control">
         <label htmlFor="swipe">Uniform ◂ swipe ▸ target-group</label>
-        <input id="swipe" type="range" min={0} max={1} step={0.01} value={swipe} onChange={(e) => setSwipe(Number(e.target.value))} />
+        <input id="swipe" type="range" min={0} max={1} step={0.01} value={swipe} style={groove(swipe, 0, 1)} onChange={(e) => setSwipe(Number(e.target.value))} />
         <output>{Math.round(swipe * 100)} %</output>
       </div>
       <MapCanvas data={maps.uniform} width={width} height={height} split={{ other: maps.target, at: swipe }}

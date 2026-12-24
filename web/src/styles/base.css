@@ -22,8 +22,10 @@ body { background: var(--backdrop); }
 ::selection { background: rgba(10, 132, 255, 0.45); color: var(--label); }
 a { color: var(--accent-text); text-underline-offset: 3px; text-decoration-thickness: 1px; }
 a:hover { color: var(--accent-text-hover); }
-/* A white ring two pixels out, with a dark halo in the gap: it reads over black space and over white cloud. */
-:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; box-shadow: 0 0 0 2px var(--focus-halo); }
+/* A white ring two pixels out, with a dark halo in the gap: it reads over black space and over white cloud. The halo
+   stands in for a control's own depth, so it outranks it; what is not a control is left out, and says so in its file. */
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+:root :focus-visible:not(.globe, .split-input, .card-title, .clock-pop, .story-panel, .story-body, .day-dial) { box-shadow: 0 0 0 2px var(--focus-halo); }
 h1, h2, h3 { line-height: 1.15; margin: 0 0 0.5em; text-wrap: balance; letter-spacing: -0.015em; }
 p { margin: 0 0 0.75em; }
 code, .mono { font-family: var(--font-data); font-variant-numeric: tabular-nums; }

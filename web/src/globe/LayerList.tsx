@@ -10,6 +10,7 @@ import { madeOn } from "../layers/thumbs";
 import { titleParts } from "../layers/titleParts";
 import { ageText, formatDate, layerAge, resolutionText } from "../lib/format";
 import type { Category, Layer } from "../lib/types";
+import { groove } from "../ui/groove";
 import { OriginBadge, safeHref } from "../ui/OriginBadge";
 import { LayerThumb } from "./LayerThumb";
 
@@ -122,7 +123,7 @@ function LayerCard({ layer, on, alpha, isFailing, date, names, describedBy, isHe
         {!drawn && (
           <label className="opacity">
             Opacity
-            <input type="range" min={0} max={1} step={0.05} value={alpha} onChange={(e) => onOpacity(Number(e.target.value))} />
+            <input type="range" min={0} max={1} step={0.05} value={alpha} style={groove(alpha, 0, 1)} onChange={(e) => onOpacity(Number(e.target.value))} />
           </label>
         )}
       </details>

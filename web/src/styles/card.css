@@ -4,7 +4,7 @@
 .card {
   position: absolute; top: var(--top); right: var(--gutter); bottom: calc(var(--gutter) + var(--clock-h) + var(--s2)); z-index: 5; width: var(--card-w);
   display: flex; flex-direction: column; overflow: hidden; border-radius: var(--radius-panel);
-  background: var(--glass-thick); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: var(--rim), var(--shadow);
+  background: var(--chassis-thick); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: var(--rim), var(--shadow);
   transform-origin: right center; animation: card-in var(--enter) var(--ease-out) both;
 }
 @keyframes card-in { from { transform: scale(0.96); opacity: 0; } }
@@ -26,10 +26,10 @@
 .card-plain { margin: 0; font-size: 16px; line-height: 23px; }
 .status-word {
   display: inline-block; margin-right: 6px; padding: 1px 8px; border-radius: var(--radius-pill); vertical-align: 0;
-  font-size: 12px; line-height: 17px; font-weight: 650; color: var(--label); background: var(--fill);
+  font-size: 12px; line-height: 17px; font-weight: 650; color: var(--label); background: var(--well); box-shadow: var(--pressed);
 }
-.status-word.tone-go { color: var(--on-status); background: var(--good); }
-.status-word.tone-cancel { color: var(--on-status); background: var(--bad); }
+.status-word.tone-go { color: var(--on-status); background: var(--good); box-shadow: none; }
+.status-word.tone-cancel { color: var(--on-status); background: var(--bad); box-shadow: none; }
 .status-word.tone-muted { color: var(--label-2); }
 .good-for { margin: 0; font-size: 14px; line-height: 20px; color: var(--label-2); }
 .good-for-label { margin-right: 6px; font-weight: 600; color: var(--label); }
@@ -78,8 +78,8 @@
 /* next passes: one row per satellite, the soonest first */
 .passes { display: grid; gap: var(--s2); }
 .passes-issued { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 13px; line-height: 18px; color: var(--label-2); }
-.pass-list, .pass-quiet { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-.pass { display: grid; gap: 2px; padding: 10px 12px; background: var(--surface-2); border-radius: var(--radius-row); }
+.pass-list, .pass-quiet { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.pass { display: grid; gap: 2px; padding: 10px 12px; background: var(--row); box-shadow: var(--raised-row); border-radius: var(--radius-row); }
 .pass-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .pass-name { font-weight: 600; font-size: 15px; color: var(--label); }
 button.pass-name { text-decoration: none; }
@@ -89,7 +89,7 @@ button.pass-name:hover { color: var(--accent-text); text-decoration: underline; 
 .pass-day { color: var(--label-2); }
 .pass-time { font-weight: 600; color: var(--label); }
 .pass-until { color: var(--label-2); }
-.pass-quiet li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 10px; padding: 9px 12px; background: var(--surface-2); border-radius: var(--radius-row); }
+.pass-quiet li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 10px; padding: 9px 12px; background: var(--row); box-shadow: var(--raised-row); border-radius: var(--radius-row); }
 .pass-quiet .remark { grid-column: 1 / -1; }
 .remark { display: block; font-size: 13px; line-height: 18px; color: var(--label-2); }
 /* Imaging now: the one status worth looking up for, marked with a dot and the word, without blinking. */
@@ -107,7 +107,7 @@ button.pass-name:hover { color: var(--accent-text); text-decoration: underline; 
 .error-text { color: var(--bad-text); }
 .photo-ask { display: grid; gap: var(--s2); justify-items: start; }
 .scene-searching { display: grid; place-items: center; min-height: 72px; padding: var(--s3); color: var(--label-2); font-size: 13px; text-align: center;
-  border-radius: var(--radius-row); background: var(--surface-2); }
+  border-radius: var(--radius-row); background: var(--well); box-shadow: var(--pressed); }
 .scene-box { display: grid; gap: var(--s2); }
 /* Focus lands here only when its button is taken away (stopping pictures): it is not a control. */
 .picture-region:focus { outline: none; }
@@ -117,16 +117,18 @@ button.pass-name:hover { color: var(--accent-text); text-decoration: underline; 
 .scene-meter { margin: 0; font-size: 12px; line-height: 16px; color: var(--label-2); font-variant-numeric: tabular-nums; }
 .scene-hidden { margin: 0; font-size: 13px; color: var(--label-2); }
 /* The view switch: radio inputs drawn as a segmented control; the chosen view is the filled segment. */
-.scene-modes { display: flex; flex-wrap: wrap; gap: 2px; margin: 0; padding: 2px; border: 0; min-width: 0; width: fit-content; max-width: 100%; border-radius: var(--radius); background: var(--fill); }
-.scene-modes label { background: transparent; border-radius: 12px; min-height: 30px; padding: 5px 12px; }
-.scene-modes label:hover { background: var(--fill); }
+.scene-modes { display: flex; flex-wrap: wrap; gap: 2px; margin: 0; padding: 3px; border: 0; min-width: 0; width: fit-content; max-width: 100%; border-radius: var(--radius); background: var(--well); box-shadow: var(--pressed); }
+.scene-modes label { background: transparent; box-shadow: none; border-radius: 11px; min-height: 30px; padding: 5px 12px; }
+/* The labels wear .tile-button, whose hover and press know nothing of the input inside: said again here. */
+.scene-modes .tile-button:is(:hover, :active):not(:disabled) { background: var(--fill); }
+.scene-modes .tile-button:has(input:disabled):is(:hover, :active) { background: transparent; box-shadow: none; transform: none; }
 .scene-modes label { position: relative; cursor: pointer; }
 .scene-modes input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: inherit; }
-.scene-modes label:has(input:checked), .scene-modes label:has(input:checked):hover { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
-.scene-modes label:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.scene-modes .tile-button:has(input:checked):not(:disabled):not(:disabled) { color: var(--on-accent); background: var(--accent-face); box-shadow: var(--raised); }
+.scene-modes .tile-button:has(input:focus-visible):not(:disabled):not(:disabled) { outline: 2px solid var(--focus); outline-offset: 2px; box-shadow: 0 0 0 2px var(--focus-halo); }
 .scene-modes label:has(input:disabled) { color: var(--label-3); cursor: not-allowed; }
 @media (forced-colors: active) {
-  .scene-modes label:has(input:checked) { forced-color-adjust: none; color: HighlightText; background: Highlight; border-color: Highlight; }
+  .scene-modes .tile-button:has(input:checked):not(:disabled):not(:disabled) { forced-color-adjust: none; color: HighlightText; background: Highlight; border-color: Highlight; }
 }
 .scene-reading { margin: 0; font-size: 13px; line-height: 18px; color: var(--label); }
 .scene-reading .plate-label { margin-right: 4px; }
@@ -145,12 +147,12 @@ button.pass-name:hover { color: var(--accent-text); text-decoration: underline; 
 .burn-table td { padding: 4px 0; text-align: right; color: var(--label); }
 .burn-table tr + tr { border-top: 1px solid var(--separator); }
 
-.evidence { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-.evidence-row { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; align-items: center; padding: 10px 12px; background: var(--surface-2); border-radius: var(--radius-row); }
+.evidence { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.evidence-row { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; align-items: center; padding: 10px 12px; background: var(--row); box-shadow: var(--raised-row); border-radius: var(--radius-row); }
 .evidence-title { font-weight: 600; color: var(--label); }
 .evidence-why { grid-column: 1 / -1; font-size: 13px; line-height: 18px; color: var(--label-2); }
 
-.overlay-here { display: grid; gap: 2px; margin: 0 0 var(--s3); padding: 10px 12px; background: var(--surface-2); border-radius: var(--radius-row); }
+.overlay-here { display: grid; gap: 2px; margin: 0 0 var(--s3); padding: 10px 12px; background: var(--well); box-shadow: var(--pressed); border-radius: var(--radius-row); }
 .overlay-what { font-size: 12px; line-height: 16px; color: var(--label-2); }
 .overlay-value { font-weight: 600; color: var(--label); font-variant-numeric: tabular-nums; }
 

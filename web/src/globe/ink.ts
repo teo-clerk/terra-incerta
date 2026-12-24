@@ -10,11 +10,11 @@ export const INK = {
   /** Radar satellites' strips: --ink-radar. */
   radar: "#bfb4ff",
   /** Satellites that image, names, borders and labels: --label. */
-  label: "#f5f5f7",
+  label: "#f2f4f8",
   /** Seas and coastlines: --label-2 laid over black space. */
-  label2: "#adadad",
+  label2: "#a7abb3",
   /** Satellites that are not imaging (retired, being tested): --label-3 laid over black space. */
-  idle: "#808080",
+  idle: "#7d8186",
   /** The dark outline round every mark and name, so it reads over bright ground: --backdrop. */
   halo: "#000000",
 } as const;

@@ -5,48 +5,77 @@
 :root {
   /* Behind everything: space, and the page. */
   --backdrop: #000000;
-  /* An opaque panel, and a row inside a panel (see-through, so it lightens whatever it sits on). */
-  --surface: #1c1c1e;
+  /* The one material, graphite, solid: the fallback for the see-through panels, and the ground of the reading pages. */
+  --surface: #1f2329;
+  --ground: #1a1d22;
+  /* Light on the material. Everything that stands proud of it is lit from the top left: a wash of white that fades to
+     the bottom right, see-through, so the same button works on glass, on a thick panel and on a page. The first value
+     of each pair is the lit corner, the brightest thing its text sits on (the contrast tests measure that one).
+     Rows and cards inside a panel, then controls: at rest, and under the pointer. */
   --surface-2: rgba(255, 255, 255, 0.05);
-  --surface-2-hi: rgba(255, 255, 255, 0.09);
-  /* Control fills: a button at rest, and hovered or pressed. */
-  --fill: rgba(120, 120, 128, 0.24);
-  --fill-hi: rgba(120, 120, 128, 0.4);
-  --edge: rgba(0, 0, 0, 0.4);
-  --separator: rgba(255, 255, 255, 0.1);
+  --surface-2-hi: rgba(255, 255, 255, 0.075);
+  --fill: rgba(255, 255, 255, 0.1);
+  --fill-hi: rgba(255, 255, 255, 0.15);
+  --row: linear-gradient(145deg, var(--surface-2), rgba(255, 255, 255, 0.018));
+  --row-hi: linear-gradient(145deg, var(--surface-2-hi), rgba(255, 255, 255, 0.045));
+  --face: linear-gradient(145deg, var(--fill), rgba(255, 255, 255, 0.035));
+  --face-hi: linear-gradient(145deg, var(--fill-hi), rgba(255, 255, 255, 0.075));
+  /* A well: what is pressed into the material (fields, tracks, readouts, a button under the finger). It darkens what
+     is under it, so text in a well reads better than text beside it. */
+  --well: rgba(0, 0, 0, 0.26);
+  --separator: rgba(255, 255, 255, 0.09);
 
   /* Text: primary, secondary, and the quietest, which is for large text and marks only (3:1, never body text). */
-  --label: #f5f5f7;
-  --label-2: rgba(255, 255, 255, 0.68);
-  --label-3: rgba(255, 255, 255, 0.5);
+  --label: #f2f4f8;
+  --label-2: rgba(232, 238, 248, 0.72);
+  --label-3: rgba(232, 238, 248, 0.54);
 
-  /* Materials over the globe. Glass for small chrome (search, tabs, plates, zoom); thick for the card and drawers.
-     Each falls back to --surface below. The tints are darker than a stock 70 %: over white cloud the secondary text
-     and the links must still read at 4.5:1. */
-  --glass: rgba(22, 22, 24, 0.8);
-  --glass-thick: rgba(28, 28, 30, 0.9);
-  --blur: blur(24px) saturate(170%);
-  --rim: inset 0 1px 0 rgba(255, 255, 255, 0.09), inset 0 0 0 1px rgba(255, 255, 255, 0.07);
-  --shadow: 0 10px 30px rgba(0, 0, 0, 0.35), 0 2px 8px rgba(0, 0, 0, 0.25);
+  /* Materials over the globe: graphite you can just see the Earth through. Glass for small chrome (search, tabs, plates,
+     zoom); thick for the card and drawers. Each falls back to --surface below. The blur also dims what is behind to
+     60 %, which is what lets the tint be this light while the secondary text and the links still read at 4.5:1 over
+     white cloud. The chassis is the material with its lit corner: what a floating panel is painted with. */
+  --glass: rgba(23, 27, 33, 0.72);
+  --glass-thick: rgba(25, 29, 36, 0.82);
+  --blur: blur(22px) saturate(170%) brightness(0.6);
+  --sheen: rgba(255, 255, 255, 0.045);
+  --chassis: linear-gradient(150deg, var(--sheen), transparent 60%), var(--glass);
+  --chassis-thick: linear-gradient(150deg, var(--sheen), transparent 45%), var(--glass-thick);
+
+  /* Depth, one light from the top left. --rim and --shadow are a floating panel's edge and its drop onto the globe (no
+     light outside it: over black space that would glow). --raised is anything to press, or a row; --raised-lg a card on
+     a reading page and the clock's dial; --pressed anything set into the material. */
+  --rim: inset 1px 1px 0 rgba(255, 255, 255, 0.1), inset -1px -1px 0 rgba(0, 0, 0, 0.28);
+  --shadow: 0 14px 34px rgba(0, 0, 0, 0.42), 0 3px 10px rgba(0, 0, 0, 0.3);
+  --bar-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 6px 18px rgba(0, 0, 0, 0.22);
+  --raised: 2px 3px 6px rgba(0, 0, 0, 0.32), -1px -1px 3px rgba(255, 255, 255, 0.04), inset 1px 1px 0 rgba(255, 255, 255, 0.07);
+  --raised-row: 1px 2px 4px rgba(0, 0, 0, 0.22), inset 1px 1px 0 rgba(255, 255, 255, 0.045);
+  --raised-lg: 8px 10px 26px rgba(0, 0, 0, 0.36), -5px -5px 16px rgba(255, 255, 255, 0.028), inset 1px 1px 0 rgba(255, 255, 255, 0.07);
+  --pressed: inset 2px 2px 5px rgba(0, 0, 0, 0.42), inset -1px -1px 1px rgba(255, 255, 255, 0.05);
+  /* The chosen row: a ring, a shape and not only a colour. */
+  --chosen: inset 0 0 0 1.5px var(--accent-text);
+  /* A slider's knob and a switch's: the one light-coloured thing, so the hand finds it. */
+  --knob: linear-gradient(145deg, #f7f9fc, #bcc4d0);
+  --knob-shadow: 1px 2px 5px rgba(0, 0, 0, 0.5);
 
   /* The one accent: a blue fill with white text (the main action, a pressed toggle, a chosen view), and a lighter blue
-     for links, switches and the open tab. */
-  --accent: #0071e3;
-  /* Hover darkens, so white labels keep 4.5:1 (5.4:1 here; the rest state is 4.7:1). */
-  --accent-hover: #0064d1;
+     for links, switches and the open tab. The fill is lit like everything raised; --accent is its brightest point. */
+  --accent: #1f6fe0;
+  --accent-face: linear-gradient(145deg, var(--accent), #1a5fc6);
+  /* Hover darkens, so white labels keep 4.5:1. */
+  --accent-hover: #1b62c8;
   --on-accent: #ffffff;
-  --accent-text: #7cc0ff;
-  --accent-text-hover: #a4d3ff;
+  --accent-text: #8fc1ff;
+  --accent-text-hover: #b4d6ff;
   /* Focus: a white ring with a dark halo, visible over black space and over white cloud alike. */
   --focus: #ffffff;
   --focus-halo: rgba(0, 0, 0, 0.75);
 
   /* Status, always with a word: imaging now or live, a caution, a failure. --bad is for marks and fills; its text is
      --bad-text. Text on a status fill is --on-status. */
-  --good: #30d158;
-  --warn: #ff9f0a;
+  --good: #3ddc69;
+  --warn: #ffab2e;
   --bad: #ff453a;
-  --bad-text: #ff9d94;
+  --bad-text: #ffa79f;
   --on-status: #000000;
 
   /* Data inks, not chrome: the strips the satellites image (also in globe/ink.ts). */
@@ -66,12 +95,12 @@
   --s4: 16px;
   --s5: 24px;
   --s6: 40px;
-  /* The glass header's height: every page runs on under it, so whatever is pinned to the top starts below it. */
+  /* The header's height: every page runs on under it, so whatever is pinned to the top starts below it. */
   --header-h: 52px;
   /* Corners: panels, controls inside them, rows inside panels (the panel's radius less its padding), and pills. */
   --radius-panel: 22px;
   --radius: 14px;
-  --radius-row: 10px;
+  --radius-row: 12px;
   --radius-pill: 999px;
   --ease-out: cubic-bezier(0.32, 0.72, 0, 1);
   --press: 100ms;
@@ -88,8 +117,10 @@
 @media (prefers-contrast: more) {
   :root {
     --glass: var(--surface); --glass-thick: var(--surface); --blur: none;
-    --separator: rgba(255, 255, 255, 0.42); --label-2: rgba(255, 255, 255, 0.86); --label-3: rgba(255, 255, 255, 0.7);
-    --rim: inset 0 0 0 1px rgba(255, 255, 255, 0.42);
+    --separator: rgba(255, 255, 255, 0.42); --label-2: rgba(240, 244, 250, 0.88); --label-3: rgba(240, 244, 250, 0.72);
+    --sheen: transparent; --rim: inset 0 0 0 1px rgba(255, 255, 255, 0.42); --bar-shadow: inset 0 -1px 0 var(--separator);
+    /* Depth drawn as a line: every control, row and field has an edge that does not rest on a soft shadow. */
+    --raised: inset 0 0 0 1px rgba(255, 255, 255, 0.42); --raised-row: var(--raised); --raised-lg: var(--raised); --pressed: var(--raised);
   }
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {

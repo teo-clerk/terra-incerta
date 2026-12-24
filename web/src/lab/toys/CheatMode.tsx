@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { isAnyObject, useJson } from "../../lib/data";
+import { groove } from "../../ui/groove";
 import { Chart, INK, Readout } from "../Chart";
 
 type Cheat = { family: string; k: number; queries_per_class: number; radii_m: number[]; macro_p_at_k: number[]; per_class: Record<string, number[]>; note: string };
@@ -30,7 +31,7 @@ export function CheatMode() {
       </p>
       <div className="control">
         <label htmlFor="cheat-r">Exclusion radius</label>
-        <input id="cheat-r" type="range" min={0} max={last} step={1} value={i} onChange={(e) => setIndex(Number(e.target.value))} />
+        <input id="cheat-r" type="range" min={0} max={last} step={1} value={i} style={groove(i, 0, last)} onChange={(e) => setIndex(Number(e.target.value))} />
         <output htmlFor="cheat-r">{c.radii_m[i] === 0 ? "off" : `${(c.radii_m[i] / 1000).toFixed(c.radii_m[i] < 1000 ? 2 : 1)} km`}</output>
       </div>
       <div>

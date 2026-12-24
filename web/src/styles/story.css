@@ -1,15 +1,15 @@
-/* ---- a story (fusion phase 6): a thick glass panel above the clock, beside the zoom; on a phone, at the foot. The
+/* ---- a story (fusion phase 6): a thick panel above the clock, beside the zoom; on a phone, at the foot. The
    chapter's words, a bar of chapters that fills as it plays, and the controls. */
 .story-slot {
   position: absolute; z-index: 4; width: var(--panel-w);
-  right: calc(var(--gutter) + 46px + var(--s2)); bottom: calc(var(--gutter) + var(--clock-h) + var(--s2));
+  right: calc(var(--gutter) + 48px + var(--s2)); bottom: calc(var(--gutter) + var(--clock-h) + var(--s2));
   display: flex; flex-direction: column; align-items: stretch;
   /* Never under the header: between it and the clock. On a phone, less than half the globe (below). */
   max-height: calc(100% - var(--top) - var(--gutter) - var(--clock-h) - var(--s2));
 }
 .story-panel, .story-wait, .story-slot > .error-box {
   color: var(--label); border-radius: var(--radius-panel);
-  background: var(--glass-thick); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: var(--rim), var(--shadow);
+  background: var(--chassis-thick); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: var(--rim), var(--shadow);
   transform-origin: bottom right; animation: panel-in var(--enter) var(--ease-out) both;
 }
 .story-wait { margin: 0; padding: 14px 16px; font-size: 13px; line-height: 18px; color: var(--label-2); }
@@ -26,14 +26,14 @@
 .story-head p, .story-head h2 { margin: 0; }
 .story-kicker { font-size: 12px; line-height: 16px; color: var(--label-2); }
 .story-title { font-size: 15px; line-height: 20px; font-weight: 600; text-wrap: balance; }
-.story-close { position: absolute; top: -6px; right: -8px; background: transparent; }
+.story-close { position: absolute; top: -6px; right: -8px; }
 
 /* The chapters: one part each, as long as the chapter; a part fills as its chapter plays and takes you there. */
 .story-bar { display: flex; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .story-bar li { flex-basis: 0; min-width: 24px; }
 .story-part { display: block; width: 100%; height: 24px; padding: 10px 0; background: transparent; border: 0; border-radius: 6px; }
 /* An unplayed part is still seen against the panel (over 3:1), as it is the button's only mark. */
-.story-part-track { display: block; height: 4px; overflow: hidden; border-radius: 2px; background: var(--label-3); }
+.story-part-track { display: block; height: 4px; overflow: hidden; border-radius: 2px; background: var(--label-3); box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.3); }
 .story-part-fill { display: block; height: 100%; background: var(--label); transform-origin: left center; }
 .story-part:hover .story-part-track { box-shadow: 0 0 0 1px var(--label-2); }
 
@@ -47,11 +47,10 @@
 .story-note { margin: 0; font-size: 13px; line-height: 18px; color: var(--label-2); }
 @keyframes story-in { from { opacity: 0; transform: translateY(4px); } }
 
-.story-controls { display: flex; align-items: center; gap: 4px; }
-.story-controls .icon-only { width: 38px; height: 38px; min-height: 0; padding: 0; border-radius: 50%; background: transparent; }
-.story-controls .icon-only:hover:not(:disabled) { background: var(--fill); }
-.story-controls .story-play { color: var(--on-accent); background: var(--accent); }
-.story-controls .story-play:hover:not(:disabled) { background: var(--accent-hover); }
+.story-controls { display: flex; align-items: center; gap: var(--s2); }
+.story-controls .icon-only { width: 38px; height: 38px; min-height: 0; padding: 0; border-radius: 50%; }
+.story-controls .story-play { color: var(--on-accent); background: var(--accent-face); }
+.story-controls .story-play:is(:hover, :active):not(:disabled) { background: var(--accent-hover); }
 .story-time { margin-left: auto; font-size: 13px; line-height: 18px; color: var(--label-2); font-variant-numeric: tabular-nums; }
 .story-done { margin-left: var(--s2); }
 
@@ -72,7 +71,7 @@
 }
 
 /* A 10 m chapter: its question, in the fire card's words, then what the pictures showed and the classes' colours. */
-.story-ask { display: grid; gap: 10px; margin: 6px 0; padding: 12px; border-radius: var(--radius); background: var(--fill); }
+.story-ask { display: grid; gap: 10px; margin: 6px 0; padding: 12px; border-radius: var(--radius); background: var(--row); box-shadow: var(--raised-row); }
 .story-ask-text { margin: 0; font-size: 13px; line-height: 18px; color: var(--label-2); }
 .story-chapter .story-picture { margin: 2px 0 4px; font-size: 14px; line-height: 20px; color: var(--label); }
 .story-sent { margin: 0; font-size: 12px; line-height: 16px; color: var(--label-2); }
@@ -81,7 +80,7 @@
    after the words in reading order, so what is sent is read before the button. */
 .story-ask > .story-ask-actions {
   position: sticky; bottom: 0; z-index: 1; margin: 0 -12px -12px; padding: 10px 12px 12px;
-  border-radius: 0 0 var(--radius) var(--radius); background: linear-gradient(var(--fill), var(--fill)), var(--surface);
+  border-radius: 0 0 var(--radius) var(--radius); background: linear-gradient(var(--surface-2), var(--surface-2)), var(--surface);
   box-shadow: 0 -10px 12px -10px rgba(0, 0, 0, 0.6);
 }
 .story-classes { display: none; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 4px; padding: 0; list-style: none; font-size: 12px; line-height: 16px; color: var(--label-2); }

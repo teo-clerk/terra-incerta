@@ -1,4 +1,4 @@
-/* Terra Incerta's stylesheets, in cascade order: tokens first, the narrow-window overrides last. */
+/* Terra Incerta's stylesheets, in cascade order: tokens first, the narrow-window overrides last but for forced colours. */
 
 @import "./tokens.css";
 @import "./base.css";
@@ -9,3 +9,4 @@
 @import "./story.css";
 @import "./pages.css";
 @import "./narrow.css";
+@import "./forced.css";

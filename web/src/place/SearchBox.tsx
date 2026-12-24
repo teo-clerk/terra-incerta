@@ -47,12 +47,15 @@ export function SearchBox({ index, failed, onPick }: Props) {
   return (
     <div className="search" role="search">
       <label htmlFor={id} className="visually-hidden">Search a place</label>
-      <Icon name="search" size={18} className="search-icon" />
-      <input id={id} type="text" role="combobox" autoComplete="off" spellCheck={false} placeholder="Search a place"
-        aria-expanded={showList} aria-controls={listId} aria-autocomplete="list"
-        aria-activedescendant={showList ? `${listId}-${active}` : undefined}
-        value={query} onChange={(e) => { setQuery(e.target.value); setActive(0); setOpen(true); }}
-        onFocus={() => setOpen(true)} onBlur={() => setOpen(false)} onKeyDown={onKey} />
+      {/* The field is its own piece of the material; the list and the status are its siblings, so each blurs the globe. */}
+      <div className="search-field">
+        <Icon name="search" size={18} className="search-icon" />
+        <input id={id} type="text" role="combobox" autoComplete="off" spellCheck={false} placeholder="Search a place"
+          aria-expanded={showList} aria-controls={listId} aria-autocomplete="list"
+          aria-activedescendant={showList ? `${listId}-${active}` : undefined}
+          value={query} onChange={(e) => { setQuery(e.target.value); setActive(0); setOpen(true); }}
+          onFocus={() => setOpen(true)} onBlur={() => setOpen(false)} onKeyDown={onKey} />
+      </div>
       {showList && (
         <ul id={listId} role="listbox" className="search-results" aria-label="Places">
           {hits.map((h, i) => (

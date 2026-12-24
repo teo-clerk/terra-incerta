@@ -32,7 +32,7 @@ export interface Landing {
 
 /**
  * The band of the canvas (px from its top) that nothing covers once a card is open. The canvas runs on under the
- * glass header, so the band starts below it. On a wide screen the card and the drawer sit to the sides of the
+ * header, so the band starts below it. On a wide screen the card and the drawer sit to the sides of the
  * globe's middle, so that is the whole band. On a phone the search and tabs cover more of the top, and the card's
  * sheet rises from the canvas's bottom edge: as tall as the open card is (its snap), or, with no card open yet, the
  * share of the window's height that styles/narrow.css gives a new card as --sheet-h. On a wider screen the band runs
@@ -73,7 +73,7 @@ function sides(wrap: Element, canvas: DOMRect, landing: Landing): { left: number
   return { left: Math.max(0, left), right: Math.min(canvas.width, right) };
 }
 
-/** The band of the canvas the landing globe has to itself: below the glass header on a wide screen (the search, tabs
+/** The band of the canvas the landing globe has to itself: below the header on a wide screen (the search, tabs
  * and clock sit in the corners); on a phone, below the clock, which sits under the full-width search and tabs. */
 export function landingBand(viewer: CesiumWidget): { height: number; top: number; bottom: number } {
   const canvas = viewer.canvas.getBoundingClientRect();

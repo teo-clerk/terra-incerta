@@ -1,4 +1,4 @@
-/* The globe page: the globe edge to edge under the glass header, the panels pinned to its corners, the divider, the
+/* The globe page: the globe edge to edge under the header, the panels pinned to its corners, the divider, the
    keys and caption, the zoom and the clock. */
 
 .main-globe { display: grid; }
@@ -24,11 +24,11 @@
 }
 .overlay { position: absolute; top: var(--top); left: 50%; transform: translateX(-50%); z-index: 6; max-width: min(560px, calc(100% - 32px)); }
 
-/* Materials. Glass for the small chrome over the globe, thick for the card and the drawers; both fall back to solid
-   (tokens.css). Only leaves carry a material: a blurred parent would stop its children's blur and re-anchor any
+/* Materials. Thin graphite for the small chrome over the globe, thick for the card and the drawers; both fall back to
+   solid (tokens.css). Only leaves carry a material: a blurred parent would stop its children's blur and re-anchor any
    fixed child. */
-.glass { background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: var(--rim), var(--shadow); }
-.panel-surface { background: var(--glass-thick); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: var(--rim), var(--shadow); border-radius: var(--radius-panel); }
+.glass { background: var(--chassis); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: var(--rim), var(--shadow); }
+.panel-surface { background: var(--chassis-thick); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: var(--rim), var(--shadow); border-radius: var(--radius-panel); }
 
 /* ---- top left: search, the four tabs and their drawer */
 .hud-top {
@@ -36,42 +36,45 @@
   display: flex; flex-direction: column; gap: var(--s2); max-height: calc(100% - var(--top) - var(--gutter) - var(--foot-room));
 }
 .search { position: relative; }
-.search input {
-  font-family: var(--font-text); font-size: 15px; padding: 10px 16px 10px 40px; height: var(--search-h); border-radius: var(--radius-pill);
-  background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: var(--rim), var(--shadow);
+/* A pressed field in a floating ring of the material, as the tabs under it are. */
+.search-field {
+  position: relative; height: var(--search-h); padding: 4px; border-radius: var(--radius-pill);
+  background: var(--chassis); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: var(--rim), var(--shadow);
 }
-/* Above the input: the input's backdrop filter makes it a layer that would otherwise paint over the icon. */
-.search-icon { position: absolute; z-index: 1; left: 14px; top: 13px; color: var(--label-2); pointer-events: none; }
+.search input { height: 100%; padding: 0 16px 0 38px; font-size: 15px; border-radius: var(--radius-pill); }
+.search-icon { position: absolute; left: 15px; top: 13px; color: var(--label-2); pointer-events: none; }
 .search-results {
   position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 2; list-style: none; margin: 0; padding: 6px;
-  background: var(--glass-thick); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+  background: var(--chassis-thick); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
   border-radius: 18px; box-shadow: var(--rim), var(--shadow);
 }
 .search-results li { display: grid; gap: 1px; padding: 8px 12px; border-radius: 12px; cursor: pointer; }
-.search-results li[aria-selected="true"] { background: var(--accent); color: var(--on-accent); }
+.search-results li[aria-selected="true"] { background: var(--accent-face); color: var(--on-accent); }
 .search-results li[aria-selected="true"] .result-where { color: var(--on-accent); }
 .result-name { font-weight: 600; }
 .result-where { font-size: 13px; line-height: 18px; color: var(--label-2); }
-.search-status { margin: 6px 0 0; padding: 8px 14px; font-size: 13px; line-height: 18px; background: var(--glass-thick); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); border-radius: var(--radius); box-shadow: var(--rim), var(--shadow); }
+.search-status { margin: 6px 0 0; padding: 8px 14px; font-size: 13px; line-height: 18px; background: var(--chassis-thick); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); border-radius: var(--radius); box-shadow: var(--rim), var(--shadow); }
 
-/* The four tabs: a segmented control on one glass pill; the open tab is a filled segment. */
+/* The four tabs: a well in a floating ring; the open tab is the one key standing in it. */
 .hud-tabs {
-  display: flex; flex-wrap: nowrap; gap: 2px; padding: 4px; border-radius: var(--radius-pill);
-  background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: var(--rim), var(--shadow);
+  position: relative; display: flex; flex-wrap: nowrap; gap: 2px; padding: 4px; border-radius: var(--radius-pill);
+  background: var(--chassis); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: var(--rim), var(--shadow);
 }
+.hud-tabs::before { content: ""; position: absolute; inset: 4px; border-radius: inherit; background: var(--well); box-shadow: var(--pressed); pointer-events: none; }
 .hud-tab {
-  flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: calc(var(--tabs-h) - 8px); padding: 0 8px;
+  position: relative; flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: calc(var(--tabs-h) - 8px); padding: 0 8px;
   font-family: var(--font-text); font-weight: 590; font-size: 14px; color: var(--label-2);
   background: transparent; border: 0; border-radius: var(--radius-pill);
-  transition: color 160ms var(--ease-out), background-color 160ms var(--ease-out), transform var(--press) var(--ease-out);
+  transition: color 160ms var(--ease-out), box-shadow var(--press) var(--ease-out), transform var(--press) var(--ease-out);
 }
 .hud-tab:hover { color: var(--label); }
-.hud-tab:active { transform: scale(0.96); }
-.hud-tab[aria-expanded="true"] { color: var(--label); background: var(--fill-hi); }
+.hud-tab:active { transform: scale(0.98); }
+.hud-tab[aria-expanded="true"] { color: var(--label); background: var(--face-hi); box-shadow: var(--raised); }
+.hud-tab[aria-expanded="true"] svg { color: var(--accent-text); }
 
 .drawer {
   overflow-y: auto; overscroll-behavior: contain; min-height: 0; padding: var(--s4) var(--s4) var(--s4);
-  background: var(--glass-thick); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+  background: var(--chassis-thick); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
   border-radius: var(--radius-panel); box-shadow: var(--rim), var(--shadow);
   transform-origin: top center; animation: panel-in var(--enter) var(--ease-out) both;
 }
@@ -84,16 +87,19 @@
 .drawer-note { font-size: 13px; line-height: 18px; color: var(--label-2); margin: 0 0 var(--s2); }
 
 /* satellites drawer */
-/* Rows inside a panel: a faint fill that brightens under the pointer; the chosen row is ringed, a shape and not
-   only a colour. */
-.sat-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+/* Rows inside a panel: low raised keys that brighten under the pointer and sink when pressed; the chosen row stays
+   pressed in and is ringed, a shape and not only a colour. */
+.sat-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .sat-row {
   width: 100%; display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; grid-template-areas: "glyph name status" "glyph kind status";
   align-items: center; gap: 1px 12px; text-align: left; padding: 9px 12px; color: var(--label);
-  background: var(--surface-2); border: 0; border-radius: var(--radius-row); transition: background-color 160ms var(--ease-out);
+  background: var(--row); border: 0; border-radius: var(--radius-row); box-shadow: var(--raised-row); transition: box-shadow var(--press) var(--ease-out);
 }
-.sat-row:hover { background: var(--surface-2-hi); }
-.sat-row.selected { box-shadow: inset 0 0 0 1.5px var(--accent-text); }
+.sat-row:hover { background: var(--row-hi); }
+.sat-row:active { background: var(--well); box-shadow: var(--pressed); }
+.sat-row.selected { background: var(--well); box-shadow: var(--chosen), var(--pressed); }
+/* Focused, a chosen row keeps its ring beside the focus halo. */
+:root :is(.sat-row, .preset).selected.selected:focus-visible { box-shadow: var(--chosen), 0 0 0 2px var(--focus-halo); }
 .sat-glyph { grid-area: glyph; width: 8px; height: 8px; border-radius: 50%; }
 .sat-name { grid-area: name; font-weight: 600; }
 .sat-kind { grid-area: kind; font-size: 13px; line-height: 18px; color: var(--label-2); }
@@ -102,17 +108,17 @@
 .sat-status.tone-cancel { color: var(--bad-text); }
 
 /* satellites drawer: the catalogue's classes, each with its ink and its name (never colour alone) */
-.class-list { list-style: none; margin: 0 0 var(--s2); padding: 0; display: grid; gap: 4px; }
+.class-list { list-style: none; margin: 0 0 var(--s2); padding: 0; display: grid; gap: 6px; }
 .class-row {
   display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; align-items: center; gap: 2px 12px;
-  padding: 8px 12px; background: var(--surface-2); border-radius: var(--radius-row);
+  padding: 8px 12px; background: var(--row); border-radius: var(--radius-row); box-shadow: var(--raised-row);
 }
 .class-dot { width: 8px; height: 8px; border-radius: 50%; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6); }
 .class-name { font-weight: 600; cursor: pointer; }
 .class-hidden { grid-column: 2 / -1; margin: 0; }
 .object-finder { margin: var(--s2) 0; display: grid; gap: 6px; }
 .object-finder > label { margin: 0; }
-.finder-input { font-family: var(--font-text); font-size: 15px; padding: 9px 14px; border-radius: var(--radius-row); background: var(--surface-2); }
+.finder-input { font-family: var(--font-text); font-size: 15px; padding: 9px 14px; border-radius: var(--radius-row); }
 .finder-list { margin-top: 2px; }
 .finder-row { grid-template-areas: "glyph name" "glyph kind"; grid-template-columns: 10px minmax(0, 1fr); }
 
@@ -140,14 +146,14 @@
 
 /* places drawer */
 .finder { display: flex; flex-direction: column; gap: var(--s2); align-items: stretch; }
-.finder .sign-button { box-shadow: none; }
-.preset-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.preset-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .preset {
-  width: 100%; display: grid; gap: 2px; text-align: left; padding: 10px 12px; color: var(--label); background: var(--surface-2);
-  border: 0; border-radius: var(--radius-row); transition: background-color 160ms var(--ease-out);
+  width: 100%; display: grid; gap: 2px; text-align: left; padding: 10px 12px; color: var(--label); background: var(--row);
+  border: 0; border-radius: var(--radius-row); box-shadow: var(--raised-row); transition: box-shadow var(--press) var(--ease-out);
 }
-.preset:hover { background: var(--surface-2-hi); }
-.preset.selected { box-shadow: inset 0 0 0 1.5px var(--accent-text); }
+.preset:hover { background: var(--row-hi); }
+.preset:active { background: var(--well); box-shadow: var(--pressed); }
+.preset.selected { background: var(--well); box-shadow: var(--chosen), var(--pressed); }
 .preset-name { font-weight: 600; }
 .preset-why { font-size: 13px; line-height: 18px; color: var(--label-2); }
 .finder-presets { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-start; }
@@ -155,21 +161,22 @@
 .finder-coords { font-size: 13px; color: var(--label-2); }
 .finder-coords summary {
   cursor: pointer; width: fit-content; list-style: none; font-weight: 590; color: var(--label);
-  background: var(--fill); border-radius: var(--radius-pill); padding: 6px 12px; transition: background-color 160ms var(--ease-out);
+  background: var(--face); border-radius: var(--radius-pill); padding: 6px 12px; box-shadow: var(--raised);
 }
 .finder-coords summary::-webkit-details-marker { display: none; }
-.finder-coords summary:hover { background: var(--fill-hi); }
-.coords-form { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; margin-top: 8px; background: var(--surface-2); padding: 10px; border-radius: var(--radius-row); }
+.finder-coords summary:hover { background: var(--face-hi); }
+.finder-coords summary:active, .finder-coords[open] summary { background: var(--well); box-shadow: var(--pressed); }
+.coords-form { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; margin-top: 8px; background: var(--row); box-shadow: var(--raised-row); padding: 10px; border-radius: var(--radius-row); }
 .coords-form label { display: grid; gap: 3px; font-size: 12px; color: var(--label-2); }
 .coords-form button { align-self: end; }
-.finder-message { margin: 0; padding: 8px 12px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--bad); color: var(--label); border-radius: var(--radius-row); font-size: 13px; }
+.finder-message { margin: 0; padding: 8px 12px; background: var(--well); box-shadow: inset 0 0 0 1px var(--bad); color: var(--label); border-radius: var(--radius-row); font-size: 13px; }
 
 /* layers drawer: rows, top of a group drawn on top */
 .layer-groups > section + section { margin-top: var(--s4); }
-.layer-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.layer-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 /* Two columns: the switch's width, then the text. The title spans both; the row's small picture sits under the switch. */
-.layer-card { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 4px 12px; padding: 10px 12px; background: var(--surface-2); border-radius: var(--radius-row); }
-.layer-card.on { background: var(--surface-2-hi); }
+.layer-card { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 4px 12px; padding: 9px 12px; background: var(--row); border-radius: var(--radius-row); box-shadow: var(--raised-row); }
+.layer-card.on { background: var(--row-hi); }
 .layer-card.on .layer-title label { color: var(--label); }
 .layer-card:not(.on) .layer-title label { color: var(--label-2); }
 .layer-title { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 6px 12px; font-weight: 600; }
@@ -218,12 +225,13 @@
 }
 @keyframes jumps-edge { from { opacity: 0; } to { opacity: 1; } }
 .layer-jump {
-  min-height: 26px; padding: 5px 9px; border: 0; border-radius: var(--radius-pill); background: var(--fill); color: var(--label-2);
+  min-height: 26px; padding: 5px 9px; border: 0; border-radius: var(--radius-pill); background: var(--row-hi); color: var(--label-2); box-shadow: var(--raised-row);
   font: 590 12px/1.3334 var(--font-text); white-space: nowrap; cursor: pointer;
-  transition: color 160ms var(--ease-out), background-color 160ms var(--ease-out), transform var(--press) var(--ease-out);
+  transition: color 160ms var(--ease-out), box-shadow var(--press) var(--ease-out), transform var(--press) var(--ease-out);
 }
-.layer-jump:hover { color: var(--label); background: var(--fill-hi); }
-@media (prefers-reduced-motion: no-preference) { .layer-jump:active { transform: scale(0.96); } }
+.layer-jump:hover { color: var(--label); background: var(--face-hi); }
+.layer-jump:active { background: var(--well); box-shadow: var(--pressed); }
+@media (prefers-reduced-motion: no-preference) { .layer-jump:active { transform: scale(0.98); } }
 /* A chip is 26px from its 16px line and its padding, not a fixed height, so it grows with its words (a large minimum
    font size). Forced colours drop the fills that draw a chip and the bar's hairline: each chip gets an outline (its
    1px taken out of the padding, so the chip keeps its size), and the hairline keeps a system colour. */
@@ -248,7 +256,7 @@
 .invitation {
   position: relative; display: grid; gap: 10px; width: 100%; padding: 14px 16px;
   color: var(--label); border-radius: var(--radius-panel);
-  background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: var(--rim), var(--shadow);
+  background: var(--chassis); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: var(--rim), var(--shadow);
   animation: panel-in 400ms var(--ease-out) 600ms both;
 }
 .invitation-text { display: grid; gap: 2px; padding-right: 36px; }
@@ -258,22 +266,23 @@
 .invitation-line { font-size: 13px; line-height: 18px; color: var(--label-2); }
 .invitation-actions { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .invitation .invitation-take { white-space: nowrap; padding-inline: 12px; }
-.invitation .sign-button { white-space: nowrap; padding-inline: 14px; box-shadow: none; }
+.invitation .sign-button { white-space: nowrap; padding-inline: 14px; }
 .invitation .icon-only { position: absolute; top: 8px; right: 8px; }
 
 /* ---- several markers under one click */
 .chooser {
   position: absolute; z-index: 7; transform: translate(12px, -50%); min-width: 200px; padding: 10px;
-  background: var(--glass-thick); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+  background: var(--chassis-thick); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
   border-radius: 18px; box-shadow: var(--rim), var(--shadow);
 }
 .chooser-h { margin: 0 4px 6px; font-size: 13px; color: var(--label-2); }
-.chooser ul { list-style: none; margin: 0 0 6px; padding: 0; display: grid; gap: 4px; }
+.chooser ul { list-style: none; margin: 0 0 6px; padding: 0; display: grid; gap: 6px; }
 .chooser-item {
-  width: 100%; text-align: left; font-weight: 600; color: var(--label); background: var(--surface-2); border: 0;
-  border-radius: var(--radius-row); padding: 8px 10px; transition: background-color 160ms var(--ease-out);
+  width: 100%; text-align: left; font-weight: 600; color: var(--label); background: var(--row); border: 0;
+  border-radius: var(--radius-row); padding: 8px 10px; box-shadow: var(--raised-row); transition: box-shadow var(--press) var(--ease-out);
 }
-.chooser-item:hover { background: var(--surface-2-hi); }
+.chooser-item:hover { background: var(--row-hi); }
+.chooser-item:active { background: var(--well); box-shadow: var(--pressed); }
 
 /* ---- the divider between a fire's two pictures on the globe: only the line and its grip take the pointer */
 .split {
@@ -304,7 +313,7 @@
   position: absolute; top: calc(var(--grip-y) - 14px); padding: 5px 12px; white-space: nowrap;
   font-size: 12px; line-height: 16px; font-weight: 600; font-variant-numeric: tabular-nums;
   color: var(--label); border-radius: var(--radius-pill);
-  background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: var(--rim);
+  background: var(--chassis); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: var(--rim);
 }
 /* Each label keeps to the room on its side of the line, shortened rather than run off the screen. */
 .split-label { box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; }
@@ -333,7 +342,7 @@
 .hud-corner { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; max-width: 100%; }
 .plates {
   display: flex; flex-direction: column; align-items: stretch; width: fit-content; max-width: 100%; overflow: hidden; border-radius: 18px;
-  background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: var(--rim), var(--shadow);
+  background: var(--chassis); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: var(--rim), var(--shadow);
 }
 .plates:empty { display: none; }
 .plate { display: grid; gap: 2px; text-align: left; color: var(--label); background: transparent; border: 0; border-radius: 0; padding: 10px 14px; font: inherit; max-width: 100%; }
@@ -347,7 +356,7 @@
 .legend .plate-label { font-size: 13px; flex-basis: 100%; }
 .legend-row { display: flex; align-items: center; gap: 6px; font-size: 12px; line-height: 16px; color: var(--label-2); }
 /* The same key at the top of the Satellites list, as a row in the drawer. */
-.drawer-key { padding: 10px 12px; margin-bottom: var(--s2); background: var(--surface-2); border-radius: var(--radius-row); }
+.drawer-key { padding: 10px 12px; margin-bottom: var(--s2); background: var(--well); box-shadow: var(--pressed); border-radius: var(--radius-row); }
 .ink { display: inline-block; flex: none; width: 18px; height: 9px; border-radius: 2px; }
 .ink-optical { background: var(--ink-optical); }
 .ink-radar { background: var(--ink-radar); }
@@ -356,11 +365,11 @@
 .caption {
   display: inline-flex; align-items: center; gap: 8px; max-width: 100%; min-height: 32px; padding: 6px 14px; white-space: nowrap;
   font: inherit; font-size: 13px; line-height: 18px; text-align: left; color: var(--label); border: 0; border-radius: var(--radius-pill); cursor: pointer;
-  background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: var(--rim), var(--shadow);
-  transition: background-color 160ms var(--ease-out), transform var(--press) var(--ease-out);
+  background: var(--chassis); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: var(--rim), var(--shadow);
+  transition: transform var(--press) var(--ease-out);
 }
-.caption:hover { background: var(--glass-thick); }
-.caption:active { transform: scale(0.97); }
+.caption:hover { background: var(--chassis-thick); }
+.caption:active { transform: scale(0.98); }
 /* One line: a long title gives way (the whole name is in the button's label and the Layers list), never the day. */
 .caption-what { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
 .caption-when { flex: none; color: var(--label-2); font-variant-numeric: tabular-nums; }
@@ -369,31 +378,30 @@
 .has-drawer .hud-corner { display: none; }
 
 /* ---- right: zoom over the clock */
-/* Zoom, out and 3D: one glass capsule (the leaf with the material) holding three clear buttons. */
+/* Zoom, out and 3D: one floating capsule holding three round raised keys. */
 .zoom-plates {
-  position: absolute; right: var(--gutter); bottom: calc(var(--gutter) + var(--clock-h) + var(--s2)); z-index: 3; display: grid; gap: 2px; padding: 4px;
-  border-radius: var(--radius-pill); background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: var(--rim), var(--shadow);
+  position: absolute; right: var(--gutter); bottom: calc(var(--gutter) + var(--clock-h) + var(--s2)); z-index: 3; display: grid; gap: 8px; padding: 6px;
+  border-radius: var(--radius-pill); background: var(--chassis); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: var(--rim), var(--shadow);
 }
-.zoom-plates .tile-button { width: 38px; height: 38px; min-height: 0; padding: 0; display: grid; place-items: center; background: transparent; border-radius: 50%; }
-.zoom-plates .tile-button:hover:not(:disabled) { background: var(--fill); }
+.zoom-plates .tile-button { width: 36px; height: 36px; min-height: 0; padding: 0; display: grid; place-items: center; border-radius: 50%; }
 .tilt-button { font-weight: 650; font-size: 13px; }
 .height { display: grid; gap: 4px; }
 .height-line { margin: 0; font-weight: 600; font-size: 15px; color: var(--label); font-variant-numeric: tabular-nums; }
 .height .deeper { border-top: 0; padding-top: 0; }
 .height .deeper > summary { font-weight: 590; font-size: 13px; color: var(--label-2); }
 .has-card .zoom-plates { right: calc(var(--card-w) + 2 * var(--gutter)); }
-/* Credits: small, on a glass pill so they read over any picture, wrapped within the column rather than run under the
+/* Credits: small, on a pill of the material so they read over any picture, wrapped within the column rather than run under the
    clock. */
 .credits .cesium-widget-credits {
   position: static; display: block; padding: 2px 10px; text-shadow: none; border-radius: 10px;
-  background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+  background: var(--chassis); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
 }
 .credits, .credits * { font-family: var(--font-text) !important; font-size: 11px !important; line-height: 16px !important; color: var(--label-2) !important; }
 .credits a { color: var(--label) !important; }
 .credits .cesium-credit-lightbox-overlay { color: var(--label) !important; }
 
-/* ---- the clock: a glass pill at the bottom right (play or pause, and the time); the time opens a popover above it
-   with the speed, back to now, a day at a time and the scrubber. The popover is the pill's sibling, not its child, so
+/* ---- the clock: a pill at the bottom right (play or pause, and the time); the time opens a popover above it with the
+   day's dial, the speed, back to now, a day at a time and the scrubber. The popover is the pill's sibling, not its child, so
    each blurs the globe itself. */
 .clock-dock {
   position: absolute; right: var(--gutter); bottom: var(--gutter); z-index: 3;
@@ -403,15 +411,20 @@
 .clock-dock.open { z-index: 7; }
 .clock-pill {
   display: flex; align-items: center; gap: 2px; height: var(--clock-h); padding: 4px; border-radius: var(--radius-pill);
-  background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: var(--rim), var(--shadow);
+  background: var(--chassis); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: var(--rim), var(--shadow);
 }
-.clock-pill .tile-button { min-height: 36px; height: 36px; background: transparent; border-radius: var(--radius-pill); }
+.clock-pill .tile-button { min-height: 36px; height: 36px; border-radius: var(--radius-pill); }
 .clock-play { width: 36px; padding: 0; }
+.clock-pill .clock-toggle { background: transparent; box-shadow: none; }
 .clock-toggle { gap: 8px; padding: 0 10px 0 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .clock-toggle svg { color: var(--label-2); transform: rotate(180deg); transition: transform 200ms var(--ease-out); }
 .clock-dock.open .clock-toggle svg { transform: none; }
-/* On a fill, every word of the pill is the primary label (a secondary one would fall under 4.5:1 over white cloud). */
-.clock-pill .tile-button:hover:not(:disabled), .clock-toggle[aria-expanded="true"] { background: var(--fill-hi); }
+/* On a fill, every word of the pill is the primary label (a secondary one would fall under 4.5:1 over white cloud).
+   Open, the time is a key held down. */
+.clock-pill .clock-toggle:hover:not(:disabled) { background: var(--fill); }
+.clock-pill .clock-toggle[aria-expanded="true"], .clock-pill .clock-toggle[aria-expanded="true"]:hover { background: var(--well); }
+.clock-pill .clock-toggle[aria-expanded="true"]:not(:focus-visible) { box-shadow: var(--pressed); }
+.clock-pill .clock-toggle:focus-visible { box-shadow: 0 0 0 2px var(--focus-halo); }
 .clock-time { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
 .clock-date { font-size: 13px; font-weight: 500; color: var(--label); }
 .clock-rel { font-size: 13px; font-weight: 500; color: var(--label-2); }
@@ -421,38 +434,55 @@
 
 .clock-pop {
   width: min(340px, calc(100vw - 2 * var(--gutter))); display: grid; gap: var(--s3); padding: var(--s4);
-  background: var(--glass-thick); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+  background: var(--chassis-thick); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
   border-radius: var(--radius-panel); box-shadow: var(--rim), var(--shadow);
   transform-origin: bottom right; animation: panel-in var(--enter) var(--ease-out) both;
+  /* A short window: it scrolls rather than run under the header. */
+  max-height: calc(100dvh - var(--header-h) - var(--clock-h) - var(--gutter) - 2 * var(--s2)); overflow-y: auto; overscroll-behavior: contain;
 }
 .clock-pop:focus { outline: none; box-shadow: var(--rim), var(--shadow); }
-.clock-now { display: flex; align-items: center; gap: var(--s3); margin: 0; }
-.clock-big { font-size: 28px; line-height: 32px; font-weight: 650; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-.clock-side { display: grid; line-height: 17px; }
+.clock-now { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--s4); }
+.clock-big { font-size: 24px; line-height: 28px; font-weight: 650; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.clock-side { display: grid; gap: var(--s3); min-width: 0; }
+.clock-words { display: grid; gap: 1px; margin: 0; line-height: 18px; }
 .clock-pop .clock-date { font-size: 13px; color: var(--label-2); font-variant-numeric: tabular-nums; }
+/* The day's dial (ui/DayDial.tsx): a ring of marks lit up to the time, and a raised knob with the time on its face and a
+   blue mark that points at it. */
+.day-dial { position: relative; width: 148px; height: 148px; border-radius: 50%; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.day-dial:active { cursor: grabbing; }
+.day-dial:focus-visible { box-shadow: none; outline-offset: 3px; }
+.day-dial-ring { position: absolute; inset: 0; width: 100%; height: 100%; }
+.day-dial-ring circle { fill: var(--label-3); }
+.day-dial-ring .lit { fill: var(--accent-text); }
+.day-dial-knob {
+  position: absolute; inset: 17px; display: grid; place-content: center; justify-items: center; border-radius: 50%;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.02)); box-shadow: var(--raised-lg);
+}
+/* The knob's dished face. */
+.day-dial-knob::before { content: ""; position: absolute; inset: 5px; border-radius: 50%; background: linear-gradient(325deg, rgba(255, 255, 255, 0.06), rgba(0, 0, 0, 0.16)); }
+.day-dial-knob > * { position: relative; }
+.day-dial-hand { position: absolute; inset: 0; }
+.day-dial-hand::before { content: ""; position: absolute; top: 5px; left: 50%; width: 7px; height: 7px; margin-left: -3.5px; border-radius: 50%; background: var(--accent-text); }
+.day-dial-zone { font-size: 11px; line-height: 14px; font-weight: 500; color: var(--label-2); }
+@media (forced-colors: active) {
+  .day-dial-knob { border: 1px solid ButtonText; }
+  .day-dial-ring circle { fill: GrayText; }
+  .day-dial-ring .lit { fill: Highlight; }
+  .day-dial-hand::before { forced-color-adjust: none; background: Highlight; }
+}
 .clock-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); }
 .clock-label { font-size: 13px; font-weight: 500; color: var(--label-2); }
-/* Speeds: a segmented control; the chosen speed is the filled segment. */
-.speeds { display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--radius-pill); background: var(--fill); }
-.speeds .tile-button { min-height: 30px; padding: 5px 11px; background: transparent; border-radius: var(--radius-pill); font-variant-numeric: tabular-nums; }
-.speeds .tile-button:hover:not(:disabled) { background: var(--fill); }
-.speeds .tile-button[aria-pressed="true"] { background: var(--accent); }
-.day-steps { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+/* Speeds: a segmented control, a well; the chosen speed is the blue key standing in it. */
+.speeds { display: inline-flex; gap: 2px; padding: 3px; border-radius: var(--radius-pill); background: var(--well); box-shadow: var(--pressed); }
+.speeds .tile-button { min-height: 30px; padding: 5px 11px; border-radius: var(--radius-pill); font-variant-numeric: tabular-nums; }
+.speeds .tile-button[aria-pressed="false"]:not(:focus-visible, :active) { box-shadow: none; }
+.speeds .tile-button[aria-pressed="false"]:not(:hover, :active) { background: transparent; }
+.day-steps { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .scrubber { display: grid; gap: 2px; }
-/* The track: bright where orbit data can place the satellites, dim where it cannot (and a sentence says so). */
-.scrubber input[type="range"] { appearance: none; width: 100%; height: 24px; background: transparent; margin: 0; }
-.scrubber input[type="range"]::-webkit-slider-runnable-track {
-  height: 4px; border-radius: var(--radius-pill);
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.14) 0 var(--cut-start, 0%), rgba(255, 255, 255, 0.5) var(--cut-start, 0%) var(--cut), rgba(255, 255, 255, 0.14) var(--cut));
+/* Its groove is lit where the orbit data can place the satellites and dark where it cannot (and a sentence says so). */
+.scrubber input[type="range"]:not(.split-input) {
+  --groove: linear-gradient(90deg, rgba(255, 255, 255, 0.1) 0 var(--cut-start, 0%), rgba(255, 255, 255, 0.5) var(--cut-start, 0%) var(--cut), rgba(255, 255, 255, 0.1) var(--cut));
 }
-.scrubber input[type="range"]::-moz-range-track {
-  height: 4px; border-radius: var(--radius-pill);
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.14) 0 var(--cut-start, 0%), rgba(255, 255, 255, 0.5) var(--cut-start, 0%) var(--cut), rgba(255, 255, 255, 0.14) var(--cut));
-}
-.scrubber input[type="range"]::-webkit-slider-thumb {
-  appearance: none; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: #ffffff; border: 0; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
-}
-.scrubber input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #ffffff; border: 0; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5); }
 .scrub-ends { display: flex; justify-content: space-between; font-size: 12px; line-height: 16px; color: var(--label-2); font-variant-numeric: tabular-nums; }
 .clock-note { margin: 0; font-size: 13px; line-height: 18px; color: var(--warn); }
 
@@ -476,7 +506,7 @@
 .console-hud {
   position: absolute; top: var(--top); right: var(--gutter); z-index: 4; width: 252px;
   display: grid; gap: 10px; padding: 12px 12px 10px; border-radius: 18px;
-  background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: var(--rim), var(--shadow);
+  background: var(--chassis); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: var(--rim), var(--shadow);
   font-size: 12px; line-height: 16px;
 }
 .has-card .console-hud { right: calc(var(--card-w) + 2 * var(--gutter)); }
@@ -488,10 +518,11 @@
 .hud-looks legend { float: left; width: 100%; padding: 0 2px 4px; color: var(--label-2); }
 .hud-look {
   display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 0 8px; border-radius: var(--radius-row);
-  color: var(--label-2); font-size: 13px; cursor: pointer; transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out);
+  color: var(--label-2); font-size: 13px; cursor: pointer; transition: color 160ms var(--ease-out);
 }
-.hud-look:hover { color: var(--label); background: var(--surface-2-hi); }
-.hud-look:has(input:checked) { color: var(--label); background: var(--fill-hi); }
+.hud-look:hover { color: var(--label); background: var(--row); }
+.hud-look:has(input:checked) { color: var(--label); background: var(--face-hi); box-shadow: var(--raised); }
+.hud-look:has(input:checked) :is(kbd, .hud-look-note) { color: var(--label); }
 .hud-look input { flex: none; width: 14px; height: 14px; margin: 0; }
 .hud-look-name { flex: 1; min-width: 0; }
 /* A look that cannot be chosen yet (its layer has not loaded) is dimmed and says why in words. */

@@ -2,6 +2,7 @@
 // Values outside the domain are clipped away, never pinned to the edge where they would read as in range.
 
 import { useId } from "react";
+import { groove } from "../ui/groove";
 
 /** The Lab's chart inks, from the page's tokens (styles/tokens.css): the data in the primary label colour; the value the
  * slider is on in the accent blue, because it is the selection; the line below or beyond which a method stops working in
@@ -121,7 +122,7 @@ export function Slider({ label, value, min, max, step, onChange, display }: {
   return (
     <div className="control">
       <label htmlFor={id}>{label}</label>
-      <input id={id} type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} />
+      <input id={id} type="range" min={min} max={max} step={step} value={value} style={groove(value, min, max)} onChange={(e) => onChange(Number(e.target.value))} />
       <output htmlFor={id}>{display}</output>
     </div>
   );

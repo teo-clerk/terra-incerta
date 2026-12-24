@@ -31,15 +31,15 @@ const declared = new Set([
 
 describe("CSS custom properties", () => {
   it("reads every stylesheet, not only the first", () => {
-    for (const name of ["tokens", "base", "controls", "shell", "globe", "card", "story", "pages", "narrow"]) {
+    for (const name of ["tokens", "base", "controls", "shell", "globe", "card", "story", "pages", "narrow", "forced"]) {
       expect(stylesheets).toContain(join(SRC, "styles", `${name}.css`));
     }
   });
 
-  it("loads the stylesheets in cascade order, with the narrow-window overrides last", () => {
+  it("loads the stylesheets in cascade order, with the narrow-window overrides last but for forced colours", () => {
     const index = readFileSync(join(SRC, "styles", "index.css"), "utf8");
     const order = [...index.matchAll(/@import "\.\/([\w-]+)\.css";/g)].map((m) => m[1]);
-    expect(order).toEqual(["tokens", "base", "controls", "shell", "globe", "card", "story", "pages", "narrow"]);
+    expect(order).toEqual(["tokens", "base", "controls", "shell", "globe", "card", "story", "pages", "narrow", "forced"]);
     expect(stylesheets.filter((f) => !f.endsWith("index.css")).length).toBe(order.length);
   });
 

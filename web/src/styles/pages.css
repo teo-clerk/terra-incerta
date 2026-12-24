@@ -6,18 +6,21 @@
 .page h2 { font-size: 20px; line-height: 25px; font-weight: 650; letter-spacing: -0.015em; }
 .lede { font-size: 19px; line-height: 28px; color: var(--label-2); max-width: 62ch; letter-spacing: -0.005em; }
 .lab-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 500px), 1fr)); gap: var(--s4); align-items: start; }
-.toy { background: var(--surface); border-radius: var(--radius-panel); padding: var(--s5) var(--s5) var(--s5); display: flex; flex-direction: column; gap: var(--s3); min-width: 0; }
+/* Cards that stand out of the page: the same light, with the room to cast it. What is inside one is a well, never a
+   second card. */
+.toy, .table-wrap, .arena-how, pre.protocol { background: var(--row); box-shadow: var(--raised-lg); }
+.toy { border-radius: var(--radius-panel); padding: var(--s5) var(--s5) var(--s5); display: flex; flex-direction: column; gap: var(--s3); min-width: 0; }
 .toy h2 { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 0; }
 .toy h2 .src { font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0; color: var(--label-2); white-space: nowrap; }
 .toy .control { display: grid; grid-template-columns: minmax(6.5rem, 9.5rem) minmax(0, 1fr) 4.5rem; align-items: center; gap: 10px; font-size: 14px; }
 .toy .control input, .toy .control select { min-width: 0; width: 100%; }
 .toy .control output { text-align: right; font-weight: 600; color: var(--label); font-variant-numeric: tabular-nums; }
 .toy-split { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: center; }
-.readout { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 4px; margin: 0; }
-.readout div { background: var(--surface-2); padding: 10px 12px; border-radius: var(--radius-row); }
+.readout { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 6px; margin: 0; }
+.readout div { background: var(--well); box-shadow: var(--pressed); padding: 10px 12px; border-radius: var(--radius-row); }
 .readout dt { font-size: 12px; line-height: 16px; color: var(--label-2); }
 .readout dd { margin: 0; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.verdict { padding: 12px 14px; border-radius: var(--radius-row); background: var(--surface-2); font-size: 14px; line-height: 20px; margin: 0; }
+.verdict { padding: 12px 14px; border-radius: var(--radius-row); background: var(--well); box-shadow: var(--pressed); font-size: 14px; line-height: 20px; margin: 0; }
 .verdict.warn { box-shadow: inset 0 0 0 1px var(--warn); }
 .verdict.bad { box-shadow: inset 0 0 0 1px var(--bad); }
 .chart { width: 100%; height: auto; display: block; }
@@ -33,26 +36,26 @@ canvas.map { width: 100%; height: auto; image-rendering: pixelated; border-radiu
 .map-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .map-row figure { margin: 0; }
 .map-row figcaption { font-size: 12px; color: var(--label-2); text-align: center; }
-.answers { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
-.answers li { display: grid; grid-template-columns: 1fr auto; gap: 10px; padding: 8px 12px; background: var(--surface-2); border-radius: var(--radius-row); font-size: 14px; transition: opacity 0.25s; }
+.answers { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.answers li { display: grid; grid-template-columns: 1fr auto; gap: 10px; padding: 8px 12px; background: var(--well); box-shadow: var(--pressed); border-radius: var(--radius-row); font-size: 14px; transition: opacity 0.25s; }
 .answers li.held { opacity: 0.55; font-style: italic; }
 
 .banner { padding: 12px 16px; box-shadow: inset 0 0 0 1px var(--warn); color: var(--label); border-radius: var(--radius); background: var(--surface); margin-bottom: 18px; }
 .banner strong { color: var(--warn); }
-.table-wrap { overflow-x: auto; border-radius: var(--radius); background: var(--surface); }
+.table-wrap { overflow-x: auto; border-radius: var(--radius); }
 table { border-collapse: collapse; width: 100%; font-size: 14px; }
 th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--separator); vertical-align: top; }
 th { color: var(--label-2); font-size: 12px; line-height: 16px; font-weight: 600; background: var(--surface); position: sticky; top: 0; }
 td.num { white-space: nowrap; font-variant-numeric: tabular-nums; }
 td.num .ci { color: var(--label-2); font-size: 12px; display: block; }
 tr.skipped td { color: var(--label-2); font-style: italic; }
-.arena-how { margin: 0 0 var(--s4); padding: 14px 18px; background: var(--surface); border-radius: var(--radius); }
+.arena-how { margin: 0 0 var(--s4); padding: 14px 18px; border-radius: var(--radius); }
 .arena-how > summary { font-weight: 600; }
 .arena-how p { margin: var(--s2) 0; max-width: 75ch; font-size: 14px; line-height: 21px; }
-.arena-key { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 4px; margin: 0; }
-.arena-key div { background: var(--surface); padding: 10px 12px; border-radius: var(--radius-row); }
+.arena-key { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: var(--s3); margin: 0; }
+.arena-key div { background: var(--well); box-shadow: var(--pressed); padding: 10px 12px; border-radius: var(--radius-row); }
 .arena-key dt { font-weight: 600; color: var(--label); }
 .arena-key dt .small { font-weight: 400; margin-left: 6px; color: var(--label-2); }
 .arena-key dd { margin: 4px 0 0; font-size: 13px; line-height: 18px; color: var(--label-2); }
-pre.protocol { white-space: pre-wrap; background: var(--surface); border-radius: var(--radius); padding: 16px; font-size: 13px; line-height: 19px; max-height: 480px; overflow: auto; }
+pre.protocol { white-space: pre-wrap; border-radius: var(--radius); padding: 16px; font-size: 13px; line-height: 19px; max-height: 480px; overflow: auto; }
 details > summary { cursor: pointer; }

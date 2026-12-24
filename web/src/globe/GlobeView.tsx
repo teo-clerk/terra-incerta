@@ -1,4 +1,4 @@
-// The observatory's main view: a full-screen globe, running on under the glass header, where every marker opens a
+// The observatory's main view: a full-screen globe, running on under the header, where every marker opens a
 // card. Drawers on the left list what can be explored (layers, live events, satellites, places); the card on the right
 // explains what was opened; the clock's pill at the bottom right runs the time the satellites, the daily pictures and
 // the events follow.

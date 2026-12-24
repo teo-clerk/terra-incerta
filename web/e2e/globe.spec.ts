@@ -669,12 +669,12 @@ test("the clock's popover closes when the globe is clicked, and play and pause s
 test("a visitor who asks for more contrast gets solid panels, header and clock included", async ({ page }) => {
   await page.emulateMedia({ contrast: "more" });
   await openGlobe(page);
-  for (const selector of [".topbar", ".clock-pill", ".hud-tabs", ".search input"]) {
+  for (const selector of [".topbar", ".clock-pill", ".hud-tabs", ".search-field"]) {
     const style = await page.locator(selector).first().evaluate((el) => {
       const s = getComputedStyle(el);
       return { background: s.backgroundColor, blur: s.backdropFilter };
     });
-    expect(style, selector).toEqual({ background: "rgb(28, 28, 30)", blur: "none" });
+    expect(style, selector).toEqual({ background: "rgb(31, 35, 41)", blur: "none" });
   }
 });
 

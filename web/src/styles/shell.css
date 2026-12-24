@@ -1,12 +1,12 @@
-/* The page frame: the glass header, the navigation and the main area. The header is fixed over the top of every
+/* The page frame: the header, the navigation and the main area. The header is fixed over the top of every
    page; the globe runs on under it, and the reading pages scroll under it. */
 
 .app { position: relative; height: 100%; }
 .topbar {
   position: fixed; top: 0; left: 0; right: 0; z-index: 8; height: var(--header-h);
   display: flex; align-items: center; justify-content: space-between; gap: var(--s4); padding: 0 var(--s4);
-  background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
-  box-shadow: inset 0 -1px 0 var(--separator);
+  background: var(--chassis); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+  box-shadow: var(--bar-shadow);
 }
 .brand { display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--label); text-decoration: none; }
 .brand:hover { color: var(--label); }
@@ -14,27 +14,30 @@
 .brand-name { flex: none; font-weight: 650; font-size: 17px; line-height: 22px; letter-spacing: -0.015em; }
 .brand-sub { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--label-2); font-size: 13px; line-height: 18px; }
 .topbar-end { display: flex; flex: none; align-items: center; gap: var(--s2); }
+/* The site's navigation is a well; the page you are on is the key standing in it. */
+.topbar nav { padding: 3px; border-radius: var(--radius-pill); background: var(--well); box-shadow: var(--pressed); }
 nav { display: flex; flex: none; gap: 2px; }
-/* Console mode's switch: a pill like the navigation's, filled blue while on (a shape and a colour, not a colour alone). */
+/* Console mode's switch: a raised pill, filled blue while on (a shape and a colour, not a colour alone). */
 .mode-toggle {
   display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px 0 9px; border: 0; border-radius: var(--radius-pill);
-  font-weight: 560; font-size: 14px; line-height: 18px; color: var(--label-2); background: transparent;
-  transition: color 160ms var(--ease-out), background-color 160ms var(--ease-out), transform var(--press) var(--ease-out);
+  font-weight: 560; font-size: 14px; line-height: 18px; color: var(--label); background: var(--face); box-shadow: var(--raised);
+  transition: box-shadow var(--press) var(--ease-out), transform var(--press) var(--ease-out);
 }
-.mode-toggle:hover { color: var(--label); background: var(--fill); }
-.mode-toggle:active { transform: scale(0.96); }
-.mode-toggle[aria-pressed="true"] { color: var(--on-accent); background: var(--accent); }
+.mode-toggle:hover { background: var(--face-hi); }
+.mode-toggle:active { box-shadow: var(--pressed); transform: scale(0.98); }
+.mode-toggle[aria-pressed="true"] { color: var(--on-accent); background: var(--accent-face); }
 .mode-toggle[aria-pressed="true"]:hover { background: var(--accent-hover); }
 nav a {
-  color: var(--label-2); text-decoration: none; padding: 6px 12px; border-radius: var(--radius-pill); white-space: nowrap;
+  color: var(--label-2); text-decoration: none; padding: 5px 12px; border-radius: var(--radius-pill); white-space: nowrap;
   font-weight: 560; font-size: 14px; line-height: 18px; transition: color 160ms var(--ease-out), background-color 160ms var(--ease-out);
 }
 nav a:hover { color: var(--label); }
-/* The page you are on: a filled pill, so the state is a shape and not only a colour. */
-nav a[aria-current="page"] { color: var(--label); background: var(--fill); }
+/* A shape, so the state is not only a colour. */
+nav a[aria-current="page"] { color: var(--label); background: var(--face-hi); box-shadow: var(--raised); }
 
 .main { position: relative; height: 100%; min-height: 0; }
-.main-page { overflow-y: auto; padding-top: var(--header-h); scroll-padding-top: calc(var(--header-h) + var(--s4)); }
+/* A reading page is the material itself, so its cards stand out of it. */
+.main-page { overflow-y: auto; background: var(--ground); padding-top: var(--header-h); scroll-padding-top: calc(var(--header-h) + var(--s4)); }
 .loading { padding: calc(var(--header-h) + var(--s5)) var(--s5) var(--s5); color: var(--label-2); }
 
 .error-box { margin: var(--s4); padding: 12px 14px; border: 1px solid var(--bad); color: var(--label); border-radius: var(--radius); background: var(--surface); }

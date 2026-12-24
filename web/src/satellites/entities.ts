@@ -411,7 +411,7 @@ function signImage(text: string): HTMLCanvasElement {
 /** A long place name would make a sign wider than a phone: it is cut with an ellipsis (the card has it whole). */
 const SIGN_MAX_CHARS = 30;
 /** The pill behind the place's name: the card's own thick material, solid here since the canvas cannot blur. */
-const SIGN_FILL = "rgba(28, 28, 30, 0.92)";
+const SIGN_FILL = "rgba(31, 35, 41, 0.92)";
 const signText = (text: string): string => {
   const chars = Array.from(text);
   return chars.length > SIGN_MAX_CHARS ? `${chars.slice(0, SIGN_MAX_CHARS - 1).join("").trimEnd()}…` : chars.join("");

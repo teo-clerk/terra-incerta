@@ -1,74 +1,107 @@
-/* Buttons, inputs, switches and badges. Feedback comes on the press itself, not on release. */
+/* Buttons, inputs, switches, sliders and badges. One rule for all of them: what you can press stands proud of the
+   material, what holds something is pressed into it, and a press sinks the control under the finger, at once. */
 
 button { font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 button:disabled { cursor: not-allowed; opacity: 0.45; }
 
-/* A secondary control: a quiet grey fill that brightens under the pointer; pressed toggles fill blue. */
+/* A secondary control: a lit face that brightens under the pointer and sinks when pressed; pressed toggles fill blue. */
 .tile-button, button:not([class]) {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 34px;
   font-family: var(--font-text); font-size: 14px; line-height: 18px; font-weight: 590; color: var(--label);
-  background: var(--fill); border: 0; border-radius: var(--radius); padding: 7px 12px;
-  transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out), transform var(--press) var(--ease-out);
+  background: var(--face); border: 0; border-radius: var(--radius); padding: 7px 12px; box-shadow: var(--raised);
+  transition: color 160ms var(--ease-out), box-shadow var(--press) var(--ease-out), transform var(--press) var(--ease-out);
 }
-.tile-button:hover:not(:disabled), button:not([class]):hover:not(:disabled) { background: var(--fill-hi); }
-.tile-button:active:not(:disabled), button:not([class]):active:not(:disabled) { transform: scale(0.96); }
-.tile-button[aria-pressed="true"], .tile-button[aria-pressed="true"]:hover { color: var(--on-accent); background: var(--accent); }
+.tile-button:hover:not(:disabled), button:not([class]):hover:not(:disabled) { background: var(--face-hi); }
+.tile-button:active:not(:disabled), button:not([class]):active:not(:disabled) { background: var(--well); box-shadow: var(--pressed); transform: scale(0.98); }
+/* A blue key stays blue under the pointer and the finger: the state said three times outranks both rules above. */
+:is(.tile-button, button:not([class]))[aria-pressed="true"][aria-pressed="true"][aria-pressed="true"] { color: var(--on-accent); background: var(--accent-face); }
 .tile-button.icon-only { padding: 7px; min-width: 34px; }
 
-/* The main action: blue, with white text. */
+/* The main action: the same raised key in blue, with white text. */
 .sign-button {
   display: inline-flex; align-items: center; gap: 10px;
   font-family: var(--font-text); font-weight: 600; font-size: 16px; line-height: 20px; letter-spacing: -0.01em;
-  color: var(--on-accent); background: var(--accent); border: 0; border-radius: var(--radius);
-  padding: 12px 18px 12px 14px; text-align: left; box-shadow: var(--shadow);
-  transition: background-color 160ms var(--ease-out), transform var(--press) var(--ease-out);
+  color: var(--on-accent); background: var(--accent-face); border: 0; border-radius: var(--radius);
+  padding: 12px 18px 12px 14px; text-align: left; box-shadow: var(--raised);
+  transition: box-shadow var(--press) var(--ease-out), transform var(--press) var(--ease-out);
 }
 .sign-button:hover:not(:disabled) { background: var(--accent-hover); }
-.sign-button:active:not(:disabled) { transform: scale(0.97); }
+.sign-button:active:not(:disabled) { box-shadow: var(--pressed); transform: scale(0.98); }
 .sign-button svg { flex: none; }
-.sign-button.small { font-size: 15px; padding: 9px 14px 9px 11px; box-shadow: none; }
+.sign-button.small { font-size: 15px; padding: 9px 14px 9px 11px; }
 .sign-text { display: grid; gap: 2px; }
 .sign-text > span:first-child { text-wrap: balance; }
 .sign-sub { font-size: 13px; line-height: 17px; font-weight: 400; letter-spacing: 0; }
 
-/* A chip: a pill on a grey fill, for choices inside a panel. */
+/* A chip: a small raised pill, for choices inside a panel. */
 .plate-button {
   font-family: var(--font-text); font-weight: 590; font-size: 13px; line-height: 18px; color: var(--label);
-  background: var(--fill); border: 0; border-radius: var(--radius-pill); padding: 6px 12px;
-  transition: background-color 160ms var(--ease-out), transform var(--press) var(--ease-out);
+  background: var(--face); border: 0; border-radius: var(--radius-pill); padding: 6px 12px; box-shadow: var(--raised);
+  transition: box-shadow var(--press) var(--ease-out), transform var(--press) var(--ease-out);
 }
-.plate-button:hover { background: var(--fill-hi); }
-.plate-button:active { transform: scale(0.96); }
+.plate-button:hover:not(:disabled) { background: var(--face-hi); }
+.plate-button:active:not(:disabled) { background: var(--well); box-shadow: var(--pressed); transform: scale(0.98); }
 
 .link-button { background: none; border: 0; padding: 0; color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px; font: inherit; }
 button.primary {
-  font-family: var(--font-text); font-weight: 600; color: var(--on-accent); background: var(--accent); border: 0;
-  border-radius: var(--radius); padding: 8px 14px; transition: background-color 160ms var(--ease-out), transform var(--press) var(--ease-out);
+  font-family: var(--font-text); font-weight: 600; color: var(--on-accent); background: var(--accent-face); border: 0; box-shadow: var(--raised);
+  border-radius: var(--radius); padding: 8px 14px; transition: box-shadow var(--press) var(--ease-out), transform var(--press) var(--ease-out);
 }
-button.primary:hover { background: var(--accent-hover); }
-button.primary:active { transform: scale(0.97); }
+button.primary:hover:not(:disabled) { background: var(--accent-hover); }
+button.primary:active:not(:disabled) { box-shadow: var(--pressed); transform: scale(0.98); }
 
 input[type="text"], input[type="number"], input:not([type]), select {
   font: inherit; font-family: var(--font-text); font-variant-numeric: tabular-nums; color: var(--label);
-  background: var(--fill); border: 0; border-radius: var(--radius-row); padding: 7px 10px; width: 100%;
+  background: var(--well); border: 0; border-radius: var(--radius-row); padding: 7px 10px; width: 100%; box-shadow: var(--pressed);
 }
 input::placeholder { color: var(--label-2); }
-input[type="range"] { accent-color: var(--accent); }
 
-/* A switch: a pill track and a round white knob; on is blue with the knob to the right. */
+/* A slider: a groove pressed into the material, filled blue up to the knob (--at, which ui/groove.ts sets), and a round
+   raised knob. The divider over the globe (.split-input) draws its own. */
+input[type="range"]:not(.split-input) {
+  --at: 0%; --groove: linear-gradient(90deg, var(--accent-text) 0 var(--at), rgba(255, 255, 255, 0.12) var(--at));
+  -webkit-appearance: none; appearance: none; width: 100%; height: 24px; margin: 0; background: transparent; cursor: pointer;
+}
+input[type="range"]:not(.split-input)::-webkit-slider-runnable-track {
+  height: 6px; border-radius: var(--radius-pill); background: var(--groove); box-shadow: inset 1px 1px 3px rgba(0, 0, 0, 0.55), 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+input[type="range"]:not(.split-input)::-moz-range-track {
+  height: 6px; border-radius: var(--radius-pill); background: var(--groove); box-shadow: inset 1px 1px 3px rgba(0, 0, 0, 0.55), 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+input[type="range"]:not(.split-input)::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; width: 20px; height: 20px; margin-top: -7px; border: 0; border-radius: 50%; background: var(--knob); box-shadow: var(--knob-shadow);
+}
+input[type="range"]:not(.split-input)::-moz-range-thumb { width: 20px; height: 20px; border: 0; border-radius: 50%; background: var(--knob); box-shadow: var(--knob-shadow); }
+@media (forced-colors: active) {
+  input[type="range"]:not(.split-input) { forced-color-adjust: none; }
+  /* One rule per engine: a browser drops a whole rule over a pseudo-element it does not know. */
+  input[type="range"]:not(.split-input)::-webkit-slider-runnable-track { background: ButtonText; }
+  input[type="range"]:not(.split-input)::-moz-range-track { background: ButtonText; }
+  input[type="range"]:not(.split-input)::-webkit-slider-thumb { background: Highlight; }
+  input[type="range"]:not(.split-input)::-moz-range-thumb { background: Highlight; }
+}
+
+/* A switch: a pressed track and a round light knob; on is blue with the knob to the right. */
 input.switch {
   appearance: none; flex: none; width: 38px; height: 22px; margin: 0; border-radius: var(--radius-pill); cursor: pointer;
-  background: rgba(120, 120, 128, 0.32); border: 0; position: relative; transition: background-color 200ms var(--ease-out);
+  background: var(--well); border: 0; position: relative; transition: background-color 200ms var(--ease-out);
   /* The off track's edge, so the control's shape reads at 3:1 against the row (WCAG 1.4.11), not only its knob. */
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5), inset 2px 2px 5px rgba(0, 0, 0, 0.4);
 }
 input.switch::after {
   content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%;
-  background: #ffffff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35); transition: transform 240ms var(--ease-out);
+  background: var(--knob); box-shadow: var(--knob-shadow); transition: transform 240ms var(--ease-out);
 }
-input.switch:checked { background: var(--accent); box-shadow: none; }
+input.switch:checked { background: var(--accent); box-shadow: inset 2px 2px 4px rgba(0, 0, 0, 0.28); }
 input.switch:checked::after { transform: translateX(16px); }
 input.switch:focus-visible { outline-offset: 2px; }
+/* Forced colours drop every shadow and fill that draws a switch: the system's own colours draw it instead. */
+@media (forced-colors: active) {
+  input.switch { border: 1px solid ButtonText; }
+  input.switch::after { forced-color-adjust: none; top: 1px; left: 1px; background: ButtonText; }
+  input.switch:checked { forced-color-adjust: none; background: Highlight; }
+  input.switch:checked::after { background: HighlightText; }
+}
 
 /* ---------------------------------------------------------------- badges: a shape and a word, never colour alone. No tinted
    capsule behind them: a tint would cost the word its 4.5:1 over white cloud. */

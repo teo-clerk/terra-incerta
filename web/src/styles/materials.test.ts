@@ -1,6 +1,8 @@
 // Text must stay readable over anything the globe can put behind a panel. The worst case for a dark see-through panel
 // is white (snow, cloud, salt): each material's tint is laid over white, and over black, and every text colour that
-// sits on it is measured there. Blur and saturation leave a white backdrop white, so the tint alone decides.
+// sits on it is measured there. Blur and saturation leave a white backdrop white; the filter's brightness dims it, and
+// is read from the stylesheet, so the tint can be no lighter than that dimming allows. Faces are lit from one corner:
+// the lit corner, the brightest thing under the text, is what is measured.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -20,19 +22,30 @@ function colour(name: string) {
 
 const WHITE: Rgb = [255, 255, 255];
 const BLACK: Rgb = [0, 0, 0];
+/** White cloud as the panels' filter leaves it. A browser that cannot run the filter gets the solid surface instead. */
+const CLOUD: Rgb = (() => {
+  const dim = Number(/brightness\(([\d.]+)\)/.exec(tokens.get("--blur") ?? "")?.[1] ?? 1);
+  return [255 * dim, 255 * dim, 255 * dim];
+})();
 const lay = (name: string, behind: Rgb): Rgb => { const c = colour(name); return over(c.rgb, c.alpha, behind); };
+/** A floating panel at its lit corner. */
+const chassis = (material: string, behind: Rgb): Rgb => lay("--sheen", lay(material, behind));
 const ratio = (text: string, behind: Rgb) => contrastRatio(lay(text, behind), behind);
 
 /** Every surface text sits on, each over the worst backdrop it can have. */
 const SURFACES: Record<string, Rgb> = {
-  "glass over white": lay("--glass", WHITE),
-  "glass over black": lay("--glass", BLACK),
-  "thick over white": lay("--glass-thick", WHITE),
-  "thick over black": lay("--glass-thick", BLACK),
-  "a row on thick over white": lay("--surface-2", lay("--glass-thick", WHITE)),
-  "a hovered or switched-on row on thick over white": lay("--surface-2-hi", lay("--glass-thick", WHITE)),
-  "solid surface": lay("--surface", BLACK),
-  "a row on the solid surface": lay("--surface-2", lay("--surface", BLACK)),
+  "glass over white": chassis("--glass", CLOUD),
+  "glass over black": chassis("--glass", BLACK),
+  "thick over white": chassis("--glass-thick", CLOUD),
+  "thick over black": chassis("--glass-thick", BLACK),
+  "a row on thick over white": lay("--surface-2", chassis("--glass-thick", CLOUD)),
+  "a hovered or switched-on row on thick over white": lay("--surface-2-hi", chassis("--glass-thick", CLOUD)),
+  "a well in glass over white": lay("--well", chassis("--glass", CLOUD)),
+  "a well in a switched-on row on thick over white": lay("--well", lay("--surface-2-hi", chassis("--glass-thick", CLOUD))),
+  "solid surface": chassis("--surface", BLACK),
+  "a row on the solid surface": lay("--surface-2-hi", chassis("--surface", BLACK)),
+  "a reading page": lay("--ground", BLACK),
+  "a card on a reading page": lay("--surface-2", lay("--ground", BLACK)),
   "the page": lay("--backdrop", BLACK),
 };
 
@@ -43,15 +56,14 @@ describe("the materials keep text readable over the brightest picture", () => {
     }
   });
 
-  // A control's grey fill lightens the glass under it. The chosen page in the header, the open tab, a hovered zoom
-  // button and a chip carry the primary label only; the quiet status word on a card is the one secondary label on a fill.
+  // A control's lit face lightens the material under it, so what stands on one carries the primary label only.
   it("a control's own label is readable on its fill, on glass and thick, over white", () => {
     for (const fill of ["--fill", "--fill-hi"]) {
       for (const material of ["--glass", "--glass-thick"]) {
-        expect(ratio("--label", lay(fill, lay(material, WHITE))), `--label on ${fill} on ${material}`).toBeGreaterThanOrEqual(4.5);
+        expect(ratio("--label", lay(fill, chassis(material, CLOUD))), `--label on ${fill} on ${material}`).toBeGreaterThanOrEqual(4.5);
       }
     }
-    expect(ratio("--label-2", lay("--fill", lay("--glass-thick", WHITE))), "the quiet status word").toBeGreaterThanOrEqual(4.5);
+    expect(ratio("--accent-text", lay("--fill-hi", chassis("--glass", CLOUD))), "the open tab's icon, a mark").toBeGreaterThanOrEqual(3);
   });
 
   it("the failure colour is for marks, and its text colour is readable on every surface, glass included", () => {
@@ -62,6 +74,15 @@ describe("the materials keep text readable over the brightest picture", () => {
   it("the quietest label is kept to large text and marks: at least 3:1 everywhere", () => {
     for (const [surface, behind] of Object.entries(SURFACES)) {
       expect(ratio("--label-3", behind), `--label-3 on ${surface}`).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it("a slider's knob, its filled groove and the ring round a chosen row are seen on every surface", () => {
+    const knob = /--knob:\s*linear-gradient\([^,]+,\s*(#\w+),\s*(#\w+)\)/.exec(css);
+    const darkest = parseColour(knob?.[2] ?? "")!.rgb;
+    for (const [surface, behind] of Object.entries(SURFACES)) {
+      expect(contrastRatio(darkest, behind), `the knob on ${surface}`).toBeGreaterThanOrEqual(3);
+      expect(ratio("--accent-text", behind), `the ring on ${surface}`).toBeGreaterThanOrEqual(3);
     }
   });
 
