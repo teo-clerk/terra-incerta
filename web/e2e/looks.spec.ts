@@ -22,7 +22,8 @@ function frameIn(): Rgb[] {
 }
 const frame = (page: Page) => page.evaluate(frameIn);
 /** How long the globe is given to stand still (stillGlobe). */
-const STILL_WAIT_MS = 150_000;
+// Hosted runners differ by half in speed, and the fastest needed most of 150 s.
+const STILL_WAIT_MS = process.env.CI ? 300_000 : 150_000;
 const lit = (pixels: Rgb[]) => pixels.filter((p) => Math.max(...p) > 24).length;
 
 /** Full-resolution rows at points on the near side of the home view: fine grain survives here, not in the shrunk frame. */
@@ -114,7 +115,7 @@ test("a number key turns a look on, its plate says it is a styled picture, and 0
 
 test("under reduced motion a look stands still; with motion allowed its grain moves", async ({ page }) => {
   // Each check renders several frames in a software renderer and holds the page's thread while it does.
-  test.setTimeout(180_000 + STILL_WAIT_MS);
+  test.setTimeout((process.env.CI ? 360_000 : 180_000) + STILL_WAIT_MS);
   await openGlobe(page);
   await stillGlobe(page);
   await consoleOn(page);
@@ -123,7 +124,7 @@ test("under reduced motion a look stands still; with motion allowed its grain mo
   await expect(plate(page)).toContainText("night-vision");
   // Polled: each read draws a frame, and Cesium uploads tiles that have already arrived a few a frame, so a read
   // during the last of the loading can differ. A grain that moved would differ at every read, and fail.
-  await expect.poll(() => sameAcross(page, 600), { timeout: 60_000, intervals: [1000] }).toBe(true);
+  await expect.poll(() => sameAcross(page, 600), { timeout: process.env.CI ? 150_000 : 60_000, intervals: [1000] }).toBe(true);
 
   // With motion allowed (once the page has heard the change), the grain moves between the same two frames. A check
   // holds the page's thread, so the page is first given frames to hear the change.

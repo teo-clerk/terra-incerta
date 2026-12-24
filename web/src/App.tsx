@@ -4,15 +4,7 @@ import { setConsoleMode, useConsoleMode } from "./ui/consoleMode";
 import { ErrorBoundary } from "./ui/ErrorBoundary";
 import { Icon } from "./ui/Icon";
 
-/** The globe's first pictures come from these two: the connections are opened while its code is still on its way. Only
- * the globe page asks for them, so the other pages contact neither. */
-const PICTURE_HOSTS = ["https://gibs.earthdata.nasa.gov", "https://tiles.maps.eox.at"];
-
-function openConnections(): void {
-  for (const href of PICTURE_HOSTS) document.head.append(Object.assign(document.createElement("link"), { rel: "preconnect", href, crossOrigin: "anonymous" }));
-}
-
-const GlobeView = lazy(() => { openConnections(); return import("./globe/GlobeView"); });
+const GlobeView = lazy(() => import("./globe/GlobeView"));
 const Lab = lazy(() => import("./lab/Lab"));
 const Arena = lazy(() => import("./arena/Arena"));
 const About = lazy(() => import("./About"));
