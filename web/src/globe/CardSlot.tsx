@@ -13,7 +13,7 @@ import type { Elevation } from "../place/elevation";
 import type { Place } from "../place/PlaceFinder";
 import { PointCard, type OverlayHere } from "../place/PointCard";
 import { describePoint, type PlaceIndex } from "../place/search";
-import { sightById } from "../place/sights";
+import { sightById, type Sight } from "../place/sights";
 import type { Tracked } from "../satellites/orbit";
 import type { PairView } from "../sentinel2/usePair";
 import type { SceneView } from "../sentinel2/useScene";
@@ -92,14 +92,17 @@ type PointSlot = Common & {
   onSceneMoment: () => void;
   onSceneMode: (mode: Mode) => void;
   onSatellite: (norad: number) => void;
+  onSight: (s: Sight) => void;
   /** "What is watching this place?" (watching/WatchingSection.tsx), after the next passes. */
   watching?: ReactNode;
 };
 
-export function PointSlot({ place, elevation, overlay, now, rows, fleet, places, scene, sceneAsked, onSceneAsk, onSceneFly, onSceneMoment, onSceneMode, onSatellite, watching, onBack, onClose }: PointSlot) {
+export function PointSlot({ place, elevation, overlay, now, rows, fleet, places, scene, sceneAsked, onSceneAsk, onSceneFly, onSceneMoment, onSceneMode, onSatellite, onSight, watching, onBack, onClose }: PointSlot) {
   const described = useMemo(() => describePoint(places, place.lat, place.lon), [places, place.lat, place.lon]);
+  // The nearest town, unless the title already names it ("Near Rome" says it for Rome).
+  const sub = !described.sub || described.title.includes(place.name) || !/^Near | from /.test(described.title) ? described.sub : `${described.title}, ${described.sub}`;
   return (
-    <PointCard key={`${place.lat},${place.lon}`} place={place} sight={place.sight ? sightById(place.sight) ?? null : null} title={place.name} sub={described.sub} elevation={elevation} overlay={overlay} rows={rows} issued={fleet.issued}
-      now={now} scene={scene} sceneAsked={sceneAsked} onSceneAsk={onSceneAsk} onSceneFly={onSceneFly} onSceneMoment={onSceneMoment} onSceneMode={onSceneMode} onSatellite={onSatellite} watching={watching} onBack={onBack} onClose={onClose} />
+    <PointCard key={`${place.lat},${place.lon}`} place={place} sight={place.sight ? sightById(place.sight) ?? null : null} title={place.name} sub={sub} elevation={elevation} overlay={overlay} rows={rows} issued={fleet.issued}
+      now={now} scene={scene} sceneAsked={sceneAsked} onSceneAsk={onSceneAsk} onSceneFly={onSceneFly} onSceneMoment={onSceneMoment} onSceneMode={onSceneMode} onSatellite={onSatellite} onSight={onSight} watching={watching} onBack={onBack} onClose={onClose} />
   );
 }

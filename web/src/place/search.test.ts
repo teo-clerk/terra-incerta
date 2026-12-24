@@ -66,8 +66,10 @@ describe("naming a clicked point honestly", () => {
   it("calls a point near a town by that town, and a far one by its coordinates and distance", () => {
     expect(describePoint(index, 41.83, 12.67)).toEqual({ title: "Near Frascati", sub: "Italy · 3 km from the town centre" });
     const far = describePoint(index, 41.2, 13.4);
-    expect(far.title).toBe("41.20° N 13.40° E");
-    expect(far.sub).toMatch(/^\d+ km from (Rome|Frascati|Naples), Italy$/);
-    expect(describePoint(index, 0, -30)).toEqual({ title: "0.00° N 30.00° W", sub: "No town in the index within 150 km" });
+    expect(far.title).toMatch(/^\d+ km from (Rome|Frascati|Naples)$/);
+    expect(far.sub).toBe("Italy");
+    expect(describePoint(index, 0, -30)).toEqual({ title: "Far from any town", sub: "No town in the index within 150 km" });
+    // Before the index has loaded it claims nothing but the coordinates.
+    expect(describePoint(null, 0, -30)).toEqual({ title: "0.00° N 30.00° W", sub: "" });
   });
 });

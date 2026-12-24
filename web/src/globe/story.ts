@@ -69,3 +69,6 @@ export function storyWords(story: Story, now: number): { title: string; line: st
   const size = ha === null ? "" : `, about ${Math.round(ha).toLocaleString("en-GB")}\u00a0ha`;
   return { title: e.title, line: `First reported ${formatDate(new Date(e.reports[0].at))}${size}. Its card can look for 10\u00a0m pictures from before and after it.` };
 }
+
+/** Whether a story can be told in chapters: a wildfire or a storm (stories/). */
+export const canPlay = (s: Story): boolean => s.kind === "event" && (s.event.kind === "fire" || s.event.kind === "storm");

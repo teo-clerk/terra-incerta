@@ -18,7 +18,7 @@
   :root { --header-h: 48px; }
   .topbar { padding: 0 var(--s3); gap: var(--s2); }
   nav a { padding: 5px 9px; font-size: 13px; }
-  .globe-wrap { --gutter: 10px; --tabs-h: 42px; --sheet-h: 56%; }
+  .globe-wrap { --gutter: 10px; --tabs-h: 42px; --sheet-h: 50%; }
   .hud-top { width: calc(100% - 2 * var(--gutter)); max-height: none; }
   .hud-tab { padding: 0 4px; gap: 5px; font-size: 13px; }
   .clock-dock { top: calc(var(--top) + var(--search-h) + var(--tabs-h) + 2 * var(--s2)); bottom: auto; flex-direction: column; }
@@ -81,6 +81,11 @@
   /* The invitation and the corner's plates share the foot. A look's plate (which says what the picture is) wins. */
   .globe-wrap:has(.invitation):not(:has(.look-plate)) .hud-corner { display: none; }
   .globe-wrap:has(.look-plate) .invitation { display: none; }
+  /* The welcome keeps to what fits under the globe: the first door says enough without its second line. */
+  .welcome { gap: 8px; padding: 12px; }
+  .welcome .invitation-line { text-wrap: pretty; }
+  .invitation .door { min-height: 44px; padding: 5px 12px; }
+  .sign-button.door .sign-sub { display: none; }
   .plates .legend { padding: 5px 8px; gap: 2px 10px; }
   .legend .plate-label, .legend-row { font-size: 12px; }
   .card-title { font-size: 20px; line-height: 25px; }
@@ -125,4 +130,26 @@
 /* A phone on its side: a half sheet reaches up over the clock, which steps aside while a sheet is open. */
 @media (max-width: 840px) and (max-height: 560px) {
   :is(.has-card, .has-drawer) :is(.clock-pill, .clock-pop) { visibility: hidden; }
+}
+
+/* The narrowest phones: the header's links draw in so the console switch stays clear of the mark. */
+@media (max-width: 360px) {
+  nav a { padding: 5px 6px; }
+}
+
+/* The welcome never reaches the tabs and the clock: past that height it scrolls. */
+@media (max-width: 840px) {
+  .welcome { max-height: calc(100dvh - var(--top) - var(--search-h) - var(--tabs-h) - var(--clock-h) - 3 * var(--s2) - 8px); overflow-y: auto; overscroll-behavior: contain; }
+}
+/* A short window: the doors come first and what explains the picture follows them, one scroll down. */
+@media (max-width: 840px) and (max-height: 620px) {
+  .welcome { max-height: min(56dvh, calc(100dvh - var(--top) - var(--search-h) - var(--tabs-h) - var(--clock-h) - 3 * var(--s2) - 8px)); }
+  .welcome .invitation-text { display: contents; }
+  .welcome .invitation-title { min-height: 30px; padding-right: 36px; }
+  .welcome .invitation-text .invitation-line { order: 2; }
+  .welcome .invitation-line[role="status"] { order: 1; }
+}
+/* On its side, or at 400 % zoom, the clock sits beside the welcome, not above it. */
+@media (max-width: 840px) and (max-height: 440px) {
+  .welcome { max-height: calc(100dvh - var(--top) - var(--search-h) - var(--tabs-h) - 2 * var(--s2) - 8px); }
 }

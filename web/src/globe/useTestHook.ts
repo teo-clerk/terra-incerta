@@ -46,6 +46,8 @@ declare global {
       band: (norad: number) => { shown: boolean; lengthKm: number } | null;
       /** The entity the camera follows, if any, and how far the camera is from where it is drawn (m). */
       tracked: () => { id: string | null; distanceM: number | null };
+      /** Where a place on the ground is on the canvas (px), or null when it is off the view. */
+      screenOf: (lon: number, lat: number) => { x: number; y: number } | null;
       /** Puts the camera above a place, looking straight down from ``heightKm``. */
       lookFrom: (lon: number, lat: number, heightKm: number) => void;
       satellitePoints: () => ScreenPoint[];
@@ -173,6 +175,10 @@ export function useTestHook(viewer: CesiumWidget | null, layers: Layers, refresh
         const entity = viewer.trackedEntity;
         const at = entity?.position?.getValue(viewer.clock.currentTime);
         return { id: entity?.id ?? null, distanceM: at ? Cartesian3.distance(viewer.camera.positionWC, at) : null };
+      },
+      screenOf: (lon, lat) => {
+        const at = SceneTransforms.worldToWindowCoordinates(viewer.scene, Cartesian3.fromDegrees(lon, lat));
+        return at ? { x: at.x, y: at.y } : null;
       },
       lookFrom: (lon, lat, heightKm) => {
         viewer.camera.setView({ destination: Cartesian3.fromDegrees(lon, lat, heightKm * 1000) });

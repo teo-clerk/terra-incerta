@@ -269,6 +269,24 @@
 .invitation .sign-button { white-space: nowrap; padding-inline: 14px; }
 .invitation .icon-only { position: absolute; top: 8px; right: 8px; }
 
+/* ---- a first visit's welcome: what the picture is, and three doors into it */
+.welcome { gap: 12px; }
+.welcome .invitation-title { margin: 0; font-size: 17px; line-height: 22px; }
+.doors { display: grid; gap: var(--s2); }
+.invitation .door { display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; min-height: 48px; padding: 8px 14px; text-align: left; white-space: normal; }
+.door svg { flex: none; }
+.door .sign-text { min-width: 0; gap: 0; font-size: 15px; line-height: 20px; }
+.tile-button.door .sign-sub { color: var(--label-2); }
+.door-event { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---- a point's card: the answer first, and a tour's way on */
+.answer { display: grid; gap: 6px; }
+.answer p { margin: 0; }
+.answer-detail { font-size: 13px; line-height: 18px; color: var(--label-2); }
+.answer-detail .badge { margin-right: 4px; }
+.tour-step { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2); margin-bottom: 12px; }
+.tour-count { font-size: 13px; line-height: 18px; color: var(--label-2); }
+
 /* ---- several markers under one click */
 .chooser {
   position: absolute; z-index: 7; transform: translate(12px, -50%); min-width: 200px; padding: 10px;

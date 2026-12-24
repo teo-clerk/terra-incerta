@@ -7,13 +7,16 @@ import type { DossierSection } from "../lib/types";
 import type { Departure } from "../fieldguide/departures";
 import { NextPasses } from "../fieldguide/NextPasses";
 import { Card, Deeper } from "../ui/Card";
+import { Icon } from "../ui/Icon";
 import { OriginBadge } from "../ui/OriginBadge";
 import { POINT_ZOOM } from "../globe/terrain";
 import { tileKmAt } from "../lib/tileSize";
 import type { Place } from "./PlaceFinder";
 import { ELEVATION_NOTE, elevationText, type Elevation } from "./elevation";
 import { hemi } from "./search";
+import { nextPhoto } from "./nextPhoto";
 import type { Sight } from "./sights";
+import { stopOf } from "./tour";
 import { PictureRegion } from "../sentinel2/PictureRegion";
 import { SceneSection } from "../sentinel2/SceneSection";
 import { regionAround } from "../sentinel2/stac";
@@ -76,6 +79,8 @@ type Props = {
   onSceneMoment: () => void;
   onSceneMode: (mode: Mode) => void;
   onSatellite: (norad: number) => void;
+  /** Flies on to the tour's next place (tour.ts). */
+  onSight: (s: Sight) => void;
   /** "What is watching this place?" (watching/WatchingSection.tsx), after the next passes. */
   watching?: ReactNode;
   onBack: (() => void) | null;
@@ -134,17 +139,43 @@ function Height({ elevation }: { elevation: Elevation }) {
   );
 }
 
+/** The answer first: who images this place next, and when, in one sentence. The list below has every pass. */
+function Answer({ rows, now, mine }: { rows: Departure[]; now: Date; mine: boolean }) {
+  const { lead, detail } = nextPhoto({ rows, now, real: new Date(), mine });
+  return (
+    <div className="answer">
+      <p className="card-plain">{lead}</p>
+      <p className="answer-detail"><span className="badge badge-forecast">Forecast</span> {detail}</p>
+    </div>
+  );
+}
+
+/** On a place worth a look: where it stands in the tour, and the way on. */
+function TourStep({ sight, onSight }: { sight: Sight; onSight: (s: Sight) => void }) {
+  const stop = stopOf(sight.id);
+  if (!stop) return null;
+  return (
+    <div className="tour-step">
+      <span className="tour-count">Place {stop.number} of {stop.of}</span>
+      <button type="button" className="sign-button small" onClick={() => onSight(stop.next)}>
+        <span>Next: {stop.next.name}</span><Icon name="arrow" size={16} />
+      </button>
+    </div>
+  );
+}
+
 /** A point on Earth: who photographs it next, its latest real picture on request, and what cannot be said yet. */
-export function PointCard({ place, sight, title, sub, elevation, overlay, rows, issued, now, scene, sceneAsked, onSceneAsk, onSceneFly, onSceneMoment, onSceneMode, onSatellite, watching, onBack, onClose }: Props) {
+export function PointCard({ place, sight, title, sub, elevation, overlay, rows, issued, now, scene, sceneAsked, onSceneAsk, onSceneFly, onSceneMoment, onSceneMode, onSatellite, onSight, watching, onBack, onClose }: Props) {
   const online = apiAvailable();
   const coords = `${hemi(place.lat, "N", "S")} · ${hemi(place.lon, "E", "W")}`;
   return (
     <Card cardKey={`point-${place.lat.toFixed(4)},${place.lon.toFixed(4)}`} kicker={place.mine ? "Your location" : sight ? "Worth a look" : "A point on Earth"}
       title={place.mine ? "You are here" : title} sub={<>{sub && <>{sub}<br /></>}<span className="mono">{coords}</span></>}
       onBack={onBack} onClose={onClose}>
+      {sight && <TourStep sight={sight} onSight={onSight} />}
       {sight && <p className="card-plain">{sight.why}</p>}
       {sight && <p><strong>Look for:</strong> {sight.look}</p>}
-      <Height elevation={elevation} />
+      {!sight && <Answer rows={rows} now={now} mine={place.mine ?? false} />}
       {/* Always present, so the reading is announced when it arrives. */}
       <div aria-live="polite">{overlay && <Overlay overlay={overlay} />}</div>
       {/* The main action: the place's latest real picture, still behind its own press (it sends the place's box). */}
@@ -152,6 +183,7 @@ export function PointCard({ place, sight, title, sub, elevation, overlay, rows, 
         <SceneSection view={scene} point={place} boxText={boxText(regionAround(place.lat, place.lon))}
           onAsk={() => onSceneAsk(true)} onFly={onSceneFly} onMoment={onSceneMoment} onMode={onSceneMode} />
       </PictureRegion>
+      <Height elevation={elevation} />
       <h3 className="sheet-h">Who photographs it next</h3>
       <NextPasses rows={rows} now={now} issued={issued} onSatellite={onSatellite} label="Next images of this place by each satellite" />
       {watching}

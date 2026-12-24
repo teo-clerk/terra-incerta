@@ -3,19 +3,12 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Icon } from "../ui/Icon";
+import { askLocation } from "./locate";
 import { SIGHTS, type Sight } from "./sights";
 
 /** A place the card is about: ``mine`` for the visitor's own location (never written into a link), ``sight`` for one
  * of the places worth a look. */
 export type Place = { lat: number; lon: number; name: string; mine?: boolean; sight?: string };
-
-const GEO_TIMEOUT_MS = 12_000;
-
-function geoError(code: number): string {
-  if (code === 1) return "Location not shared. Click the globe or pick a place instead.";
-  if (code === 3) return "Finding your location took too long. Click the globe instead.";
-  return "Your location is unavailable here. Click the globe instead.";
-}
 
 type Props = {
   current: Place;
@@ -35,20 +28,17 @@ export function PlaceFinder({ current, openSight, onPick, onSight }: Props) {
   const [lon, setLon] = useState("");
 
   const locate = () => {
-    if (!("geolocation" in navigator)) { setMessage(geoError(2)); return; }
     setBusy(true);
     setMessage(null);
     const asked = latest.current;
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
+    askLocation(
+      (here) => {
         if (latest.current === null) return; // the drawer closed: the visitor may have clicked elsewhere since
         setBusy(false);
         // The visitor picked somewhere else while the fix was on its way: their later choice wins.
-        if (latest.current !== asked) return;
-        onPick({ lat: pos.coords.latitude, lon: pos.coords.longitude, name: "You are here", mine: true });
+        if (latest.current === asked) onPick(here);
       },
-      (err) => { if (latest.current === null) return; setBusy(false); setMessage(geoError(err.code)); },
-      { enableHighAccuracy: false, timeout: GEO_TIMEOUT_MS, maximumAge: 600_000 },
+      (why) => { if (latest.current === null) return; setBusy(false); setMessage(why); },
     );
   };
 

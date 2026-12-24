@@ -48,7 +48,9 @@ import { useHolds } from "./useHolds";
 import { useStory } from "./useStory";
 import { Chooser } from "./Chooser";
 import { Invitation } from "./Invitation";
-import { chooseStory, type Story } from "./story";
+import { Welcome } from "./Welcome";
+import { firstStop } from "../place/tour";
+import { canPlay, chooseStory, type Story } from "./story";
 import { isFirstVisit, pageStore, readDismissed, rememberDismissed, rememberVisit } from "./storyMemory";
 import { LayerKey } from "../layers/LayerKey";
 import { FRAME_GRAIN_MS, frameSpan, ruleOf } from "../layers/frames";
@@ -57,7 +59,7 @@ import { nowShowing, useCameraHeight, useCameraPitch, useClockDate, useHomeFrami
 import { NowShowing } from "./NowShowing";
 import type { ScreenPoint } from "./picking";
 import { parseDeepLink, sameSelection, sightPlace, useSelection, type FamilyName } from "./selection";
-import { flyOblique, flyOver, ONE_SHEET_QUERY, type Landing } from "./flight";
+import { flyOblique, flyOver, keepInSight, ONE_SHEET_QUERY, type Landing } from "./flight";
 import { useFleet } from "./useFleet";
 import { useFontsReady, useMapLayer, usePicking, usePlaceSign, useSatelliteLayer } from "./useGlobeScene";
 import { governorOf } from "./renderGovernor";
@@ -98,6 +100,7 @@ const OBJECT_VIEW_SCALE = 1.6;
 const FLY_S = 1.6;
 const SIGHT_FLY_S = 2.4;
 const TILT_S = 1.2;
+const SHEET_FLY_S = 0.6;
 /** Steeper than this the view counts as looking down; flatter, as tilted. */
 const TILTED_ABOVE_DEG = -70;
 const TABS: { id: Drawer; label: string; icon: "layers" | "pulse" | "satellite" | "pin" }[] = [
@@ -267,6 +270,11 @@ export default function GlobeView({ registry, elements }: Props) {
     if (viewer) flyOver(viewer, lon, lat, height, reduceMotion ? 0 : FLY_S, landing);
   }, [viewer, reduceMotion]);
 
+  /** A touched place stays in sight above the card a phone is about to raise over it. */
+  const stayInSight = useCallback((lon: number, lat: number) => {
+    if (viewer) keepInSight(viewer, lon, lat, reduceMotion ? 0 : SHEET_FLY_S);
+  }, [viewer, reduceMotion]);
+
   /** Bring a satellite into view if it is off screen or behind the Earth. */
   const showSatellite = useCallback((norad: number) => {
     if (!viewer || satLayer?.screenPoints().some((p) => p.id === `sat-${norad}`)) return;
@@ -392,8 +400,8 @@ export default function GlobeView({ registry, elements }: Props) {
       return;
     }
     const e = live.events.find((x) => `evt-${x.id}` === h.id);
-    if (e) openEvent(e, false);
-  }, [openSatellite, openObject, openEvent, live.events, families.openHit, ships.openHit, jobs.openHit]);
+    if (e) { openEvent(e, false); const r = latestReport(e); stayInSight(r.lon, r.lat); }
+  }, [stayInSight, openSatellite, openObject, openEvent, live.events, families.openHit, ships.openHit, jobs.openHit]);
 
   const dismissChooser = useCallback(() => { setChooser(null); focusGlobe(); }, [focusGlobe]);
 
@@ -407,9 +415,9 @@ export default function GlobeView({ registry, elements }: Props) {
       // Inside a red or amber cell of the interference map, its card; anywhere else, the place's.
       const cell = gnss.openableAt(lat, lon);
       if (cell) openCell(cell.id, { lat, lon });
-      else openPoint({ lat, lon, name: describePoint(places.index, lat, lon).title });
+      else { openPoint({ lat, lon, name: describePoint(places.index, lat, lon).title }); stayInSight(lon, lat); }
     },
-  }), [openHit, openPoint, places.index, gnss.openableAt, openCell]);
+  }), [openHit, openPoint, stayInSight, places.index, gnss.openableAt, openCell]);
   usePicking(viewer, satLayer, eventLayer, nearLayers, { norad: selectedNorad, event: eventId }, pickHandlers);
 
   // A shared link lands on what it names: a point is flown to; a satellite once it is drawn; an event once its
@@ -615,6 +623,11 @@ export default function GlobeView({ registry, elements }: Props) {
     else if (event.key === "-" || event.key === "_") zoom(-1);
   };
   const showDrawer = (id: Drawer) => { keepDrawer(); setDrawer(id); setFront("drawer"); };
+  /** From the welcome, which goes as the drawer opens: the focus moves to the drawer's tab, not to the top of the page. */
+  const openEventsList = () => {
+    showDrawer("events");
+    requestAnimationFrame(() => document.querySelector<HTMLElement>('.hud-tab[aria-expanded="true"]')?.focus());
+  };
   // A tab pressed again while its drawer leaves brings it back.
   const toggleDrawer = (id: Drawer) => { if (drawer === id && !drawerLeaving) leaveDrawer(); else showDrawer(id); };
   const setLayers = (ids: string[], on: boolean) => ids.forEach((id) => imagery.toggle(id, on));
@@ -628,7 +641,10 @@ export default function GlobeView({ registry, elements }: Props) {
   const failure = registry.status === "error" ? registry.message : elements.status === "error" ? elements.message : null;
   const centreInDark = centre ? solarElevationDeg(clockDate, centre.lat, centre.lon) < 0 : false;
   const showing = layers ? nowShowing(layers, imagery.enabled, heightKm, centreInDark) : null;
-  const offered = story && !hasCard && !drawer && !failure && !storyOn && !storyLink.pending && !storyLink.gone ? story : null;
+  const landing = !hasCard && !drawer && !failure && !storyOn && !storyLink.pending && !storyLink.gone;
+  // A first visit is welcomed at once, without waiting for the feeds; afterwards the day's story is offered.
+  const welcomed = firstVisit && landing;
+  const offered = !firstVisit && landing && story ? story : null;
   const keyed = Boolean(key) || (pair.state.kind === "ready" && pair.shown) || (scene.state.kind === "ready" && !scene.hidden);
   // A styled look says whether the keys below still apply; the measured one says what measured it, and when.
   const lookText = !lookDef ? null
@@ -756,15 +772,17 @@ export default function GlobeView({ registry, elements }: Props) {
       {jobs.cards}
       {current?.kind === "point" && (
         <PointSlot {...common} place={place} elevation={elevation} overlay={key?.here ?? null} scene={sceneView} sceneAsked={sceneAsked}
-          onSceneAsk={askScene} onSceneFly={() => sceneFound && seeScene(sceneFound)}
+          onSight={openSight} onSceneAsk={askScene} onSceneFly={() => sceneFound && seeScene(sceneFound)}
           onSceneMoment={() => sceneFound && holdAt(sceneFound.scene.taken.getTime(), [])} onSceneMode={setSceneMode} onSatellite={(n) => openSatellite(n, true)}
           watching={<WatchingSection latDeg={place.lat} lonDeg={place.lon} at={clockDate} view={catalogue} onOpen={(feed, norad) => openObject(feed, norad, true)}
             {...jobs.watching} />} />
       )}
       </Suspense></ErrorBoundary>
       <div className="hud-foot">
-        {offered && <Invitation story={offered} firstVisit={firstVisit} now={Date.now()} onTake={() => takeStory(offered)} onDismiss={() => dismissStory(offered)}
-          onPlay={offered.kind === "event" && (offered.event.kind === "fire" || offered.event.kind === "storm") ? () => playStory(offered) : undefined} />}
+        {welcomed && <Welcome story={story} speed={playing ? speed : 0} onTour={() => openSight(firstStop())} onPlace={handlePick} onEvents={openEventsList}
+          onStory={(s) => (canPlay(s) ? playStory(s) : takeStory(s))} onDismiss={() => { setStory(null); endFirstVisit(); focusGlobe(); }} />}
+        {offered && <Invitation story={offered} now={Date.now()} onTake={() => takeStory(offered)} onDismiss={() => dismissStory(offered)}
+          onPlay={canPlay(offered) ? () => playStory(offered) : undefined} />}
         <div className="hud-corner">
           <NowShowing layer={showing} shown={showing ? imagery.shown[showing.id] ?? null : null}
             loading={showing ? imagery.loading[showing.id] ?? null : null} clockMs={clockMs} paint={painted} onOpenLayers={() => showDrawer("layers")}

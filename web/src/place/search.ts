@@ -87,8 +87,8 @@ export const hemi = (value: number, pos: string, neg: string): string => `${Math
 export function describePoint(index: PlaceIndex | null, lat: number, lon: number): { title: string; sub: string } {
   const coords = `${hemi(lat, "N", "S")} ${hemi(lon, "E", "W")}`;
   const near = index ? nearestPlace(index, lat, lon, DESCRIBE_RADIUS_KM) : null;
-  if (!near) return { title: coords, sub: index ? `No town in the index within ${DESCRIBE_RADIUS_KM} km` : "" };
+  if (!near) return index ? { title: "Far from any town", sub: `No town in the index within ${DESCRIBE_RADIUS_KM} km` } : { title: coords, sub: "" };
   const km = Math.max(1, Math.round(near.km));
   if (near.km <= NEAR_KM) return { title: `Near ${near.name}`, sub: `${near.country} · ${km} km from the town centre` };
-  return { title: coords, sub: `${km} km from ${near.name}, ${near.country}` };
+  return { title: `${km} km from ${near.name}`, sub: near.country };
 }

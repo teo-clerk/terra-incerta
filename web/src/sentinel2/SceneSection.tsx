@@ -31,10 +31,14 @@ function Ask({ boxText, onAsk }: { boxText: string; onAsk: () => void }) {
         <Icon name="camera" size={20} /><span>See it at 10 m</span>
       </button>
       <p className="sheet-small">
+        The newest clear Sentinel-2 picture, laid on the globe. Asking for it sends a box about 20 km across around here,
+        and your IP address, to Element 84 and Amazon.
+      </p>
+      <Deeper title="What exactly is sent"><p>
         Streams the newest cloud-free Sentinel-2 picture of here from the Copernicus archive on AWS and lays it on the
         globe. Element 84 Earth Search receives a box about 20 km across ({boxText}); it and Amazon&apos;s archive see your
         IP address, as any site does, and the archive sees which parts of the picture you look at.
-      </p>
+      </p></Deeper>
     </div>
   );
 }

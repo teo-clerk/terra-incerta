@@ -39,21 +39,19 @@ async function canvasOrigin(page: Page) {
 
 const invitation = (page: Page) => page.getByRole("region", { name: "Today's story" });
 
-test("the invitation offers today's story, says what to do on a first visit, and a dismissed story is not offered again", async ({ page }) => {
-  await openGlobe(page, "/#/", { firstRun: true });
+test("after the first visit the invitation offers today's story, and a dismissed story is not offered again", async ({ page }) => {
+  await openGlobe(page);
   const offer = invitation(page);
   // No fire old enough for a picture after it, and no storm in the last three days: the strong quake leads.
   await expect(offer).toContainText("M 6.2, 30 km E of Testville");
   await expect(offer).toContainText("Magnitude 6.2");
-  await expect(offer).toContainText("Or click anywhere on Earth.");
   await offer.getByRole("button", { name: "Not now" }).click();
   await expect(offer).toBeHidden();
   await page.reload();
   await expect.poll(() => page.evaluate(() => typeof window.__eoatlas?.cameraHeightKm === "function")).toBe(true);
-  // The next story (a place worth a look) is offered instead, and the first visit is over.
+  // The next story (a place worth a look) is offered instead.
   await expect(offer).toBeVisible();
   await expect(offer).not.toContainText("Testville");
-  await expect(offer).not.toContainText("Or click anywhere on Earth.");
 });
 
 test("the invitation's fire flies there and opens its card, which leads with before and after; nothing goes to Element 84", async ({ page }) => {

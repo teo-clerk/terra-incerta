@@ -3,7 +3,7 @@
 // has the geometry).
 
 import { Cartesian3, Math as CesiumMath, FixedFrameTransforms, Matrix4, PerspectiveFrustum } from "@cesium/core";
-import type { CesiumWidget } from "@cesium/engine";
+import { SceneTransforms, type CesiumWidget } from "@cesium/engine";
 import { bandLift, bandShift, groundAngle, liftAngle, obliqueView, type Vec3 } from "./framing";
 
 /**
@@ -28,6 +28,8 @@ interface Band { width: number; height: number; top: number; bottom: number; lef
 export interface Landing {
   /** The open drawer closes as the flight starts (a place worth a look closes it to show its key), so it covers nothing. */
   drawerClosing?: boolean;
+  /** A new card is about to replace the open one, at the stylesheet's own height. */
+  freshCard?: boolean;
 }
 
 /**
@@ -45,7 +47,7 @@ function uncoveredBand(viewer: CesiumWidget, landing: Landing): Band {
   const wrap = viewer.container.closest(".globe-wrap");
   if (!wrap) return whole;
   if (!window.matchMedia(ONE_SHEET_QUERY).matches) return { ...whole, ...sides(wrap, canvas, landing) };
-  const card = wrap.querySelector(".card");
+  const card = landing.freshCard ? null : wrap.querySelector(".card");
   // The computed height, not the drawn box: a card sliding in is moved by a transform, not resized.
   const sheet = card ? parseFloat(getComputedStyle(card).height) : (parseFloat(getComputedStyle(wrap).getPropertyValue("--sheet-h")) / 100) * window.innerHeight;
   if (!(sheet > 0)) return whole;
@@ -137,4 +139,26 @@ export function flyOblique(viewer: CesiumWidget, shot: ObliqueShot, duration: nu
     },
     duration,
   });
+}
+
+/** A touched point nearer than this (px) to the edge of what the sheet leaves uncovered is moved to its middle. */
+const SHEET_CLEAR_PX = 32;
+/** Steeper than this the view counts as looking straight down, and stays so. */
+const LOOKING_DOWN = CesiumMath.toRadians(-70);
+
+/**
+ * On a phone, a touched point whose card is about to rise over it slides up to where it can still be seen, from the
+ * same height and at the same angle. A point already in the clear, and any point on a wider screen, moves nothing.
+ */
+export function keepInSight(viewer: CesiumWidget, lon: number, lat: number, duration: number): void {
+  if (!window.matchMedia(ONE_SHEET_QUERY).matches) return;
+  const landing: Landing = { freshCard: true };
+  const band = uncoveredBand(viewer, landing);
+  const point = Cartesian3.fromDegrees(lon, lat);
+  const at = SceneTransforms.worldToWindowCoordinates(viewer.scene, point);
+  if (at && at.y > band.top + SHEET_CLEAR_PX && at.y < band.bottom - SHEET_CLEAR_PX) return;
+  const { heading, pitch, positionCartographic } = viewer.camera;
+  if (pitch <= LOOKING_DOWN) { flyOver(viewer, lon, lat, positionCartographic.height, duration, landing); return; }
+  flyOblique(viewer, { lon, lat, groundM: 0, headingDeg: CesiumMath.toDegrees(heading), pitchDeg: CesiumMath.toDegrees(pitch),
+    rangeKm: Cartesian3.distance(viewer.camera.positionWC, point) / 1000 }, duration, landing);
 }

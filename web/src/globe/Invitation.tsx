@@ -1,5 +1,5 @@
 // The landing view's one invitation: today's story, chosen once from what the page has already loaded (story.ts),
-// with one button that flies there and opens its card. A first visit adds what else there is to do. A dismissed
+// with one button that flies there and opens its card. A first visit is met by Welcome.tsx instead. A dismissed
 // story is not offered again (storyMemory.ts). The 10 m pictures keep their own press on the card: taking the
 // invitation sends nothing to the Sentinel-2 catalogue. A wildfire or a storm can also be told as a story in chapters
 // (phase 6): "Play the story" leads, and "Take me there" stays beside it.
@@ -8,9 +8,9 @@ import { kindWord } from "../events/describe";
 import { Icon } from "../ui/Icon";
 import { storyWords, type Story } from "./story";
 
-type Props = { story: Story; firstVisit: boolean; now: number; onTake: () => void; onDismiss: () => void; onPlay?: () => void };
+type Props = { story: Story; now: number; onTake: () => void; onDismiss: () => void; onPlay?: () => void };
 
-export function Invitation({ story, firstVisit, now, onTake, onDismiss, onPlay }: Props) {
+export function Invitation({ story, now, onTake, onDismiss, onPlay }: Props) {
   const { title, line } = storyWords(story, now);
   const kicker = story.kind === "sight" ? "A place worth a look" : kindWord(story.event);
   return (
@@ -19,7 +19,6 @@ export function Invitation({ story, firstVisit, now, onTake, onDismiss, onPlay }
         <p className="invitation-kicker">{kicker}</p>
         <p className="invitation-title">{title}</p>
         <p className="invitation-line">{line}</p>
-        {firstVisit && <p className="invitation-line">Or click anywhere on Earth.</p>}
       </div>
       <div className="invitation-actions">
         {onPlay && <button type="button" className="sign-button small" onClick={onPlay}><Icon name="play" size={14} /><span>Play the story</span></button>}
