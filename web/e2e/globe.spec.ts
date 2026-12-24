@@ -547,9 +547,10 @@ test("on a laptop a place lands in the middle of the globe the card and the draw
   const offMiddle = async (lon: number, lat: number, name: string | RegExp) => {
     const box = await card(page, name).boundingBox();
     const open = await drawer(page).isVisible();
-    const side = open ? await drawer(page).boundingBox() : null;
+    // A drawer on its way out can be gone before it is measured: look again, rather than wait for it to come back.
+    const side = open ? await drawer(page).boundingBox({ timeout: 1000 }).catch(() => null) : null;
     const at = await page.evaluate(([x, y]) => window.__eoatlas!.pageXYOf(x, y, 0), [lon, lat]);
-    if (!box || !at) return Infinity;
+    if (!box || !at || (open && !side)) return Infinity;
     const left = side ? side.x + side.width : 0;
     return Math.abs(at.x - (left + box.x) / 2);
   };
