@@ -137,7 +137,7 @@ def test_the_fleet_queries_are_asked_first_and_each_url_once():
 
     urls = cli.all_urls()
     assert urls[: len(GP_URLS)] == GP_URLS
-    assert len(urls) == len(set(urls)) == len(GP_URLS) + len(cat.CATALOGUE_GROUPS) - 2  # resource, weather shared
+    assert len(urls) == len(set(urls)) == len(GP_URLS) + len(cat.CATALOGUE_GROUPS) - 3  # resource, weather, visual shared
     assert ck.group_url("starlink") not in urls
 
 

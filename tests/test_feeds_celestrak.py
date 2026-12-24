@@ -125,6 +125,16 @@ def test_the_fleet_cache_is_written_from_the_same_answers(tmp_path):
     assert written["fetched"] == NOW.isoformat(timespec="seconds")
 
 
+def test_terra_is_taken_from_the_visual_group(tmp_path):
+    """CelesTrak dropped Terra from "resource" in late 2026; without "visual" the page would draw it nowhere."""
+    from eoatlas.orbits import elements as el
+
+    visual = [{"NORAD_CAT_ID": 25994, "EPOCH": "2026-12-24T02:12:50"}]
+    got = ck.Fetched(records={u: visual if "GROUP=visual" in u else [] for u in el.GP_URLS},
+                     times=dict.fromkeys(el.GP_URLS, NOW), failed=(), error=None)
+    assert [r["NORAD_CAT_ID"] for r in el.write_fleet_cache(tmp_path / "gp_cache.json", got)] == [25994]
+
+
 def test_unpacking_nothing_or_an_empty_file_leaves_the_cache_alone_and_a_damaged_one_stops(tmp_path):
     cache = tmp_path / "orbits" / "gp_groups.json"
     ck.unpack(tmp_path / "missing.gz", cache)

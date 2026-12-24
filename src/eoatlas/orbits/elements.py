@@ -24,12 +24,15 @@ from eoatlas.naturalearth import write_json_atomic
 from eoatlas.orbits.fleet import BY_NORAD, FLEET
 from eoatlas.orbits.validate import age_limit
 
-#: The Sentinels by name, and the two CelesTrak groups that hold the partners (Landsat, Terra and Aqua in
-#: "resource"; NOAA-20, NOAA-21 and Suomi NPP in "weather"). CATNR takes one number per query, so groups it is.
+#: The Sentinels by name, and the CelesTrak groups that hold the partners: Landsat and Aqua in "resource", NOAA-20 and
+#: NOAA-21 in "weather", Terra in "visual" (it left "resource" by December 2026). All are groups the catalogue asks for
+#: too, so none costs a request of its own. Suomi NPP, whose mission has ended, is in none of them any more, and
+#: CelesTrak answers 404 for its number: it is published without elements, and the page says so.
 GP_URLS = (
     "https://celestrak.org/NORAD/elements/gp.php?NAME=SENTINEL&FORMAT=JSON",
     "https://celestrak.org/NORAD/elements/gp.php?GROUP=resource&FORMAT=JSON",
     "https://celestrak.org/NORAD/elements/gp.php?GROUP=weather&FORMAT=JSON",
+    "https://celestrak.org/NORAD/elements/gp.php?GROUP=visual&FORMAT=JSON",
 )
 MIN_INTERVAL = timedelta(hours=2)
 ATTRIBUTION = "Orbital elements: CelesTrak (celestrak.org), GP data; epoch shown per satellite"
