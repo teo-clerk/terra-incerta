@@ -3,11 +3,12 @@ import { isElements, isRegistry, useJson } from "./lib/data";
 import { setConsoleMode, useConsoleMode } from "./ui/consoleMode";
 import { ErrorBoundary } from "./ui/ErrorBoundary";
 import { Icon } from "./ui/Icon";
+import { pageChunk } from "./ui/pageChunk";
 
-const GlobeView = lazy(() => import("./globe/GlobeView"));
-const Lab = lazy(() => import("./lab/Lab"));
-const Arena = lazy(() => import("./arena/Arena"));
-const About = lazy(() => import("./About"));
+const GlobeView = lazy(() => pageChunk(() => import("./globe/GlobeView")));
+const Lab = lazy(() => pageChunk(() => import("./lab/Lab")));
+const Arena = lazy(() => pageChunk(() => import("./arena/Arena")));
+const About = lazy(() => pageChunk(() => import("./About")));
 
 const ROUTES = [
   { hash: "#/", label: "Globe" },

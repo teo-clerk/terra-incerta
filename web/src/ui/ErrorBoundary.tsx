@@ -1,5 +1,6 @@
 // If a page, or a part of one, throws while rendering, say so in words instead of leaving a blank screen. Nothing is
-// reported anywhere: the visitor sees the message, and the page offers to try again.
+// reported anywhere: the visitor sees the message, and the page offers to try again, by reloading: React
+// keeps a failed load, so drawing the same page again would only fail the same way.
 
 import { Component, type ReactNode } from "react";
 
@@ -7,8 +8,7 @@ type Props = {
   children: ReactNode;
   /** For a part of a page, what stopped, in words ("The layers"): the rest of the page carries on. */
   part?: string;
-  /** What the button does instead of trying again in place: a chunk that failed to arrive is not asked for again
-   * by the browser, so the part offers to reload the page. */
+  /** The button's own words and act, where "Try again" would not say that the whole page reloads. */
   remedy?: { label: string; sentence: string; run: () => void };
   /** Told once when the part stops, so the part's own controls can say so and stay usable. */
   onError?: (error: Error) => void;
@@ -42,7 +42,7 @@ export class ErrorBoundary extends Component<Props, State> {
     return (
       <div className="error-box" role="alert">
         <p>{words}</p>
-        <button type="button" className="plate-button" onClick={remedy ? remedy.run : () => this.setState({ error: null })}>
+        <button type="button" className="plate-button" onClick={remedy ? remedy.run : () => window.location.reload()}>
           {remedy ? remedy.label : "Try again"}
         </button>
       </div>
