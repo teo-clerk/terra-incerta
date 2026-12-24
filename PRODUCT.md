@@ -47,8 +47,10 @@ used in passing as much as studied: a visitor may stay thirty seconds or an hour
 ## Brand Commitments
 
 - Name: Terra Incerta (working title).
-- A calm, Apple-like look by default (glass, one typeface, sentence case, one cool accent), with a console mode
-  (heads-up display, monospace readouts, sensor looks) on demand. Chosen by the author on 2026-11-18 and 2026-11-21.
+- A calm instrument by default: always dark, one slightly see-through graphite material in soft relief (raised is
+  pressable, pressed in holds something or is active), one typeface, sentence case, one blue accent; DESIGN.md is the
+  system. A console mode (heads-up display, monospace readouts, sensor looks) on demand. Chosen by the author on
+  2026-11-18 and 2026-11-21; the material on 2026-12-24.
 - Text must stay readable over any imagery the globe can put behind it, bright snow, cloud and desert included.
 
 ## Evidence on Hand
