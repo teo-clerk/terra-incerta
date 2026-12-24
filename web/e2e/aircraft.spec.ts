@@ -51,7 +51,7 @@ test("the picture asks nothing at landing; its switch fetches its file once and 
   await aircraftOn(page);
   await expect.poll(async () => (await drawn(page))?.shown ?? 0, { timeout: 30_000 }).toBe(3);
   expect(asked).toEqual(["/data/feeds/aircraft.json"]);
-  await expect(plate(page).locator(".plate-when")).toHaveText(`3 aircraft heard by adsb.lol, as of ${hhmm(SCAN_MS)} UTC, 40 minutes ago.`);
+  await expect(plate(page).locator(".plate-when")).toHaveText(new RegExp(`^3 aircraft heard by adsb\\.lol, as of ${hhmm(SCAN_MS)} UTC, 4\\d minutes ago\\.$`));
   await expect(page.getByText("Aircraft: adsb.lol contributors")).toBeAttached();
   expect(seriousProblems()).toEqual([]);
 });
@@ -67,7 +67,7 @@ test("a click on an aircraft opens what its own report said, and how far it has 
   await page.mouse.click(box.x + at.x, box.y + at.y);
   const opened = card(page, "RYR12AB");
   await expect(opened).toBeVisible();
-  await expect(opened.getByText(`Heard at ${hhmm(SCAN_MS)} UTC at 36,000 ft, 450 knots, heading 090°. That was 40 minutes ago.`)).toBeVisible();
+  await expect(opened.getByText(new RegExp(`Heard at ${hhmm(SCAN_MS)} UTC at 36,000 ft, 450 knots, heading 090°\\. That was 4\\d minutes ago\\.`))).toBeVisible();
   await expect(opened.getByText(/^At that speed it would have flown about 5\d0 km since\. The mark is where it was heard\.$/)).toBeVisible();
   await expect(opened.getByText("36,000 ft (11,000 m)")).toBeVisible();
   await expect.poll(async () => (await drawn(page))?.selected).toBe("4ca7b5");

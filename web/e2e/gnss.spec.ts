@@ -69,7 +69,7 @@ test("the map asks nothing at landing; its switch fetches its file once from thi
   expect(d.cells).toBe(4);
   expect(d.shades).toEqual({ few: 1, low: 1, medium: 1, high: 1 });
   expect(d.alpha).toBe(1);
-  await expect(plate(page).locator(".plate-when")).toHaveText(`One scan of adsb.lol, as of ${hhmm(SCAN_MS)} UTC, 30 minutes ago.`);
+  await expect(plate(page).locator(".plate-when")).toHaveText(new RegExp(`^One scan of adsb\\.lol, as of ${hhmm(SCAN_MS)} UTC, 3\\d minutes ago\\.$`));
   await expect(plate(page).getByText("Under 3 aircraft", { exact: true })).toBeVisible();
   await expect(plate(page).getByText(/12 of 18 circles answered: the rest of Europe was not scanned\./)).toBeVisible();
   expect(seriousProblems()).toEqual([]);

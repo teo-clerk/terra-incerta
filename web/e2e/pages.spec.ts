@@ -42,7 +42,7 @@ test("The Lab's charts draw every line, bar and label in a colour that shows on 
 
 test("The Arena: every row, the skipped one says why, and the synthetic banner is shown", async ({ page }) => {
   await page.goto("/#/arena");
-  await expect(page.getByText("Synthetic world.")).toBeVisible();
+  await expect(page.getByRole("note").getByText("Synthetic world.")).toBeVisible();
   await expect(page.locator("tbody tr").first()).toBeVisible();
   await expect(page.getByText(/Skipped: no encoder of our own is trained yet/)).toBeVisible();
   await expect(page.getByText("the leakage row minus the reference: must be positive").first()).toBeVisible();
