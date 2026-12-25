@@ -8,6 +8,7 @@ import { listed } from "../layers/choice";
 import { isoDay } from "../layers/days";
 import type { Layer } from "../lib/types";
 import { cameraHeightKm, createViewer, homeHeightM, viewFade } from "./cesium";
+import { DETAIL_LAYER } from "./detail";
 import { landingBand } from "./flight";
 import { pacePhone } from "./phonePace";
 import { governRendering } from "./renderGovernor";
@@ -121,8 +122,9 @@ export function useHomeFraming(viewer: CesiumWidget | null): number | null {
 
 /** The picture the visitor is mostly looking at: the topmost picture switched on and at least half faded in at this
  * height, never names, borders or an overlay (an overlay has its own key plate). When the middle of the view is in darkness, that is the night layer; otherwise
- * night-only layers are skipped. */
-export function nowShowing(layers: Layer[], enabled: Record<string, boolean>, heightKm: number, night = false): Layer | null {
+ * night-only layers are skipped. ``closeUp``: the close-up detail covers the mosaic (globe/detail.ts). */
+export function nowShowing(layers: Layer[], enabled: Record<string, boolean>, heightKm: number, night = false, closeUp = false): Layer | null {
+  if (closeUp) return layers.find((l) => l.id === DETAIL_LAYER) ?? null;
   const visible = (l: Layer) => enabled[l.id] && !l.live && (l.category === "base" || l.category === "night") && viewFade(l.min_view_km, heightKm) >= 0.5;
   const top = (keep: (l: Layer) => boolean) => listed(layers).reverse().find((l) => visible(l) && keep(l)) ?? null;
   return (night ? top((l) => l.lighting === "night") : null) ?? top((l) => l.lighting !== "night");

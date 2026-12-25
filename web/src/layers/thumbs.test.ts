@@ -9,8 +9,9 @@ import { listed } from "./choice";
 
 /** The rows written by hand rather than from the registry; their switches are `layer-<id>` too. */
 const HAND_WRITTEN = ["sky", "wind", "ships", "aircraft", "gnss", "cameras"];
-/** The street map's picture is a drawing, not a photograph of the globe (its tiles may not be kept). */
-const DRAWING = "osm_reference";
+/** The street map's and the close-up detail's pictures are drawings, not photographs of the globe (their tiles may not
+ * be kept). */
+const DRAWINGS = new Set(["osm_reference", "esri_world_imagery"]);
 const EACH_BYTES = 12_000;
 /** Smaller than any real picture: a file this small is a failed or empty capture. */
 const LEAST_BYTES = 400;
@@ -39,13 +40,13 @@ describe("the Layers drawer's small pictures", () => {
 
   it("keeps each row's file on this site, under data/thumbs/, named after its row", () => {
     for (const [id, path] of Object.entries(index.pictures)) {
-      expect(path, id).toBe(`data/thumbs/${id}.${id === DRAWING ? "svg" : "jpg"}`);
+      expect(path, id).toBe(`data/thumbs/${id}.${DRAWINGS.has(id) ? "svg" : "jpg"}`);
     }
   });
 
-  it("holds a real JPEG for every photographed row, and a drawing for the street map", () => {
+  it("holds a real JPEG for every photographed row, and a drawing for those whose tiles may not be kept", () => {
     for (const [id, path] of Object.entries(index.pictures)) {
-      if (id === DRAWING) expect(readFileSync(join("public", path), "utf8"), id).toMatch(/^<svg[\s>]/);
+      if (DRAWINGS.has(id)) expect(readFileSync(join("public", path), "utf8"), id).toMatch(/^<svg[\s>]/);
       else expect(firstBytes(path, JPEG_START.length), id).toEqual(JPEG_START);
     }
   });

@@ -28,7 +28,9 @@ const ONLY = process.env.ONLY ? new Set(process.env.ONLY.split(",").map((s) => s
 const OUT = join(WEB, "public", "data", "thumbs");
 const INDEX = join(WEB, "src", "layers", "thumbs.json");
 const FEEDS = join(WEB, "public", "data", "feeds");
-const DRAWING = "osm_reference";
+/** Rows whose tiles may not be kept: each has a drawing in place of a photograph. */
+const DRAWINGS = ["osm_reference", "esri_world_imagery"];
+const drawn = Object.fromEntries(DRAWINGS.map((id) => [id, `data/thumbs/${id}.svg`]));
 
 const VIEW = { width: 1200, height: 900 };
 /** One instant for every row whose data does not come from a committed feed: daylight over Africa and Europe, night
@@ -45,11 +47,11 @@ const STEP = 12;
 /** Kept between a picture's edge and another layer's mark; a satellite's name runs to its right. */
 const MARK_PAD = 14;
 const NAME_RUN = 140;
-const BARRED = ["adsb.lol", "tile.openstreetmap.org", "api.panoramax.xyz", "panoramax-storage-public-fast.s3.gra.perf.cloud.ovh.net",
+const BARRED = ["adsb.lol", "tile.openstreetmap.org", "server.arcgisonline.com", "api.panoramax.xyz", "panoramax-storage-public-fast.s3.gra.perf.cloud.ovh.net",
   "earth-search.aws.element84.com", "e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com", "weathercam.digitraffic.fi"];
 /** Every switch a row sets, with the state it gets unless the row says otherwise: the five on at landing (names off,
  * since they would cover every picture) and the sky. */
-const BASE = { natural_earth: true, s2_cloudless_2016: true, viirs_true_colour: true, black_marble_night: true, natural_earth_names: false, sky: false };
+const BASE = { natural_earth: true, s2_cloudless_2016: true, esri_world_imagery: false, viirs_true_colour: true, black_marble_night: true, natural_earth_names: false, sky: false };
 const BELOW_ONLY = { s2_cloudless_2016: false, viirs_true_colour: false, black_marble_night: false };
 
 /** One line per row; each place is chosen for structure (a coast, relief, weather), since a desert or open murk passes
@@ -303,7 +305,8 @@ function readIndex() {
 async function main() {
   // The capture turns the page's CSP off to hide the chrome: only ever for a build served from this machine.
   if (!["127.0.0.1", "localhost", "[::1]"].includes(new URL(FROM).hostname)) throw new Error(`THUMBS_FROM must be a local preview, not ${FROM}`);
-  if (!existsSync(join(OUT, `${DRAWING}.svg`))) throw new Error(`the street map's drawing is missing: public/data/thumbs/${DRAWING}.svg`);
+  const missing = DRAWINGS.filter((id) => !existsSync(join(OUT, `${id}.svg`)));
+  if (missing.length) throw new Error(`a drawing is missing under public/data/thumbs/: ${missing.join(", ")}`);
   const unknown = ONLY ? [...ONLY].filter((id) => !ROWS.some((r) => r.id === id)) : [];
   if (unknown.length) throw new Error(`ONLY names rows this script does not photograph: ${unknown.join(", ")}`);
   mkdirSync(OUT, { recursive: true });
@@ -314,7 +317,7 @@ async function main() {
   const barred = [];
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM ?? "/usr/bin/chromium",
     args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
-  let pictures = { ...before.pictures, [DRAWING]: `data/thumbs/${DRAWING}.svg` };
+  let pictures = { ...before.pictures, ...drawn };
   try {
     for (const row of rows) {
       const started = Date.now();

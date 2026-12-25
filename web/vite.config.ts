@@ -2,7 +2,9 @@ import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 import { siteInfo } from "./src/publish/siteInfo";
 
-const TILE_HOSTS = ["https://tiles.maps.eox.at", "https://wmts.terrascope.be", "https://tile.openstreetmap.org", "https://gibs.earthdata.nasa.gov"];
+const TILE_HOSTS = ["https://tiles.maps.eox.at", "https://wmts.terrascope.be", "https://tile.openstreetmap.org", "https://gibs.earthdata.nasa.gov",
+  // The close-up detail (src/globe/detail.ts), asked only when the camera comes close; scoped to the imagery's path.
+  "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/"];
 /** Live Sentinel-2 pictures (src/sentinel2/), read only after the visitor asks: Earth Search's catalogue, and byte
  * ranges of the scenes' files, scoped to the collection's path in Element 84's bucket. */
 const SENTINEL2_HOSTS = ["https://earth-search.aws.element84.com", "https://e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com/sentinel-2-c1-l2a/"];

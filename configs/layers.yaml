@@ -43,6 +43,29 @@ layers:
     made_by: [40697]
     default_on: true
 
+  - id: esri_world_imagery
+    title: Close-up detail (Esri World Imagery)
+    origin: official
+    kind: reference
+    category: base
+    producer: Esri, with Vantor, Earthstar Geographics and the GIS User Community
+    licence: Esri Master License Agreement, not an open licence
+    licence_url: https://www.esri.com/content/dam/arcgisonline/docs/tou_summary.pdf
+    attribution: "Powered by Esri. Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community"
+    data_date: "2026-12-25"
+    live: true
+    description: >-
+      Sharper satellite and aerial pictures that take over from the Sentinel-2 mosaic as you come close: they fade
+      in from 16 km up and are whole below 8 km, only over that mosaic (another picture or the street map you switch
+      on stays on top). Sharpness and capture date vary from place to place: about 0.3 m in many cities, about 1 m
+      over much of the land, and nothing finer than 15 m over open sea and polar ice. The date here is when the
+      service was checked, not when any picture was taken.
+    caveat: >-
+      Not open data, and undated: it does not show what a place looks like today. Esri's terms ask for an ArcGIS
+      account or Esri software, which this site does not use.
+    tiles: {type: xyz, url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", max_zoom: 19}
+    default_on: true
+
   - id: s2_cloudless_2017
     title: Sentinel-2 cloudless mosaic, 2017 (Europe)
     origin: official

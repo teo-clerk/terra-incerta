@@ -8,10 +8,13 @@ import {
   CesiumWidget,
   Credit,
   CreditDisplay,
+  DiscardMissingTileImagePolicy,
   ImageryLayer,
   type ImageryProvider,
   Ion,
   KeyboardEventModifier,
+  Resource,
+  type TileDiscardPolicy,
   TileMapServiceImageryProvider,
   UrlTemplateImageryProvider,
 } from "@cesium/engine";
@@ -20,6 +23,7 @@ import { mayAsk, withYear } from "../layers/ask";
 import { tileUrlFor } from "../layers/days";
 import { lightingFadeFor, NIGHT_LIGHTS_MIN_VIEW_KM, resolutionScaleFor, viewFade } from "./closeIn";
 import { skipTurnsAboutNoAxis } from "./cameraGuard";
+import { DETAIL_LAYER } from "./detail";
 import { homeHeight } from "./framing";
 import { isPhone, PHONE_MSAA, pixelRatioCap } from "./phonePace";
 import { createTerrain, type Terrain } from "./terrain";
@@ -212,8 +216,38 @@ function noteArrivals(provider: UrlTemplateImageryProvider): void {
   };
 }
 
+/** Points of the no-data picture that are compared, as Cesium's own ArcGIS provider picks them. */
+const NO_DATA_PIXELS = [[0, 0], [200, 20], [20, 200], [80, 110], [160, 130]].map(([x, y]) => new Cartesian2(x, y));
+
+const NO_DATA_RETRIES = 3;
+const NO_DATA_RETRY_MS = 2000;
+
+/** Where Esri has no picture it answers not with an error but with a grey "Map data not yet available" tile, which
+ * would cover the mosaic: such a tile is dropped, and the level above drawn in its place. The reference picture (the
+ * empty north-west corner at the deepest level) is asked for when the first tile arrives, never before, so until the
+ * camera comes close the page asks Esri for nothing. */
+function noDataDiscard(url: string, deepest: number): TileDiscardPolicy {
+  let policy: DiscardMissingTileImagePolicy | null = null;
+  const reference = url.replace("{z}", String(deepest)).replace("{y}", "0").replace("{x}", "0");
+  // Cesium gives up on the check for good when this one picture fails, so a lost request is asked again.
+  const create = () => new DiscardMissingTileImagePolicy({
+    missingImageUrl: new Resource({
+      url: reference,
+      retryAttempts: NO_DATA_RETRIES,
+      retryCallback: () => new Promise<boolean>((again) => setTimeout(() => again(true), NO_DATA_RETRY_MS)),
+    }),
+    pixelsToCheck: NO_DATA_PIXELS,
+  });
+  return {
+    isReady: () => (policy ??= create()).isReady(),
+    shouldDiscardImage: (image) => policy?.shouldDiscardImage(image) ?? false,
+  };
+}
+
 export function imageryLayerFor(layer: Layer, day: string): ImageryLayer | null {
-  const credit = new Credit(escapeHtml(withYear(layer.attribution, day)), false);
+  // The close-up's credit is on screen while it is drawn (Esri asks for it); the others are one press away.
+  const closeUp = layer.id === DETAIL_LAYER;
+  const credit = new Credit(escapeHtml(withYear(layer.attribution, day)), closeUp);
   const tiles = layer.tiles;
   const options = {
     alpha: layer.opacity,
@@ -236,6 +270,7 @@ export function imageryLayerFor(layer: Layer, day: string): ImageryLayer | null 
       tileWidth: tiles.tile_size,
       tileHeight: tiles.tile_size,
       credit,
+      ...(closeUp ? { tileDiscardPolicy: noDataDiscard(url, tiles.max_zoom) } : {}),
     });
     if (layer.ask_first) askFirst(provider, layer);
     if (tiles.temporal === "subdaily") noteArrivals(provider);

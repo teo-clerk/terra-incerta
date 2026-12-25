@@ -102,7 +102,7 @@ graph LR
   V --> G
   E --> P
   A --> G
-  T["map tiles: NASA GIBS, EOX,<br/>Terrascope, EUMETSAT"] --> G
+  T["map tiles: NASA GIBS, EOX,<br/>Terrascope, EUMETSAT,<br/>Esri (close in)"] --> G
   S["Sentinel-2 archive on AWS<br/>via Earth Search"] --> C
 ```
 

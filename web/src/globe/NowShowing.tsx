@@ -27,6 +27,8 @@ type Props = {
  * frame a picture shows, said as plainly as it can be. */
 export function whenText(layer: Layer, shown: Shown | null, loading: string | null, clockMs?: number): string {
   if (loading) return `Loading ${tokenWords(loading)}…`;
+  // A live service's date is when it was checked, not when its pictures were taken.
+  if (layer.live) return "Dates vary";
   if (layer.tiles.temporal !== "static") return shown ? shownWords(shown, clockMs) : "";
   return `From ${(layer.data_date ?? "").slice(0, 4)}`;
 }

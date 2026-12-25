@@ -54,6 +54,19 @@ export function drawnSwitches(layers: readonly Choosable[], chosen: Readonly<Rec
   return story.reduce((drawn, id) => withToggle(layers, drawn, id, true), cleared);
 }
 
+type Pictured = Choosable & { tiles: { url?: string | null } };
+
+/** Whether the picture ``base`` is the one on view: switched on, with nothing the visitor switched on drawn over it
+ * (another picture, or a tiled map) that is ``showing`` now. Overlays are read on top of whatever picture is there, so
+ * they do not count, nor does ``closeUp``, the base's own. ``layers`` are in drawing order, first at the bottom. */
+export function isOnView<T extends Pictured>(layers: readonly T[], enabled: Readonly<Record<string, boolean>>, base: string,
+  closeUp: string, showing: (layer: T) => boolean): boolean {
+  const at = layers.findIndex((l) => l.id === base);
+  if (at < 0 || !enabled[base]) return false;
+  return !layers.slice(at + 1).some((l) => l.id !== closeUp && (l.category === "base" || l.category === "map")
+    && Boolean(l.tiles.url) && (enabled[l.id] ?? false) && showing(l));
+}
+
 /** Whether switching ``id`` ends the hold: another layer of the held one's group asks to be drawn instead. */
 export function endsHold(layers: readonly Choosable[], held: string | null, id: string, on: boolean): boolean {
   if (!held || !on || id === held) return false;

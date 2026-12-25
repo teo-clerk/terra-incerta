@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { card, HOUR_MS, isoSecond, NOW_MS, openGlobe, seriousProblems } from "./globe-helpers";
+import { card, CORS, HOUR_MS, isoSecond, NOW_MS, openGlobe, seriousProblems } from "./globe-helpers";
 
 // Evidence stories (fusion phase 6, stages 1 and 3): today's wildfire or storm told in chapters from the invitation. The story sets
 // the clock, draws its layers over the visitor's switches and shows the fire detections; play, pause, the chapter
@@ -271,6 +271,29 @@ test("on a phone the 10 m question's buttons stay in sight, its words scrolling 
   await expect.poll(() => reachable(show)).toBe(true);
   expect(await reachable(p.getByRole("button", { name: "End the story here" }))).toBe(true);
   expect(await reachable(p.getByRole("button", { name: "Play the story" }))).toBe(true);
+});
+
+test("on a phone the close-up's credit stays clear under the story's panel, its 10 m question included", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  // Esri answered with a made-up pixel: only where its credit lands is looked at here (detail.spec.ts for the rest).
+  const pixel = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+  await page.route("https://server.arcgisonline.com/**", (route) =>
+    route.fulfill({ body: route.request().url().endsWith("/19/0/0") ? pixel : Buffer.concat([pixel, Buffer.alloc(16)]), contentType: "image/png", headers: CORS }));
+  await openWithFire(page);
+  await play(page);
+  await page.evaluate(() => { window.__eoatlas!.storyAct({ type: "pause" }); window.__eoatlas!.storyAct({ type: "chapter", index: 2 }); });
+  const show = panel(page).getByRole("button", { name: "Show the pictures" });
+  await expect(show).toBeVisible();
+  await page.evaluate(() => window.__eoatlas!.lookFrom(2.17, 41.39, 2));
+  await expect(page.locator(".credits").getByText(/Powered by Esri/)).toBeVisible();
+  await expect.poll(() => page.evaluate(() => {
+    const credits = document.querySelector(".credits");
+    const line = credits?.getBoundingClientRect();
+    const slot = document.querySelector(".story-slot")?.getBoundingClientRect();
+    if (!credits || !line || !slot || !line.height || line.top < slot.bottom) return false;
+    return credits.contains(document.elementFromPoint(line.x + line.width / 2, line.y + line.height / 2));
+  })).toBe(true);
+  await expect.poll(() => reachable(show)).toBe(true);
 });
 
 for (const size of [{ width: 568, height: 320 }, { width: 320, height: 256 }, { width: 375, height: 548 }]) {

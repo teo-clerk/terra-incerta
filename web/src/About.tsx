@@ -60,6 +60,13 @@ export default function About({ registry, elements }: Props) {
         )}
         {elements.status === "ready" && <li><strong>Orbital elements</strong>: {elements.data.attribution}</li>}
         <li>
+          <strong>The close-up detail is not open data.</strong> Esri&rsquo;s World Imagery stays Esri&rsquo;s and its
+          providers&rsquo;. Esri&rsquo;s terms (<a href="https://www.esri.com/content/dam/arcgisonline/docs/tou_summary.pdf" target="_blank" rel="noopener noreferrer">its
+          summary</a>) ask for credit, forbid commercial use and redistributing its tiles, and expect an ArcGIS account
+          or Esri software. This site is non-commercial, credits it on screen while it is drawn and keeps none of its
+          tiles, but asks Esri&rsquo;s tile service without an account or a key.
+        </li>
+        <li>
           <strong>The satellite catalogue</strong>: orbital elements from CelesTrak (celestrak.org), GP data, from twelve
           of its groups, fetched by a scheduled job at most once per two-hour update and served by
           this site. CelesTrak states no licence; its usage policy governs the downloads.
@@ -131,8 +138,8 @@ export default function About({ registry, elements }: Props) {
         </li>
         <li>
           <strong>The small pictures in the Layers drawer</strong>: examples photographed from this globe, so from the
-          sources above and under their credits; they ship with the site and ask no other host. The street map&rsquo;s is a
-          drawing, not a copy of its tiles. The globe itself always shows the newest data.
+          sources above and under their credits; they ship with the site and ask no other host. The street map&rsquo;s and
+          the close-up detail&rsquo;s are drawings, not copies of their tiles. The globe itself always shows the newest data.
         </li>
       </ul>
       <p className="small faint">
@@ -179,7 +186,9 @@ export default function About({ registry, elements }: Props) {
         GitHub, which serves the site, sees your IP address, as any host does. Opening it, your browser fetches the map
         tiles in view from the layers' hosts (EOX, Terrascope, OpenStreetMap, NASA GIBS) and the relief from Amazon's
         servers, and reads the live events from NASA EONET and the U.S. Geological Survey; each sees your IP address,
-        your browser and this site's address, and the tile hosts see which part of the world you look at. Meteosat's
+        your browser and this site's address, and the tile hosts see which part of the world you look at. Coming closer
+        than 16 km over the Sentinel-2 mosaic, your browser also asks Esri (server.arcgisonline.com) for sharper
+        pictures, without a press, and Esri sees the same; switching &ldquo;Close-up detail&rdquo; off stops that. Meteosat's
         clouds come from EUMETSAT's view service (view.eumetsat.int), which your browser asks only once you turn one
         of Meteosat's rows on, and then for the rest of the visit; it sees the same, and the clock's time you look at.
         Ships come from Digitraffic (meri.digitraffic.fi), which your browser asks only while their switch is on, about

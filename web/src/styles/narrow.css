@@ -45,6 +45,18 @@
   .hud-corner .now-showing, .zoom-plates, .credits { display: none; }
   .has-card .hud-corner, .has-drawer .hud-corner { display: none; }
   .hud-foot { bottom: 8px; }
+  /* Imagery that is credited on screen (the close-up detail): the credits come back while it is drawn, above a sheet. */
+  .has-detail { --credit-room: 64px; }
+  .has-detail .credits { display: block; }
+  /* The card is the sheet on view unless a drawer is in front of it: closing a drawer leaves it in front by name. */
+  .has-detail.has-drawer .hud-foot { bottom: calc(56% + 6px); }
+  .has-detail.has-card:not(.front-drawer.has-drawer) .hud-foot { bottom: calc(50% + 6px); }
+  .has-detail.has-card:not(.front-drawer.has-drawer):has(.card[data-snap="peek"]) .hud-foot { bottom: calc(30% + 6px); }
+  /* A full sheet hides the globe, and the credit with it. */
+  .has-detail:not(.front-drawer.has-drawer):has(.card[data-snap="full"]) .credits { visibility: hidden; }
+  /* A story's panel takes the foot (story.css): it makes room under itself for the credit, however tall it grows. */
+  .has-detail .story-slot { bottom: calc(8px + var(--credit-room)); }
+  .has-detail .story-slot:has(.story-ask) { max-height: max(46%, calc(100% - var(--top) - var(--search-h) - var(--tabs-h) - var(--clock-h) - 3 * var(--s2) - 8px - var(--credit-room))); }
   /* Console mode on a phone: the switch keeps its icon, and the display runs across under the clock's row, its readouts
      on one line (the clock is in the pill) and its looks as a row of chips. It gives way to a sheet. */
   .mode-toggle { width: 34px; padding: 0; justify-content: center; }

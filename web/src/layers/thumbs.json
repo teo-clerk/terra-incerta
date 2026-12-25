@@ -5,6 +5,7 @@
     "aircraft": "data/thumbs/aircraft.jpg",
     "black_marble_night": "data/thumbs/black_marble_night.jpg",
     "cameras": "data/thumbs/cameras.jpg",
+    "esri_world_imagery": "data/thumbs/esri_world_imagery.svg",
     "gnss": "data/thumbs/gnss.jpg",
     "goes_east_infrared": "data/thumbs/goes_east_infrared.jpg",
     "meteosat_0_infrared": "data/thumbs/meteosat_0_infrared.jpg",

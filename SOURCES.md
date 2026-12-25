@@ -972,3 +972,28 @@ User-Agent and no personal detail in any request.
 - **The street map's is a drawing.** OpenStreetMap's tile policy forbids keeping or bulk-downloading its tiles, and the
   licence on the tiles' cartography was not checked, so the row's picture is a small drawing in the app's own colours
   (`osm_reference.svg`), not a tile, and the drawer says so.
+
+## Addendum, 2026-12-25 (the close-up detail: Esri World Imagery)
+
+- **Why.** The base mosaic is Sentinel-2 at 10 m and its tiles stop at zoom 15, so coming closer only stretched it.
+- **Service.** `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}`, keyless,
+  256 px JPEG, `Access-Control-Allow-Origin: *`. The layer asks zooms up to 19, only when the camera is below 16 km.
+- **What it serves (checked 2026-12-25).** A real picture at zoom 19 over Barcelona, Rome, Tokyo, Nairobi and rural
+  Spain; zoom 17 or 18 over Svalbard, Siberia, the Amazon, the Sahara, Tibet, the Australian outback, Borneo and
+  Alaska; zoom 13 over open sea, Greenland's ice and Antarctica. Where it has nothing it answers HTTP 200 with a grey
+  "Map data not yet available" picture (2,521 bytes), which the page drops in favour of the level above
+  (`web/src/globe/cesium.ts`). The service's description gives 0.3 m in select cities, 0.5 m across the United States
+  and parts of western Europe, 1 m elsewhere and 15 m at small scales. Capture dates vary by place and are not shown.
+- **Terms: not an open licence.** Esri Master License Agreement. Esri's summary for its ArcGIS Online items
+  (<https://www.esri.com/content/dam/arcgisonline/docs/tou_summary.pdf>, "Last Updated: April 21, 2025", read
+  2026-12-25): provide attribution to Esri and its data providers; "Use with Esri software and comply with its terms of
+  use. If you do not have Esri software, you must purchase an ArcGIS Online subscription" (developers: ArcGIS Location
+  Platform); no harvesting, redistributing or self-hosting of basemap tiles; no commercial use of Living Atlas content.
+  **This site has no ArcGIS account and uses no key, so its use is outside that condition.** Removing
+  the `esri_world_imagery` row (and its code in `web/src/globe/detail.ts`) removes the source.
+- **Attribution.** The service's `copyrightText`, read 2026-12-25: "Source: Esri, Vantor, Earthstar Geographics, and
+  the GIS User Community" (Vantor is the provider formerly named Maxar), shown on screen with "Powered by Esri" while
+  the imagery is drawn.
+- **Kept.** Nothing: no tile is committed, cached by the site or photographed for the drawer (its picture is a drawing,
+  `esri_world_imagery.svg`).
+

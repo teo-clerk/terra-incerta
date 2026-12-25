@@ -261,6 +261,10 @@ def test_a_new_host_is_asked_only_after_the_visitor_turns_its_layer_on():
 
 #: Hosts the site's own tiles always come from (About's privacy section names them for opening the page).
 ALWAYS_ASKED = {"tiles.maps.eox.at", "wmts.terrascope.be", "tile.openstreetmap.org", "gibs.earthdata.nasa.gov"}
+#: Asked without a press, but only once the camera comes close (web/src/globe/detail.ts): the one exception to fusion
+#: rule 3, for the close-up detail, named in About's privacy section and never asked by the landing page
+#: (web/e2e/landing.spec.ts).
+ASKED_WHEN_CLOSE = {"server.arcgisonline.com"}
 
 
 def test_every_tile_host_is_one_the_site_always_uses_or_its_layer_asks_first():
@@ -269,8 +273,9 @@ def test_every_tile_host_is_one_the_site_always_uses_or_its_layer_asks_first():
         if not layer.tiles.url:
             continue
         host = re.sub(r"\{[^}]+\}", "0", layer.tiles.url).split("/")[2]
-        assert host in ALWAYS_ASKED or layer.ask_first, (layer.id, host)
-        assert not (host in ALWAYS_ASKED and layer.ask_first), (layer.id, host)
+        unasked = ALWAYS_ASKED | ASKED_WHEN_CLOSE
+        assert host in unasked or layer.ask_first, (layer.id, host)
+        assert not (host in unasked and layer.ask_first), (layer.id, host)
 
 
 def test_a_band_is_only_for_tiles_the_globe_can_clip():

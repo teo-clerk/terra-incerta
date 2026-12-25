@@ -15,6 +15,7 @@ import { dayShown, isoDay, shownAt, type Shown } from "../layers/days";
 import type { Layer } from "../lib/types";
 import { mayAsk } from "../layers/ask";
 import { anyTileArrived, imageryLayerFor, viewFade } from "./cesium";
+import { DETAIL_LAYER, detailStrength } from "./detail";
 import { whenLoaded } from "./swap";
 
 /** Tile errors before a layer is reported as failing (a stray 404 at the edge of coverage is normal). */
@@ -29,6 +30,8 @@ const NO_FRAME = "1970-01-01T00:00:00Z";
 const MISSING_RETRY_MS = 10 * 60_000;
 
 export interface ImageryState {
+  /** How strongly the close-up detail is drawn (globe/detail.ts): 0 while it is not. */
+  detail: number;
   /** The switches as drawn: the visitor's, with a held layer on. */
   enabled: Readonly<Record<string, boolean>>;
   /** The visitor's own switches, under any hold. */
@@ -43,7 +46,8 @@ export interface ImageryState {
   setAlpha: (id: string, value: number) => void;
 }
 
-export type Look = { enabled: Readonly<Record<string, boolean>>; opacity: Record<string, number>; heightKm: number };
+/** ``detail`` is the close-up's strength (globe/detail.ts); left out, it is not drawn. */
+export type Look = { enabled: Readonly<Record<string, boolean>>; opacity: Record<string, number>; heightKm: number; detail?: number };
 type Pending = { il: ImageryLayer; day: string; cancel: () => void };
 /** ``missing`` holds the frames that failed and when (wall clock); ``blank`` is a frame layer with no frame recent enough. */
 /** ``shown`` is what the layer's row says; ``held`` the day or frame its imagery layer holds. They differ only while a
@@ -67,7 +71,8 @@ export const switchedOn = (layer: Layer, look: Look): boolean => (look.enabled[s
 
 /** A part (one disc of a picture several satellites make) is drawn under its whole's switch and opacity. */
 export function applyLook(il: ImageryLayer, layer: Layer, look: Look, blank = false): void {
-  const fade = viewFade(layer.min_view_km, look.heightKm);
+  // The close-up comes in as the others fade out, and by a rule of its own (globe/detail.ts).
+  const fade = layer.id === DETAIL_LAYER ? look.detail ?? 0 : viewFade(layer.min_view_km, look.heightKm);
   const id = switchOf(layer);
   // A layer from a new host turned on by anything but its switch (a hold, a story) stays hidden until the visitor
   // presses it (layers/ask.ts): hidden, its tiles are not asked for or retried, and other layers' swaps never wait on it.
@@ -213,13 +218,14 @@ export function useImagery(viewer: CesiumWidget | null, layers: Layer[] | null, 
   const [failing, setFailing] = useState<Record<string, boolean>>({});
   const [shown, setShown] = useState<Record<string, Shown>>({});
   const [loading, setLoading] = useState<Record<string, string>>({});
+  const detail = useMemo(() => (layers ? detailStrength(layers, { enabled, opacity, heightKm }) : 0), [layers, enabled, opacity, heightKm]);
   const made = useRef<Map<string, Entry>>(new Map());
-  const look = useRef<Look>({ enabled, opacity, heightKm });
+  const look = useRef<Look>({ enabled, opacity, heightKm, detail });
   const dayRef = useRef(clockDay);
   const clockRef = useRef(clockMs);
   const errorWatch = useRef<Map<ImageryLayer, () => void>>(new Map());
 
-  useEffect(() => { look.current = { enabled, opacity, heightKm }; }, [enabled, opacity, heightKm]);
+  useEffect(() => { look.current = { enabled, opacity, heightKm, detail }; }, [enabled, opacity, heightKm, detail]);
   useEffect(() => { dayRef.current = clockDay; }, [clockDay]);
   useEffect(() => { clockRef.current = clockMs; }, [clockMs]);
 
@@ -236,7 +242,8 @@ export function useImagery(viewer: CesiumWidget | null, layers: Layer[] | null, 
       const blank = frames && (day.frame?.ms ?? null) === null;
       const il = imageryLayerFor(layer, blank ? NO_FRAME : day.day);
       if (!il) continue;
-      il.show = layer.default_on && !blank;
+      // The close-up starts hidden, so nothing of it is asked for before the camera is close.
+      il.show = layer.default_on && !blank && layer.id !== DETAIL_LAYER;
       viewer.imageryLayers.add(il);
       const entry: Entry = { layer, il, shown: day, held: day.day, pending: null, missing: new Map(), blank };
       watches.set(il, watchErrors(il, frames
@@ -298,14 +305,15 @@ export function useImagery(viewer: CesiumWidget | null, layers: Layer[] | null, 
   }, [viewer, clockMs, layers, enabled]);
 
   useEffect(() => {
-    const current = { enabled, opacity, heightKm };
+    const current = { enabled, opacity, heightKm, detail };
     for (const entry of made.current.values()) {
       applyLook(entry.il, entry.layer, current, entry.blank);
       if (entry.pending) applyLook(entry.pending.il, entry.layer, current);
     }
-  }, [enabled, opacity, heightKm]);
+  }, [enabled, opacity, heightKm, detail]);
 
   return {
+    detail,
     enabled,
     chosen,
     opacity,

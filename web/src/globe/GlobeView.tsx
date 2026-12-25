@@ -55,6 +55,7 @@ import { isFirstVisit, pageStore, readDismissed, rememberDismissed, rememberVisi
 import { LayerKey } from "../layers/LayerKey";
 import { FRAME_GRAIN_MS, frameSpan, ruleOf } from "../layers/frames";
 import { mayAsk } from "../layers/ask";
+import { DETAIL_LAYER, detailLeads } from "./detail";
 import { nowShowing, useCameraHeight, useCameraPitch, useClockDate, useHomeFraming, useSettledDay, useViewCentre, useViewer } from "./hooks";
 import { NowShowing } from "./NowShowing";
 import type { ScreenPoint } from "./picking";
@@ -640,7 +641,9 @@ export default function GlobeView({ registry, elements }: Props) {
 
   const failure = registry.status === "error" ? registry.message : elements.status === "error" ? elements.message : null;
   const centreInDark = centre ? solarElevationDeg(clockDate, centre.lat, centre.lon) < 0 : false;
-  const showing = layers ? nowShowing(layers, imagery.enabled, heightKm, centreInDark) : null;
+  // The plate names the close-up once it covers the mosaic more than not.
+  const closeUp = detailLeads(imagery.detail, heightKm, imagery.opacity[DETAIL_LAYER] ?? 1);
+  const showing = layers ? nowShowing(layers, imagery.enabled, heightKm, centreInDark, closeUp) : null;
   const landing = !hasCard && !drawer && !failure && !storyOn && !storyLink.pending && !storyLink.gone;
   // A first visit is welcomed at once, without waiting for the feeds; afterwards the day's story is offered.
   const welcomed = firstVisit && landing;
@@ -653,7 +656,7 @@ export default function GlobeView({ registry, elements }: Props) {
   const common = { now: clockDate, rows, fleet, places: places.index, onBack: canBack ? back : null, onClose: leaveCard };
 
   return (
-    <div className={`globe-wrap front-${front}${hasCard ? " has-card" : ""}${drawer ? " has-drawer" : ""}${cardLeaving ? " card-leaving" : ""}${drawerLeaving ? " drawer-leaving" : ""}`}>
+    <div className={`globe-wrap front-${front}${hasCard ? " has-card" : ""}${drawer ? " has-drawer" : ""}${cardLeaving ? " card-leaving" : ""}${drawerLeaving ? " drawer-leaving" : ""}${imagery.detail > 0 ? " has-detail" : ""}`}>
       <div ref={container} className="globe" role="application" tabIndex={0} onKeyDown={(e) => { preloadCards(); handleGlobeKey(e); }}
         onPointerMove={preloadCards} onPointerDown={preloadCards}
         aria-keyshortcuts={`${consoleOn ? "0 1 2 3 4 5 " : ""}Plus -${storyOn ? " Space ArrowLeft ArrowRight Escape" : ""}`}

@@ -12,6 +12,7 @@ import { ageText, formatDate, layerAge, resolutionText } from "../lib/format";
 import type { Category, Layer } from "../lib/types";
 import { groove } from "../ui/groove";
 import { OriginBadge, safeHref } from "../ui/OriginBadge";
+import { DETAIL_LAYER } from "./detail";
 import { LayerThumb } from "./LayerThumb";
 
 type Props = {
@@ -88,7 +89,8 @@ function LayerCard({ layer, on, alpha, isFailing, date, names, describedBy, isHe
   const where = layer.lighting === "night" ? "Night side only" : layer.lighting === "day" ? "Sunlit side only" : null;
   // The page's own names and borders are held back on the landing globe (globe/reveal.ts): say when they appear.
   const summary = [date, layer.resolution_m ? `${resolutionText(layer.resolution_m)} pixels` : null,
-    drawn ? "shown as you come closer, and while this list is open" : null].filter(Boolean).join(" · ");
+    drawn ? "shown as you come closer, and while this list is open" : null,
+    layer.id === DETAIL_LAYER ? "comes in by itself when you are close, over the Sentinel-2 mosaic" : null].filter(Boolean).join(" · ");
   // The source and pixel size in a title's bracket are drawn quieter; the label's text, and so its name, is unchanged.
   const title = titleParts(layer.title);
   return (
@@ -169,7 +171,7 @@ export function LayerList({ layers, enabled, opacity, failing, shown, loading, s
       })}
       {children}
       <p className="drawer-note thumbs-note">
-        The small pictures were made from this globe on {formatDate(madeOn)}; the street map's is a drawing. The globe shows the newest data.
+        The small pictures were made from this globe on {formatDate(madeOn)}; the street map's and the close-up detail's are drawings. The globe shows the newest data.
       </p>
     </div>
   );
