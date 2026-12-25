@@ -391,6 +391,9 @@ test("a storm's story steps along its track point by point, then its forecast an
   await expect(p).toContainText("JTWC, through GDACS, placed its centre 5 times");
   // The clock lands only on the track's positions, in order, as the chapter plays.
   // Before NASA's tracker first reported the storm there is no EONET mark, so the cyclone's own mark leads the line.
+  // The story moves only as frames are drawn, at most a quarter of a second each (stories/playback.ts), so the third
+  // position takes a dozen frames or more: a hosted runner draws about one a second. No wait of its own here: the
+  // config's is the longer one there.
   const seen: number[] = [];
   const earlyMarks: number[] = [];
   await expect.poll(async () => {
@@ -398,7 +401,7 @@ test("a storm's story steps along its track point by point, then its forecast an
     if (s.index === 0) seen.push(s.at);
     if (s.index === 0 && s.at < ISSUED - 24 * HOUR_MS && s.drawn) earlyMarks.push(s.drawn.marks);
     return new Set(seen).size;
-  }, { timeout: 20_000, intervals: [150] }).toBeGreaterThanOrEqual(3);
+  }, { intervals: [150] }).toBeGreaterThanOrEqual(3);
   expect(earlyMarks.length).toBeGreaterThan(0);
   expect(Math.min(...earlyMarks)).toBeGreaterThanOrEqual(1);
   expect(seen.every((t) => STEPS.some((s) => Math.abs(s - t) <= 1))).toBe(true);
