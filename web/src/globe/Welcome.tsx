@@ -1,6 +1,7 @@
 // A first visit's welcome, in the invitation's place: what the picture is, in two sentences, and three things to do
 // with it. It waits for nothing: the day's event fills in its own row when the feeds answer, so no button moves under
-// the pointer. Opening anything ends the first visit; after that the landing view offers the day's story (Invitation.tsx).
+// the pointer. On a first visit the guided tour (Tutorial.tsx) comes before it, and finishing that leads here, with the
+// focus. Opening anything ends the first visit; after that the landing view offers the day's story (Invitation.tsx).
 
 import { useEffect, useRef, useState } from "react";
 import type { Place } from "../place/PlaceFinder";
@@ -40,7 +41,7 @@ export function Welcome({ story, speed, onTour, onPlace, onStory, onEvents, onDi
   const event = story?.kind === "event" ? story : null;
 
   return (
-    <section className="invitation welcome" aria-label="Start here">
+    <section className="invitation welcome" aria-label="Start here" tabIndex={-1}>
       <div className="invitation-text">
         <h2 className="invitation-title">See who is watching the Earth</h2>
         <p className="invitation-line">

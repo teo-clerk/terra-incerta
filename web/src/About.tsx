@@ -23,6 +23,10 @@ export default function About({ registry, elements }: Props) {
           certain, more recent or more official than its evidence. Where the evidence is thin, it says
           "not enough evidence here" and shows nothing.
         </p>
+        <p>
+          New to the globe, or back after a while? The guided tour points at its controls in five short steps.
+        </p>
+        <a className="tile-button page-action" href="#/?tutorial=1">Replay the guided tour</a>
       </header>
 
       <h2>How to read a layer</h2>
@@ -179,8 +183,10 @@ export default function About({ registry, elements }: Props) {
 
       <h2>Privacy</h2>
       <p>
-        This site sets no cookies and runs no analytics. It keeps one note in your browser: that you have seen the
-        first-visit hint.
+        This site sets no cookies and runs no analytics. It keeps a few notes in your browser&rsquo;s own storage, and
+        sends them nowhere: that your first visit is over, that the guided tour has ended, which of the
+        day&rsquo;s stories you dismissed, whether console mode is on, and, until the tab is closed, that a page reloaded
+        itself because its code had not arrived. Clearing this site&rsquo;s data in your browser removes them.
       </p>
       <p>
         GitHub, which serves the site, sees your IP address, as any host does. Opening it, your browser fetches the map

@@ -31,8 +31,9 @@ page says "not enough evidence here" and shows nothing.
 The globe fills the window, lit by the real sun, with names, borders and coastlines on it. From far away it shows
 the newest day of NASA VIIRS true colour on the day side and the 2016 city lights on the night side; zoom in and
 the 10 m Sentinel-2 mosaic takes over, and the "now showing" plate always names what is on screen and its date.
-Tilt it (3D) and the ground stands up from elevation data. A sign on first visit points at a live event, if one is
-big enough, or says to click any satellite.
+Tilt it (3D) and the ground stands up from elevation data. A first visit is met by a guided tour of the page's own
+controls in five short steps, which can be skipped and replayed from About, and then by three doors: places worth a
+look, the visitor's own next pass, and today's event.
 
 **Everything is clickable, and every card reads first in two plain sentences.** "How it works" (the physics, the
 numbers, the instrument) and "How sure" (data date, resolution, orbit-data age, caveat, source) open one tap

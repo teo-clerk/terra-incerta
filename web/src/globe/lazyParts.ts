@@ -2,8 +2,9 @@
 // drawers' lists (phase 7, stage 0, as the Layers drawer was), the console's readout, the story player, and the cards
 // (phase 7, stage 4: a satellite's, an event's, a point's and a catalogue object's).
 
-import { lazy } from "react";
+import { lazy, useEffect, type ComponentType } from "react";
 import type { Drawer } from "./reveal";
+import type { TutorialProps } from "./Tutorial";
 
 const loadLayers = () => import("./LayersDrawer");
 const loadEvents = () => import("../events/EventList");
@@ -17,6 +18,15 @@ export const PlaceFinder = lazy(() => loadPlaces().then((m) => ({ default: m.Pla
 export const ConsoleHud = lazy(() => import("./ConsoleHud").then((m) => ({ default: m.ConsoleHud })));
 /** The story player (stories/StoryPlayer.tsx): fetched when a story is first played. */
 export const StoryPlayer = lazy(() => import("../stories/StoryPlayer"));
+
+/** Stands in for the guided tour when its code did not arrive: the tour gives way, and the welcome it was holding back
+ * shows. A greeting that could not be fetched is not worth an error box on a first visit. */
+function TutorialLost({ onLost }: TutorialProps) {
+  useEffect(() => { onLost(); }, [onLost]);
+  return null;
+}
+/** The guided tour of the page (Tutorial.tsx): fetched on a first visit, or when About asks for it again. */
+export const Tutorial = lazy<ComponentType<TutorialProps>>(() => import("./Tutorial").catch(() => ({ default: TutorialLost })));
 
 const loadCards = () => import("./CardSlot");
 const loadObjectCard = () => import("../catalogue/ObjectCard");

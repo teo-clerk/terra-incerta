@@ -304,8 +304,14 @@ Quiet and tactile: low raised keys that brighten under the pointer and sink unde
 - **Pace:** the globe rests at 24 frames a second and full sharpness, and takes every frame it can from the first touch; while the camera moves it is drawn at one pixel per CSS pixel and sharpens 0.4 s after it stops. No antialiasing, and no relief fetched for tiles seen from thousands of kilometres up.
 - **Material:** Graphite keeps a trace of see-through (93 % and 96 %) and drops the live blur, which would be drawn again behind every panel on every frame.
 
+### Guided tour
+- **When:** by itself on a first visit to the landing globe, once; again from About ("Replay the guided tour", #/?tutorial=1). Five steps: the globe, Layers, one layer's row in the open drawer, the search, Satellites. Finishing a first visit's tour leads to the Welcome; Skip and Escape go straight to the globe.
+- **Ring:** 2 px of Link Blue with a dark halo either side, 3 px outside the control it is about (inside the edge for the globe). It lets every press through, and nothing is dimmed. In forced colours it is a 3 px Highlight line.
+- **Card:** Thick Graphite, 22 px, 340 px wide: the count (12px), a title (17px/22px), one or two short paragraphs (14px/20px), then Skip on the left and Back and Next (the one blue key) on the right, each at least 44 px. It stands beside the left column, level with the control; for the globe, at the foot of that column. On a phone it is always at the foot, across the window.
+- **Behaviour:** it never covers the control it is about, nor the search and tabs; short of room its words scroll and its buttons stay, and it points at the row's title line rather than the whole row. (At 400 % zoom, 320 x 256, the sheet leaves no room for both, and the card stands over the row.) A list the visitor opens is left to them (on a phone the card draws in to its buttons over it), and Escape closes that first. Opening a card or a story ends it quietly. It takes the focus only when nothing else holds it, and never traps it.
+
 ### Welcome
-- **Place:** where the invitation stands, on a first visit only.
+- **Place:** where the invitation stands, on a first visit only, once the guided tour is done.
 - **Content:** Thin Graphite, 22 px. A title (17px/22px), two sentences on what the picture is (the dots, the clock's speed, the night), then three doors, each a 48 px key with an icon, a title and a quiet second line: the tour of places worth a look (the one blue key), the visitor's own next pass, and the day's event. "Or touch anywhere on Earth." closes it, and is the line where a refused location is explained.
 - **Behaviour:** it is there as soon as the globe is and waits for no feed; the event's name fills its own row when it arrives, so nothing moves under the pointer. In a short window the doors come first and the explaining lines follow, one scroll down; it never covers the tabs. A drawer opened and closed again brings it back: only a card, a story or its close ends the first visit.
 

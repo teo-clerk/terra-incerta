@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DISMISSED_KEY, FIRST_VISIT_KEY, isFirstVisit, readDismissed, rememberDismissed, rememberVisit } from "./storyMemory";
+import { DISMISSED_KEY, FIRST_VISIT_KEY, isFirstVisit, isTutorialSeen, readDismissed, rememberDismissed, rememberTutorial, rememberVisit, TUTORIAL_KEY } from "./storyMemory";
 
 /** A stand-in for localStorage; ``broken`` throws as a blocked one does. */
 function store(initial: Record<string, string> = {}, broken = false) {
@@ -18,6 +18,15 @@ describe("what the invitation remembers between visits", () => {
     rememberVisit(s);
     expect(s.data.get(FIRST_VISIT_KEY)).toBe("1");
     expect(isFirstVisit(s)).toBe(false);
+  });
+
+  it("remembers that the guided tour ended, apart from the first visit, which may go on", () => {
+    const s = store();
+    expect(isTutorialSeen(s)).toBe(false);
+    rememberTutorial(s);
+    expect(s.data.get(TUTORIAL_KEY)).toBe("1");
+    expect(isTutorialSeen(s)).toBe(true);
+    expect(isFirstVisit(s)).toBe(true);
   });
 
   it("remembers each dismissed story, without forgetting the earlier ones", () => {
@@ -61,5 +70,8 @@ describe("what the invitation remembers between visits", () => {
     expect([...rememberDismissed(s, "eonet-1")]).toEqual(["eonet-1"]);
     expect(readDismissed(s).size).toBe(0);
     expect(isFirstVisit(null)).toBe(true);
+    expect(() => rememberTutorial(s)).not.toThrow();
+    expect(isTutorialSeen(s)).toBe(false);
+    expect(isTutorialSeen(null)).toBe(false);
   });
 });

@@ -1,8 +1,8 @@
-// A first visit: the welcome that stands before any feed has answered, its three doors, the point card that answers
+// A first visit, once its guided tour is done (tutorial.spec.ts): the welcome that stands before any feed has answered, its three doors, the point card that answers
 // first, and, on a phone, a touched place that stays in sight above its card.
 
 import { expect, test, type Page } from "@playwright/test";
-import { card, openGlobe, seriousProblems } from "./globe-helpers";
+import { card, openGlobe, seriousProblems, tourTaken } from "./globe-helpers";
 
 const welcome = (page: Page) => page.getByRole("region", { name: "Start here" });
 const story = (page: Page) => page.getByRole("region", { name: "Today's story" });
@@ -22,6 +22,7 @@ test("the welcome waits for no feed, and its event door opens the day's event on
 
 test("while the feeds hang the welcome is there and its event door opens the list", async ({ page }) => {
   await page.route(/eonet\.gsfc\.nasa\.gov|earthquake\.usgs\.gov/, () => { /* never answered */ });
+  await tourTaken(page);
   await page.goto("/#/");
   await expect(welcome(page)).toContainText("Looking for today's events…");
   await welcome(page).getByRole("button", { name: /What is happening on Earth/ }).click();

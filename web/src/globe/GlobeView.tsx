@@ -24,7 +24,7 @@ import { canRideOrbit } from "./useStoryLink";
 import { useStoryWiring } from "./useStoryWiring";
 import {
   ConsoleHud, EventList, EventSlot, LayersDrawer, ObjectCard, PlaceFinder, PointSlot, preloadCards, preloadDrawer, SatelliteList, SatelliteSlot,
-  StoryPlayer, WatchingSection,
+  StoryPlayer, Tutorial, WatchingSection,
 } from "./lazyParts";
 import { StoryGone } from "./StoryGone";
 import { solarElevationDeg } from "../satellites/sun";
@@ -66,6 +66,7 @@ import { useFontsReady, useMapLayer, usePicking, usePlaceSign, useSatelliteLayer
 import { governorOf } from "./renderGovernor";
 import { useImagery } from "./useImagery";
 import { useLayerKey } from "./useLayerKey";
+import { useTutorial } from "./useTutorial";
 import { useRideAlong } from "./useRideAlong";
 import { useFollow } from "../catalogue/useFollow";
 import { useFamilies } from "../families/useFamilies";
@@ -585,20 +586,32 @@ export default function GlobeView({ registry, elements }: Props) {
     return () => window.removeEventListener("keydown", onKey);
   }, [stepDay]);
 
-  // Escape walks back: a story, the chooser, then an open drawer, then the card's history, then the card itself.
+  const failure = registry.status === "error" ? registry.message : elements.status === "error" ? elements.message : null;
+  const landing = !hasCard && !drawer && !failure && !storyOn && !storyLink.pending && !storyLink.gone;
+  const showDrawer = (id: Drawer) => { keepDrawer(); setDrawer(id); setFront("drawer"); };
+  // The guided tour of the page: by itself on a first visit, and again from About (useTutorial.ts).
+  const tutorial = useTutorial({ landing, selecting: current !== null, taken: hasCard || storyOn, drawer, showDrawer, leaveDrawer, closeDrawer: () => setDrawer(null),
+    makeWay: () => { close(); setDrawer(null); setChooser(null); telling.end(); storyLink.dismiss(); },
+    endFirstVisit: () => { if (firstVisit) { setStory(null); endFirstVisit(); } }, focusGlobe });
+  const { step: tutorialStep, theirDrawer } = tutorial;
+  const skipTutorial = useRef(tutorial.skip);
+  useEffect(() => { skipTutorial.current = tutorial.skip; });
+
+  // Escape walks back: a story, the chooser, the guided tour (after a drawer the visitor opened), then an open drawer, then the card's history, then the card itself.
   useEffect(() => {
     const onKey = (e: globalThis.KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented) return;
       if (storyOn) endStory();
       else if (linkGone) { dismissLink(); focusGlobe(); }
       else if (chooser) dismissChooser();
+      else if (tutorialStep !== null && !theirDrawer) skipTutorial.current();
       else if (drawer && !drawerLeaving) leaveDrawer();
       else if (canBack) back();
       else if (current && !cardLeaving) leaveCard();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [storyOn, endStory, linkGone, dismissLink, focusGlobe, chooser, drawer, drawerLeaving, canBack, current, cardLeaving, back, leaveCard, leaveDrawer, dismissChooser]);
+  }, [storyOn, endStory, linkGone, dismissLink, focusGlobe, chooser, tutorialStep, theirDrawer, drawer, drawerLeaving, canBack, current, cardLeaving, back, leaveCard, leaveDrawer, dismissChooser]);
 
   const handlePick = (p: Place) => {
     openPoint(p);
@@ -623,7 +636,6 @@ export default function GlobeView({ registry, elements }: Props) {
     if (event.key === "+" || event.key === "=") zoom(1);
     else if (event.key === "-" || event.key === "_") zoom(-1);
   };
-  const showDrawer = (id: Drawer) => { keepDrawer(); setDrawer(id); setFront("drawer"); };
   /** From the welcome, which goes as the drawer opens: the focus moves to the drawer's tab, not to the top of the page. */
   const openEventsList = () => {
     showDrawer("events");
@@ -639,15 +651,14 @@ export default function GlobeView({ registry, elements }: Props) {
     ? layers.filter((l) => !l.part_of && imagery.enabled[l.id] && mayAsk(l) && l.tiles.temporal === "subdaily").flatMap((l) => frameSpan(l.title, ruleOf(l.tiles), Date.now()) ?? [])
     : [];
 
-  const failure = registry.status === "error" ? registry.message : elements.status === "error" ? elements.message : null;
   const centreInDark = centre ? solarElevationDeg(clockDate, centre.lat, centre.lon) < 0 : false;
   // The plate names the close-up once it covers the mosaic more than not.
   const closeUp = detailLeads(imagery.detail, heightKm, imagery.opacity[DETAIL_LAYER] ?? 1);
   const showing = layers ? nowShowing(layers, imagery.enabled, heightKm, centreInDark, closeUp) : null;
-  const landing = !hasCard && !drawer && !failure && !storyOn && !storyLink.pending && !storyLink.gone;
-  // A first visit is welcomed at once, without waiting for the feeds; afterwards the day's story is offered.
-  const welcomed = firstVisit && landing;
-  const offered = !firstVisit && landing && story ? story : null;
+  // A first visit is welcomed at once, without waiting for the feeds, once the guided tour is done; afterwards the
+  // day's story is offered.
+  const welcomed = firstVisit && landing && !tutorial.on;
+  const offered = !firstVisit && landing && !tutorial.on && story ? story : null;
   const keyed = Boolean(key) || (pair.state.kind === "ready" && pair.shown) || (scene.state.kind === "ready" && !scene.hidden);
   // A styled look says whether the keys below still apply; the measured one says what measured it, and when.
   const lookText = !lookDef ? null
@@ -656,11 +667,17 @@ export default function GlobeView({ registry, elements }: Props) {
   const common = { now: clockDate, rows, fleet, places: places.index, onBack: canBack ? back : null, onClose: leaveCard };
 
   return (
-    <div className={`globe-wrap front-${front}${hasCard ? " has-card" : ""}${drawer ? " has-drawer" : ""}${cardLeaving ? " card-leaving" : ""}${drawerLeaving ? " drawer-leaving" : ""}${imagery.detail > 0 ? " has-detail" : ""}`}>
+    <div className={`globe-wrap front-${front}${hasCard ? " has-card" : ""}${drawer ? " has-drawer" : ""}${cardLeaving ? " card-leaving" : ""}${drawerLeaving ? " drawer-leaving" : ""}${imagery.detail > 0 ? " has-detail" : ""}${tutorialStep !== null ? " touring" : ""}`}>
       <div ref={container} className="globe" role="application" tabIndex={0} onKeyDown={(e) => { preloadCards(); handleGlobeKey(e); }}
         onPointerMove={preloadCards} onPointerDown={preloadCards}
         aria-keyshortcuts={`${consoleOn ? "0 1 2 3 4 5 " : ""}Plus -${storyOn ? " Space ArrowLeft ArrowRight Escape" : ""}`}
         aria-label={`Globe lit by the real sun. Click a satellite, an event or a place to open its card, or use the Layers, Events, Satellites and Places lists. Plus and minus keys zoom.${storyOn ? " While a story plays, Space pauses it, the arrow keys step its chapters and Escape ends it." : ""}${consoleOn ? " Number keys 1 to 4 choose a styled look, 5 the measured thermal view, 0 the plain picture." : ""}`} />
+      {tutorialStep !== null && (
+        <Suspense fallback={null}>
+          <Tutorial step={tutorialStep} speed={playing ? speed : 0} layer={showing?.id ?? null}
+            onNext={tutorial.next} onBack={tutorial.back} onSkip={tutorial.skip} onZoom={zoom} onLost={tutorial.lost} />
+        </Suspense>
+      )}
       <SplitHandle viewer={viewer} view={pair} onLeave={focusGlobe} />
       {consoleOn && <ErrorBoundary part="The readout" remedy={RELOAD_IT}><Suspense fallback={null}>
         <ConsoleHud viewer={viewer} at={clockDate} look={storyOn ? null : look} offered={lookOffered} onLook={setLook} /></Suspense></ErrorBoundary>}
@@ -692,7 +709,7 @@ export default function GlobeView({ registry, elements }: Props) {
         <SearchBox index={places.index} failed={places.failed} onPick={handlePick} />
         <nav className="hud-tabs" aria-label="Explore">
           {TABS.map((t) => (
-            <button key={t.id} type="button" className="hud-tab" aria-expanded={drawer === t.id} aria-controls={drawer === t.id ? "drawer" : undefined}
+            <button key={t.id} type="button" className="hud-tab" data-tab={t.id} aria-expanded={drawer === t.id} aria-controls={drawer === t.id ? "drawer" : undefined}
               aria-describedby={t.id === "events" && feedFailed ? "events-feed-failed" : undefined} onClick={() => toggleDrawer(t.id)}
               onPointerEnter={() => preloadDrawer(t.id)} onPointerDown={() => preloadDrawer(t.id)} onFocus={() => preloadDrawer(t.id)}>
               <Icon name={t.icon} size={16} /> {t.label}

@@ -279,6 +279,40 @@
 .tile-button.door .sign-sub { color: var(--label-2); }
 .door-event { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+/* ---- the guided tour (Tutorial.tsx): a ring round the control a step is about, and a card beside it, both placed from
+   where the control is. The ring lets every press through. Over a phone's sheet, under the clock's popover. */
+.tutorial-ring {
+  position: absolute; z-index: 6; pointer-events: none; border-radius: var(--radius-pill);
+  box-shadow: inset 0 0 0 2px var(--accent-text), 0 0 0 2px var(--focus-halo), inset 0 0 0 4px var(--focus-halo);
+  animation: ring-in var(--enter) var(--ease-out) both;
+}
+.ring-globe { border-radius: var(--radius-panel); }
+.ring-evidence { border-radius: var(--radius); }
+@keyframes ring-in { from { opacity: 0; transform: scale(1.04); } }
+.tutorial {
+  position: absolute; z-index: 6; left: var(--gutter); bottom: var(--gutter); width: min(340px, calc(100% - 2 * var(--gutter)));
+  display: flex; flex-direction: column; color: var(--label); border-radius: var(--radius-panel);
+  background: var(--chassis-thick); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: var(--rim), var(--shadow);
+  animation: panel-in var(--enter) var(--ease-out) both;
+}
+/* It takes the focus as it appears, as the clock's popover does; the ring is for its buttons. */
+.tutorial:focus { outline: none; box-shadow: var(--rim), var(--shadow); }
+/* The words scroll where the card is short; the buttons under them never do. */
+.tutorial-body { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; gap: 10px; padding: 14px 16px 4px; border-radius: inherit; }
+.tutorial-body:focus-visible { outline-offset: -2px; }
+.tutorial-body .tile-button { justify-self: start; min-height: 44px; padding-inline: 18px; }
+.tutorial-words { display: grid; gap: 4px; }
+.tutorial-words > * { margin: 0; }
+.tutorial-count { font-size: 12px; line-height: 16px; color: var(--label-2); font-variant-numeric: tabular-nums; }
+.tutorial-title { font-size: 17px; line-height: 22px; font-weight: 600; letter-spacing: -0.01em; }
+.tutorial-text { font-size: 14px; line-height: 20px; }
+.tutorial-actions { flex: none; display: flex; align-items: center; gap: var(--s2); padding: 8px 12px 12px; }
+.tutorial-actions button { min-width: 64px; min-height: 44px; justify-content: center; }
+.tutorial-actions .tutorial-next { padding: 9px 18px; }
+.tutorial-skip { margin-right: auto; }
+/* While it runs, places found by a search are listed over the card, not under it. */
+.touring .hud-top:has(.search-results) { z-index: 7; }
+
 /* ---- a point's card: the answer first, and a tour's way on */
 .answer { display: grid; gap: 6px; }
 .answer p { margin: 0; }

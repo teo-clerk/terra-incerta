@@ -6,6 +6,9 @@
 .page h2 { font-size: 20px; line-height: 25px; font-weight: 650; letter-spacing: -0.015em; }
 .lede { font-size: 19px; line-height: 28px; color: var(--label-2); max-width: 62ch; letter-spacing: -0.005em; }
 .lab-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 500px), 1fr)); gap: var(--s4); align-items: start; }
+/* A link that does something, drawn as the key it is. */
+.page-action { min-height: 44px; padding-inline: 18px; text-decoration: none; }
+.page-action:hover { color: var(--label); }
 /* Cards that stand out of the page: the same light, with the room to cast it. What is inside one is a well, never a
    second card. */
 .toy, .table-wrap, .arena-how, pre.protocol { background: var(--row); box-shadow: var(--raised-lg); }

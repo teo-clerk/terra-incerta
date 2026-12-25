@@ -60,7 +60,12 @@ export async function searchFor(page: Page, name: string) {
   await box.press("Enter");
 }
 
-export async function openGlobe(page: Page, hash = "/#/", { firstRun = false, quakesDown = false, recentDown = false, extraEvents = [] as object[] } = {}) {
+/** The guided tour already taken, so the welcome stands at once. */
+export const tourTaken = (page: Page) => page.addInitScript(() => { try { localStorage.setItem("eoatlas.tutorial-seen", "1"); } catch { /* private mode */ } });
+
+/** ``firstRun``: a first visit, met by the welcome, its guided tour already taken; with ``tutorial`` too, a visit with
+ * nothing remembered at all, which the tour meets first. */
+export async function openGlobe(page: Page, hash = "/#/", { firstRun = false, tutorial = false, quakesDown = false, recentDown = false, extraEvents = [] as object[] } = {}) {
   await serveFeeds(page, { quakesDown, recentDown, extraEvents });
   // One list per test: a worker runs many tests, and a test that fails a file on purpose (fires, launches,
   // perimeters, wind) would otherwise leave its errors for whichever test runs next in the same worker.
@@ -68,6 +73,7 @@ export async function openGlobe(page: Page, hash = "/#/", { firstRun = false, qu
   page.on("console", (m) => { if (m.type() === "error") problems.push({ text: m.text(), url: m.location().url }); });
   page.on("pageerror", (e) => problems.push({ text: e.message, url: "" }));
   if (!firstRun) await page.addInitScript(() => { try { localStorage.setItem("eoatlas.first-run-seen", "1"); } catch { /* private mode */ } });
+  if (firstRun && !tutorial) await tourTaken(page);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(hash);
   await expect(page.locator(".cesium-widget canvas")).toBeVisible();

@@ -99,6 +99,13 @@
   .welcome .invitation-line { text-wrap: pretty; }
   .invitation .door { min-height: 44px; padding: 5px 12px; }
   .sign-button.door .sign-sub { display: none; }
+  /* The guided tour's card takes the foot, across the window; the plates come back when it ends. */
+  .touring .hud-corner { display: none; }
+  /* A sheet's last rows can still be scrolled clear of the card. */
+  .touring .drawer { padding-bottom: 200px; }
+  .tutorial { width: calc(100% - 2 * var(--gutter)); }
+  .tutorial-body { padding: 12px 14px 2px; gap: 8px; }
+  .tutorial-actions { padding: 6px 10px 10px; }
   .plates .legend { padding: 5px 8px; gap: 2px 10px; }
   .legend .plate-label, .legend-row { font-size: 12px; }
   .card-title { font-size: 20px; line-height: 25px; }
@@ -165,4 +172,17 @@
 /* On its side, or at 400 % zoom, the clock sits beside the welcome, not above it. */
 @media (max-width: 840px) and (max-height: 440px) {
   .welcome { max-height: calc(100dvh - var(--top) - var(--search-h) - var(--tabs-h) - 2 * var(--s2) - 8px); }
+}
+/* The guided tour in a short window: its card draws in; where there is width, the buttons stand beside the words. */
+@media (max-width: 840px) and (max-height: 440px) {
+  .tutorial-body { padding-top: 6px; }
+  /* The title leads, and the count follows it on its line. */
+  .tutorial-words { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+  .tutorial-count { order: 1; }
+  .tutorial-text { order: 2; flex-basis: 100%; }
+  .tutorial-actions { padding: 4px 10px 8px; }
+}
+@media (min-width: 560px) and (max-width: 840px) and (max-height: 440px) {
+  .tutorial { flex-direction: row; align-items: flex-end; }
+  .tutorial-body { flex: 1 1 auto; align-self: stretch; }
 }
