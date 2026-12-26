@@ -75,6 +75,9 @@ test("About lists every source with its licence, the code's licence, and what th
   await expect(page.getByText(/your browser never contacts those sources/)).toBeVisible();
   await expect(page.getByText(/free software under the MIT licence/)).toBeVisible();
   await expect(page.getByText(/sets no cookies and runs no analytics/)).toBeVisible();
+  // This build has no ArcGIS key, and says so (e2e-key/ for one that has).
+  await expect(page.getByText(/asks Esri’s tile service without an account or a key\./)).toBeVisible();
+  await expect(page.getByText(/also asks Esri \(server\.arcgisonline\.com\) for sharper pictures/)).toBeVisible();
   await expect(page.getByText(/so those hosts can tell the area, though the point itself is not sent/)).toBeVisible();
   await expect(page.getByText(/snapped to 0.05°, goes to Element 84 Earth Search/)).toBeVisible();
   await expect(page.getByText(/observatory's API/)).toHaveCount(0);

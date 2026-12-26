@@ -50,8 +50,8 @@ def test_every_tile_host_is_allowed_by_the_production_csp():
     # A source is an origin, or a path under it ending in "/" (as the terrain bucket and EUMETView are scoped).
     sources = re.findall(r'"(https://[^"\s]+)"', csp_source)
     for layer in load_registry(ROOT / "configs" / "layers.yaml").layers:
-        if layer.tiles.url:
-            parts = urlsplit(layer.tiles.url)
+        for url in filter(None, (layer.tiles.url, layer.with_key and layer.with_key.url)):
+            parts = urlsplit(url)
             origin, at = f"{parts.scheme}://{parts.netloc}", f"{parts.scheme}://{parts.netloc}{parts.path}"
             allowed = any(s == origin or (s.endswith("/") and at.startswith(s)) for s in sources)
             assert allowed, f"{layer.id}: {parts.netloc}{parts.path} not in the CSP"
@@ -265,6 +265,8 @@ ALWAYS_ASKED = {"tiles.maps.eox.at", "wmts.terrascope.be", "tile.openstreetmap.o
 #: rule 3, for the close-up detail, named in About's privacy section and never asked by the landing page
 #: (web/e2e/landing.spec.ts).
 ASKED_WHEN_CLOSE = {"server.arcgisonline.com"}
+#: The same exception on a site built with an ArcGIS key (web/src/layers/arcgis.ts), which asks here instead.
+ASKED_WITH_A_KEY = {"ibasemaps-api.arcgis.com"}
 
 
 def test_every_tile_host_is_one_the_site_always_uses_or_its_layer_asks_first():
@@ -276,6 +278,30 @@ def test_every_tile_host_is_one_the_site_always_uses_or_its_layer_asks_first():
         unasked = ALWAYS_ASKED | ASKED_WHEN_CLOSE
         assert host in unasked or layer.ask_first, (layer.id, host)
         assert not (host in unasked and layer.ask_first), (layer.id, host)
+
+
+def test_an_address_with_a_key_is_for_the_close_up_only_and_never_holds_the_key():
+    keyed = {layer.id: layer for layer in load_registry(ROOT / "configs" / "layers.yaml").layers if layer.with_key}
+    assert set(keyed) == {"esri_world_imagery"}
+    layer = keyed["esri_world_imagery"]
+    assert layer.with_key.url.split("/")[2] in ASKED_WITH_A_KEY
+    # The same picture from the same service, so its zooms, credit and date hold for both addresses.
+    path = "/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+    assert layer.tiles.url.endswith(path) and layer.with_key.url.endswith(f"{path}?token={{key}}")
+    # Each address is described by its own caveat: only one of them is asked without an account.
+    assert "which this site does not use" in layer.caveat and "which this site does not use" not in layer.with_key.caveat
+
+
+@pytest.mark.parametrize("patch, message", [
+    ({"with_key": {"url": "https://t/{z}/{x}/{y}.png", "caveat": "C"}}, "one {key}"),
+    ({"with_key": {"url": "https://t/{key}/{z}/{x}/{y}.png?token={key}", "caveat": "C"}}, "one {key}"),
+    ({"with_key": {"url": "http://t/{z}/{x}/{y}.png?token={key}", "caveat": "C"}}, "pattern"),
+    ({"with_key": {"url": "https://t/{z}/{x}/{y}.png?token={key}"}}, "caveat"),
+    ({"tiles": {"type": "xyz", "url": "https://t/{z}/{x}/{y}.png?token={key}"}}, "only a with_key"),
+])
+def test_an_address_with_a_key_says_where_it_goes_and_what_is_true_of_it(patch, message):
+    with pytest.raises(ValidationError, match=message):
+        Layer.model_validate({**BASE, **patch})
 
 
 def test_a_band_is_only_for_tiles_the_globe_can_clip():

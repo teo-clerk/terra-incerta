@@ -656,8 +656,8 @@ export default function GlobeView({ registry, elements }: Props) {
     : [];
 
   const centreInDark = centre ? solarElevationDeg(clockDate, centre.lat, centre.lon) < 0 : false;
-  // The plate names the close-up once it covers the mosaic more than not.
-  const closeUp = detailLeads(imagery.detail, heightKm, imagery.opacity[DETAIL_LAYER] ?? 1);
+  // The plate names the close-up once it covers the mosaic more than not, and only if its pictures come.
+  const closeUp = imagery.detailArrived && detailLeads(imagery.detail, heightKm, imagery.opacity[DETAIL_LAYER] ?? 1);
   const showing = layers ? nowShowing(layers, imagery.enabled, heightKm, centreInDark, closeUp) : null;
   // A first visit is welcomed at once, without waiting for the feeds, once the guided tour is done; afterwards the
   // day's story is offered.
@@ -671,7 +671,7 @@ export default function GlobeView({ registry, elements }: Props) {
   const common = { now: clockDate, rows, fleet, places: places.index, onBack: canBack ? back : null, onClose: leaveCard };
 
   return (
-    <div className={`globe-wrap front-${front}${hasCard ? " has-card" : ""}${drawer ? " has-drawer" : ""}${cardLeaving ? " card-leaving" : ""}${drawerLeaving ? " drawer-leaving" : ""}${imagery.detail > 0 ? " has-detail" : ""}${tutorialStep !== null ? " touring" : ""}`}>
+    <div className={`globe-wrap front-${front}${hasCard ? " has-card" : ""}${drawer ? " has-drawer" : ""}${cardLeaving ? " card-leaving" : ""}${drawerLeaving ? " drawer-leaving" : ""}${imagery.detailArrived && imagery.detail > 0 ? " has-detail" : ""}${tutorialStep !== null ? " touring" : ""}`}>
       <div ref={container} className="globe" role="application" tabIndex={0} onKeyDown={(e) => { preloadCards(); handleGlobeKey(e); }}
         onPointerMove={preloadCards} onPointerDown={preloadCards}
         aria-keyshortcuts={`${consoleOn ? "0 1 2 3 4 5 " : ""}Plus -${storyOn ? " Space ArrowLeft ArrowRight Escape" : ""}`}

@@ -1,5 +1,5 @@
 {
- "compiled": "2026-12-25T15:55:37+00:00",
+ "compiled": "2026-12-26T23:05:48+00:00",
  "layers": [
   {
    "id": "natural_earth",
@@ -26,6 +26,7 @@
     "max_age_minutes": null,
     "lon_band": null
    },
+   "with_key": null,
    "legend": null,
    "made_by": [],
    "resolution_m": 20000.0,
@@ -43,7 +44,7 @@
    "part_of": null,
    "ask_first": false,
    "stale": false,
-   "age_days": 5472
+   "age_days": 5473
   },
   {
    "id": "s2_cloudless_2016",
@@ -70,6 +71,7 @@
     "max_age_minutes": null,
     "lon_band": null
    },
+   "with_key": null,
    "legend": null,
    "made_by": [
     40697
@@ -89,7 +91,7 @@
    "part_of": null,
    "ask_first": false,
    "stale": false,
-   "age_days": 3646
+   "age_days": 3647
   },
   {
    "id": "esri_world_imagery",
@@ -116,6 +118,10 @@
     "max_age_minutes": null,
     "lon_band": null
    },
+   "with_key": {
+    "url": "https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?token={key}",
+    "caveat": "Not open data, and undated: it does not show what a place looks like today. Esri's terms ask for an ArcGIS account or Esri software: this site asks with the key of an ArcGIS account."
+   },
    "legend": null,
    "made_by": [],
    "resolution_m": null,
@@ -133,7 +139,7 @@
    "part_of": null,
    "ask_first": false,
    "stale": false,
-   "age_days": 0
+   "age_days": 1
   },
   {
    "id": "s2_cloudless_2017",
@@ -160,6 +166,7 @@
     "max_age_minutes": null,
     "lon_band": null
    },
+   "with_key": null,
    "legend": null,
    "made_by": [
     40697,
@@ -180,7 +187,7 @@
    "part_of": null,
    "ask_first": false,
    "stale": false,
-   "age_days": 3281
+   "age_days": 3282
   },
   {
    "id": "viirs_true_colour",
@@ -207,6 +214,7 @@
     "max_age_minutes": null,
     "lon_band": null
    },
+   "with_key": null,
    "legend": null,
    "made_by": [
     43013
@@ -253,6 +261,7 @@
     "max_age_minutes": null,
     "lon_band": null
    },
+   "with_key": null,
    "legend": {
     "type": "classes",
     "colormap": null,
@@ -326,6 +335,7 @@
     "max_age_minutes": null,
     "lon_band": null
    },
+   "with_key": null,
    "legend": null,
    "made_by": [
     37849
@@ -345,7 +355,7 @@
    "part_of": null,
    "ask_first": false,
    "stale": false,
-   "age_days": 3646
+   "age_days": 3647
   },
   {
    "id": "worldcover_2021",
@@ -372,6 +382,7 @@
     "max_age_minutes": null,
     "lon_band": null
    },
+   "with_key": null,
    "legend": {
     "type": "classes",
     "colormap": null,
@@ -444,7 +455,7 @@
    "part_of": null,
    "ask_first": false,
    "stale": false,
-   "age_days": 1820
+   "age_days": 1821
   },
   {
    "id": "viirs_brightness_temperature",
@@ -471,6 +482,7 @@
     "max_age_minutes": null,
     "lon_band": null
    },
+   "with_key": null,
    "legend": {
     "type": "colormap",
     "colormap": "VIIRS_Brightness_Temp_BandI5",
@@ -523,6 +535,7 @@
     "max_age_minutes": null,
     "lon_band": null
    },
+   "with_key": null,
    "legend": {
     "type": "classes",
     "colormap": null,
@@ -580,6 +593,7 @@
     "max_age_minutes": null,
     "lon_band": null
    },
+   "with_key": null,
    "legend": {
     "type": "colormap",
     "colormap": "MODIS_Combined_Value_Added_AOD",
@@ -633,6 +647,7 @@
     "max_age_minutes": null,
     "lon_band": null
    },
+   "with_key": null,
    "legend": {
     "type": "colormap",
     "colormap": "GHRSST_Sea_Surface_Temperature",
@@ -686,6 +701,7 @@
     "max_age_minutes": null,
     "lon_band": null
    },
+   "with_key": null,
    "legend": {
     "type": "colormap",
     "colormap": "GHRSST_Sea_Surface_Temperature_Anomalies",
@@ -742,6 +758,7 @@
      50.0
     ]
    },
+   "with_key": null,
    "legend": {
     "type": "colormap",
     "colormap": "Clean_Longwave_Infrared_Window_Band",
@@ -795,6 +812,7 @@
      -106.0
     ]
    },
+   "with_key": null,
    "legend": {
     "type": "colormap",
     "colormap": "Clean_Longwave_Infrared_Window_Band",
@@ -848,6 +866,7 @@
      180.0
     ]
    },
+   "with_key": null,
    "legend": {
     "type": "colormap",
     "colormap": "Clean_Longwave_Infrared_Window_Band",
@@ -898,6 +917,7 @@
     "max_age_minutes": 180,
     "lon_band": null
    },
+   "with_key": null,
    "legend": {
     "type": "colormap",
     "colormap": "EUMETView_MTG_IR105_Grayscale",
@@ -948,6 +968,7 @@
     "max_age_minutes": 180,
     "lon_band": null
    },
+   "with_key": null,
    "legend": {
     "type": "classes",
     "colormap": null,
@@ -1011,6 +1032,7 @@
     "max_age_minutes": 720,
     "lon_band": null
    },
+   "with_key": null,
    "legend": {
     "type": "colormap",
     "colormap": "GPM_Precipitation_Rate",
@@ -1061,6 +1083,7 @@
     "max_age_minutes": null,
     "lon_band": null
    },
+   "with_key": null,
    "legend": {
     "type": "colormap",
     "colormap": "GPM_Precipitation_Rate",
@@ -1111,6 +1134,7 @@
     "max_age_minutes": null,
     "lon_band": null
    },
+   "with_key": null,
    "legend": {
     "type": "colormap",
     "colormap": "GHRSST_Sea_Ice_Concentration",
@@ -1161,6 +1185,7 @@
     "max_age_minutes": null,
     "lon_band": null
    },
+   "with_key": null,
    "legend": {
     "type": "colormap",
     "colormap": "MODIS_NDSI_Snow_Cover",
@@ -1213,6 +1238,7 @@
     "max_age_minutes": null,
     "lon_band": null
    },
+   "with_key": null,
    "legend": null,
    "made_by": [],
    "resolution_m": null,
@@ -1230,7 +1256,7 @@
    "part_of": null,
    "ask_first": false,
    "stale": false,
-   "age_days": 42
+   "age_days": 43
   },
   {
    "id": "natural_earth_names",
@@ -1257,6 +1283,7 @@
     "max_age_minutes": null,
     "lon_band": null
    },
+   "with_key": null,
    "legend": null,
    "made_by": [],
    "resolution_m": null,
@@ -1274,7 +1301,7 @@
    "part_of": null,
    "ask_first": false,
    "stale": false,
-   "age_days": 42
+   "age_days": 43
   }
  ]
 }

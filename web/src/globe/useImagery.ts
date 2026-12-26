@@ -32,6 +32,9 @@ const MISSING_RETRY_MS = 10 * 60_000;
 export interface ImageryState {
   /** How strongly the close-up detail is drawn (globe/detail.ts): 0 while it is not. */
   detail: number;
+  /** Whether a picture of the close-up has arrived this visit: until one does (Esri out of reach, or refusing the
+   * site's key), what is on view is still the mosaic. */
+  detailArrived: boolean;
   /** The switches as drawn: the visitor's, with a held layer on. */
   enabled: Readonly<Record<string, boolean>>;
   /** The visitor's own switches, under any hold. */
@@ -218,6 +221,7 @@ export function useImagery(viewer: CesiumWidget | null, layers: Layer[] | null, 
   const [failing, setFailing] = useState<Record<string, boolean>>({});
   const [shown, setShown] = useState<Record<string, Shown>>({});
   const [loading, setLoading] = useState<Record<string, string>>({});
+  const [detailArrived, setDetailArrived] = useState(false);
   const detail = useMemo(() => (layers ? detailStrength(layers, { enabled, opacity, heightKm }) : 0), [layers, enabled, opacity, heightKm]);
   const made = useRef<Map<string, Entry>>(new Map());
   const look = useRef<Look>({ enabled, opacity, heightKm, detail });
@@ -240,7 +244,7 @@ export function useImagery(viewer: CesiumWidget | null, layers: Layer[] | null, 
       const frames = layer.tiles.temporal === "subdaily";
       const day = frames ? shownAt(layer, dayRef.current, clockRef.current, nowMs) : dayShown(layer, dayRef.current, new Date(nowMs));
       const blank = frames && (day.frame?.ms ?? null) === null;
-      const il = imageryLayerFor(layer, blank ? NO_FRAME : day.day);
+      const il = imageryLayerFor(layer, blank ? NO_FRAME : day.day, layer.id === DETAIL_LAYER ? () => setDetailArrived(true) : undefined);
       if (!il) continue;
       // The close-up starts hidden, so nothing of it is asked for before the camera is close.
       il.show = layer.default_on && !blank && layer.id !== DETAIL_LAYER;
@@ -314,6 +318,7 @@ export function useImagery(viewer: CesiumWidget | null, layers: Layer[] | null, 
 
   return {
     detail,
+    detailArrived,
     enabled,
     chosen,
     opacity,

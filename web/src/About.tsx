@@ -1,9 +1,10 @@
 import { TERRAIN_NOTICES } from "./globe/terrainCredits";
 import type { Loaded } from "./lib/data";
 import type { ElementsFile, LayerRegistry } from "./lib/types";
+import { esriHost } from "./layers/arcgis";
 import { withYear } from "./layers/ask";
 import { CREDIT } from "./sentinel2/credit";
-import { REPO_URL } from "./site";
+import { ARCGIS_KEY, REPO_URL } from "./site";
 import { OriginBadge } from "./ui/OriginBadge";
 
 const API_ON = Boolean(import.meta.env.VITE_API_URL);
@@ -68,7 +69,7 @@ export default function About({ registry, elements }: Props) {
           providers&rsquo;. Esri&rsquo;s terms (<a href="https://www.esri.com/content/dam/arcgisonline/docs/tou_summary.pdf" target="_blank" rel="noopener noreferrer">its
           summary</a>) ask for credit, forbid commercial use and redistributing its tiles, and expect an ArcGIS account
           or Esri software. This site is non-commercial, credits it on screen while it is drawn and keeps none of its
-          tiles, but asks Esri&rsquo;s tile service without an account or a key.
+          tiles, {ARCGIS_KEY ? "and asks Esri’s basemap service with the key of an ArcGIS account." : "but asks Esri’s tile service without an account or a key."}
         </li>
         <li>
           <strong>The satellite catalogue</strong>: orbital elements from CelesTrak (celestrak.org), GP data, from twelve
@@ -193,8 +194,8 @@ export default function About({ registry, elements }: Props) {
         tiles in view from the layers' hosts (EOX, Terrascope, OpenStreetMap, NASA GIBS) and the relief from Amazon's
         servers, and reads the live events from NASA EONET and the U.S. Geological Survey; each sees your IP address,
         your browser and this site's address, and the tile hosts see which part of the world you look at. Coming closer
-        than 16 km over the Sentinel-2 mosaic, your browser also asks Esri (server.arcgisonline.com) for sharper
-        pictures, without a press, and Esri sees the same; switching &ldquo;Close-up detail&rdquo; off stops that. Meteosat's
+        than 16 km over the Sentinel-2 mosaic, your browser also asks Esri ({esriHost(ARCGIS_KEY)}) for sharper
+        pictures, without a press, and Esri sees the same{ARCGIS_KEY ? ", with this site’s key, which is the same for every visitor" : ""}; switching &ldquo;Close-up detail&rdquo; off stops that. Meteosat's
         clouds come from EUMETSAT's view service (view.eumetsat.int), which your browser asks only once you turn one
         of Meteosat's rows on, and then for the rest of the visit; it sees the same, and the clock's time you look at.
         Ships come from Digitraffic (meri.digitraffic.fi), which your browser asks only while their switch is on, about

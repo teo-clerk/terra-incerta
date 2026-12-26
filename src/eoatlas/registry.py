@@ -16,6 +16,8 @@ Rules enforced by the schema, not by convention:
 - ``made_by`` names fleet satellites only, so every link to a satellite card resolves;
 - an observation or retrieval states its ``resolution_m``, and an overlay carries a legend (a GIBS colormap,
   fetched by ``eoatlas-legends``, or a class table), since colour without a key is not information;
+- a layer whose producer also serves it to account holders says so in ``with_key``: the address a site built with a key
+  asks instead, and the caveat that is true then. The key itself is never in the registry;
 - a ``wms`` source asks for each tile by its Web Mercator bounding box (Cesium fills the four projected corners);
 - unknown keys are an error.
 
@@ -52,6 +54,8 @@ SUBDAILY_STEPS = (10, 15, 30)
 CLIPPABLE = ("xyz", "wmts-kvp", "wms")
 ID_PATTERN = r"^[a-z0-9_]+$"
 BBOX_TOKENS = ("{westProjected}", "{southProjected}", "{eastProjected}", "{northProjected}")
+#: Where a site's key goes in a ``with_key`` address (web/src/layers/arcgis.ts fills it in).
+KEY_TOKEN = "{key}"
 log = logging.getLogger("eoatlas.registry")
 
 
@@ -94,8 +98,24 @@ class TileSource(BaseModel):
             raise ValueError(f"a lon_band clips tile pictures ({', '.join(CLIPPABLE)}), not a {self.type} source")
         if self.url and self.url.startswith("http://"):
             raise ValueError("tile URLs must be https (mixed content is blocked, and OSMF forbids plain http)")
+        if self.url and KEY_TOKEN in self.url:
+            raise ValueError(f"only a with_key address takes a {KEY_TOKEN}")
         if self.type == "wms" and not all(t in (self.url or "") for t in BBOX_TOKENS):
             raise ValueError(f"a wms url asks for the tile's projected bounding box: {', '.join(BBOX_TOKENS)}")
+        return self
+
+
+class KeyedSource(BaseModel):
+    """The same tiles asked with an account's key, for a site built with one, and the layer's caveat for that case."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    url: str = Field(pattern=r"^https://")
+    caveat: str = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _key(self) -> KeyedSource:
+        if self.url.count(KEY_TOKEN) != 1:
+            raise ValueError(f"a with_key address says where the key goes: one {KEY_TOKEN}")
         return self
 
 
@@ -142,6 +162,8 @@ class Layer(BaseModel):
     refresh_interval_days: int | None = Field(None, ge=1)
     description: str
     tiles: TileSource
+    #: Asked instead of ``tiles.url`` by a site built with the producer's key (web/src/layers/arcgis.ts).
+    with_key: KeyedSource | None = None
     legend: Legend | None = None
     #: Fleet satellites whose data made this layer (others, if any, are named in the description).
     made_by: tuple[int, ...] = ()

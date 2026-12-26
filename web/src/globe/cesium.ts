@@ -207,13 +207,20 @@ function askFirst(provider: UrlTemplateImageryProvider, layer: Layer): void {
 }
 
 /** Note each tile that arrives, without changing what the provider returns to Cesium. */
-function noteArrivals(provider: UrlTemplateImageryProvider): void {
+function noteArrivals(provider: UrlTemplateImageryProvider, onTile: () => void = () => {}): void {
   const request = provider.requestImage.bind(provider);
   provider.requestImage = (x, y, level, req) => {
     const image = request(x, y, level, req);
-    image?.then(() => { arrived.add(provider); }, () => { /* Cesium reports failures through errorEvent */ });
+    image?.then(() => { arrived.add(provider); onTile(); }, () => { /* Cesium reports failures through errorEvent */ });
     return image;
   };
+}
+
+/** Cesium credits a layer that is switched on, whether or not its pictures come. The close-up is credited from its
+ * first picture, before that is drawn: while none comes (Esri out of reach, or refusing the site's key) the mosaic on
+ * view is not credited to Esri. */
+function creditFromFirstTile(provider: UrlTemplateImageryProvider, credit: Credit): void {
+  Object.defineProperty(provider, "credit", { get: () => (arrived.has(provider) ? credit : undefined) });
 }
 
 /** Points of the no-data picture that are compared, as Cesium's own ArcGIS provider picks them. */
@@ -244,9 +251,10 @@ function noDataDiscard(url: string, deepest: number): TileDiscardPolicy {
   };
 }
 
-export function imageryLayerFor(layer: Layer, day: string): ImageryLayer | null {
-  // The close-up's credit is on screen while it is drawn (Esri asks for it); the others are one press away.
+/** ``onTile`` is told of each of the layer's tiles that arrives. */
+export function imageryLayerFor(layer: Layer, day: string, onTile?: () => void): ImageryLayer | null {
   const closeUp = layer.id === DETAIL_LAYER;
+  // The close-up's credit is on screen while it is drawn (Esri asks for it); the others are one press away.
   const credit = new Credit(escapeHtml(withYear(layer.attribution, day)), closeUp);
   const tiles = layer.tiles;
   const options = {
@@ -273,7 +281,8 @@ export function imageryLayerFor(layer: Layer, day: string): ImageryLayer | null 
       ...(closeUp ? { tileDiscardPolicy: noDataDiscard(url, tiles.max_zoom) } : {}),
     });
     if (layer.ask_first) askFirst(provider, layer);
-    if (tiles.temporal === "subdaily") noteArrivals(provider);
+    if (tiles.temporal === "subdaily" || closeUp) noteArrivals(provider, onTile);
+    if (closeUp) creditFromFirstTile(provider, credit);
     // A server whose tiles start at a deeper zoom (WorldCover: 6) is not asked for the coarse tiles above it, and the
     // layer is applied only to terrain tiles that fine (geographic level L matches Web Mercator zoom L + 1); otherwise
     // a whole-globe view would ask for thousands of its smallest tiles.

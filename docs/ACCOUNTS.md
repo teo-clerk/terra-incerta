@@ -56,10 +56,31 @@ Only if that fails, fall back to Earth Engine:
 | **Copernicus Atmosphere Data Store**, <https://ads.atmosphere.copernicus.eu> | The CAMS forecast layer (CC BY 4.0 since July 2025) | When that layer is built. Accept the dataset licence on its page, then put the API key in `ADS_API_KEY`. |
 | **EU Login**, for EGMS | Ground-motion layer (EGMS Ortho, 100 m, EPSG:3035) | When the InSAR layer is built. |
 
+## ArcGIS Location Platform, for the close-up pictures
+
+Optional. Esri's terms expect an ArcGIS account of whoever shows World Imagery outside Esri's software (`SOURCES.md`,
+2026-12-25). Without a key the site asks Esri's open address and says that it has no account. Built with one, it asks
+Esri's address for accounts instead, and says that.
+
+1. Create a **Location Platform** account at <https://location.arcgis.com> (an ArcGIS public account is not enough). It
+   includes 2,000,000 basemap tiles a month. Leave pay-as-you-go off, so the pictures stop rather than cost.
+2. Create **API key credentials** with the *Basemaps* privilege under location services and nothing else, no items, and
+   the longest expiry (one year at most).
+3. Under *Referrers*, give the site's domain without a path: `https://teo-clerk.github.io` for this one. The page sends
+   Esri its origin only, never a path, so an entry that needs one may never match.
+4. In the GitHub repository, *Settings → Secrets and variables → Actions → Variables*, add `VITE_ARCGIS_API_KEY`.
+5. Run the *pages* workflow (`gh workflow run pages.yml`), or wait for the next *feeds* run to do it. Come close over a
+   city: the *Close-up detail* row must not say that its tiles are failing.
+
+It is a **variable, not a secret**: the browser sends the key, so anyone can read it in the page. What protects it is
+what it may do (basemaps only) and where from (the referrer, which a determined copier can forge). When it expires, or
+the month's tiles run out, Esri refuses it: the mosaic stays on view under its own name and the row says its tiles are
+failing. Put a new key in the variable, or delete the variable to go back to asking without one.
+
 ## Deliberately not needed
 
-- **No Cesium ion token.** The globe uses no ion service: imagery comes from the registry's keyless sources and
-  terrain is the ellipsoid. A token in the browser would be public (doc 04 §6).
+- **No Cesium ion token.** The globe uses no ion service: imagery comes from the registry's sources, none of
+  which needs a token, and terrain is the ellipsoid. A token in the browser would be public (doc 04 §6).
 - **No CelesTrak account.** Elements are fetched by a scheduled job at most once per CelesTrak update (every two
   hours) and committed. Visitors' browsers never contact CelesTrak.
 - **No Hugging Face token.** The Major TOM embeddings and TerraMind weights are public.

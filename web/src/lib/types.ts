@@ -43,6 +43,8 @@ export interface Layer {
   description: string;
   caveat: string | null;
   tiles: TileSource;
+  /** The address and caveat of a site built with the producer's key (registry.py, layers/arcgis.ts). */
+  with_key?: { url: string; caveat: string } | null;
   legend: LegendSpec | null;
   /** Fleet satellites whose data made the layer; links to their cards. */
   made_by: number[];

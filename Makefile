@@ -91,8 +91,8 @@ web-test:        ## web unit tests and typecheck
 web-build:       ## production bundle in web/dist
 	$(WEB) npm run build
 
-e2e: web-build   ## Playwright: the first thirty seconds, the honesty rules, The Lab, the Arena
-	$(WEB) npx playwright test
+e2e: web-build   ## Playwright: the first thirty seconds, the honesty rules, The Lab, the Arena; then a build with a made-up ArcGIS key
+	$(WEB) npx playwright test && npm run e2e:key
 
 bundle-audit: web-build  ## fail if any credential name or value from env.template/.env reached web/dist
 	$(PY) python scripts/bundle_audit.py web/dist env.template

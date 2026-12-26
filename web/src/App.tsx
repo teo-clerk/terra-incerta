@@ -1,5 +1,7 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { withKey } from "./layers/arcgis";
 import { isElements, isRegistry, useJson } from "./lib/data";
+import { ARCGIS_KEY } from "./site";
 import { setConsoleMode, useConsoleMode } from "./ui/consoleMode";
 import { ErrorBoundary } from "./ui/ErrorBoundary";
 import { Icon } from "./ui/Icon";
@@ -26,7 +28,8 @@ function currentRoute(): Route {
 
 export function App() {
   const [route, setRoute] = useState<Route>(currentRoute);
-  const registry = useJson("layers.json", isRegistry);
+  const compiled = useJson("layers.json", isRegistry);
+  const registry = useMemo(() => (compiled.status === "ready" ? { ...compiled, data: withKey(compiled.data, ARCGIS_KEY) } : compiled), [compiled]);
   const elements = useJson("elements.json", isElements);
   const consoleOn = useConsoleMode();
 

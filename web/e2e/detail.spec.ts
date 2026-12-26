@@ -37,6 +37,8 @@ test("Esri is asked only once the camera is close, and credited only while its p
   await lookFrom(page, 2);
   await expect(credit(page)).toBeVisible();
   await expect.poll(() => asked.length).toBeGreaterThan(0);
+  await expect(page.locator(".now-showing").first()).toHaveAttribute("aria-label", /Close-up detail/);
+  expect(asked.filter((url) => url.includes("token")), "a site built without a key sends none").toEqual([]);
 
   await lookFrom(page, 500);
   await expect(credit(page)).toBeHidden();

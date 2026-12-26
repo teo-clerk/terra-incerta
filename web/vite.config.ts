@@ -1,10 +1,15 @@
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
+import { arcgisKey } from "./src/layers/arcgis";
 import { siteInfo } from "./src/publish/siteInfo";
 
+const ARCGIS_KEY = arcgisKey(process.env);
+/** The close-up detail (src/globe/detail.ts), asked only when the camera comes close: Esri's address for a site built
+ * with an ArcGIS key, or the one it answers without; only the one in use is let in, scoped to the imagery's path. */
+const ESRI_IMAGERY = ARCGIS_KEY ? "https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/"
+  : "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/";
 const TILE_HOSTS = ["https://tiles.maps.eox.at", "https://wmts.terrascope.be", "https://tile.openstreetmap.org", "https://gibs.earthdata.nasa.gov",
-  // The close-up detail (src/globe/detail.ts), asked only when the camera comes close; scoped to the imagery's path.
-  "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/"];
+  ESRI_IMAGERY];
 /** Live Sentinel-2 pictures (src/sentinel2/), read only after the visitor asks: Earth Search's catalogue, and byte
  * ranges of the scenes' files, scoped to the collection's path in Element 84's bucket. */
 const SENTINEL2_HOSTS = ["https://earth-search.aws.element84.com", "https://e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com/sentinel-2-c1-l2a/"];
@@ -109,7 +114,7 @@ const { site: SITE_URL, repo: REPO_URL } = siteInfo(process.env);
 export default defineConfig(({ mode }) => ({
   base: process.env.EOATLAS_BASE ?? "./",
   plugins: [react(), contentSecurityPolicy(process.env.VITE_API_URL), publishing(SITE_URL)],
-  define: { CESIUM_BASE_URL: JSON.stringify("cesium/"), EOATLAS_REPO_URL: JSON.stringify(REPO_URL) },
+  define: { CESIUM_BASE_URL: JSON.stringify("cesium/"), EOATLAS_REPO_URL: JSON.stringify(REPO_URL), EOATLAS_ARCGIS_KEY: JSON.stringify(ARCGIS_KEY) },
   build: {
     chunkSizeWarningLimit: 6000,
     sourcemap: mode !== "production",

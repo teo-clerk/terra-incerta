@@ -83,8 +83,8 @@ export async function openGlobe(page: Page, hash = "/#/", { firstRun = false, tu
 
 export const card = (page: Page, title: string | RegExp) => page.getByRole("complementary", { name: title });
 /** The registry's tile hosts: third-party servers whose failures the layer card reports. */
-const TILE_HOSTS = new Set((JSON.parse(readFileSync("public/data/layers.json", "utf8")) as { layers: { tiles: { url?: string } }[] }).layers
-  .flatMap((l) => (l.tiles.url ? [new URL(l.tiles.url.replace(/\{[^}]+\}/g, "0")).host] : [])));
+const TILE_HOSTS = new Set((JSON.parse(readFileSync("public/data/layers.json", "utf8")) as { layers: { tiles: { url?: string }; with_key?: { url: string } | null }[] }).layers
+  .flatMap((l) => [l.tiles.url, l.with_key?.url].flatMap((url) => (url ? [new URL(url.replace(/\{[^}]+\}/g, "0")).host] : []))));
 
 /** A browser's CORS refusal of one of those servers' tiles (a tile answered without its CORS header). */
 function tileCorsRefusal(text: string): boolean {
@@ -95,7 +95,7 @@ function tileCorsRefusal(text: string): boolean {
 /** Console errors that are the page's own fault: a third-party tile server failing is reported on the layer card
  * ("Tiles are failing to load"), not an app bug. The Sentinel-2 hosts are not tile hosts, so their failures count. */
 export function seriousProblems(): Problem[] {
-  const ownOrigin = (url: string) => url === "" || url.startsWith("http://127.0.0.1:4173");
+  const ownOrigin = (url: string) => url === "" || url.startsWith("http://127.0.0.1:");
   return problems.filter((p) => !/WebGL|GPU|swiftshader|favicon/i.test(p.text))
     .filter((p) => !(p.text.startsWith("Failed to load resource") && !ownOrigin(p.url)))
     .filter((p) => !tileCorsRefusal(p.text));

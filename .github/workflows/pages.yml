@@ -34,6 +34,10 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: npm ci
       - run: npm run build
+        env:
+          # Esri's close-up pictures with an ArcGIS key (docs/ACCOUNTS.md). A repository variable, not a secret: the
+          # browser sends the key, so the page's code holds it. Not set, it is empty and the site asks without one.
+          VITE_ARCGIS_API_KEY: ${{ vars.VITE_ARCGIS_API_KEY }}
       # The feeds workflow keeps the newest feed files and orbital elements on the `feeds` branch. Until that branch exists the committed
       # samples (web/public/data/feeds, already in dist) are served, and the page states their age.
       - name: Lay the newest feeds over the built site

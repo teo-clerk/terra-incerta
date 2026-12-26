@@ -134,7 +134,9 @@ Push to a public GitHub repository, set *Settings → Pages → Source* to **Git
 once. *pages* builds the site and lays the newest feeds over it. *feeds* asks the sources with a read-only token and
 hands its files to a separate job, which checks them before anything is published. Fresh files live on a `feeds` branch;
 `main` receives new orbital elements about once a week. For a custom domain, set `EOATLAS_SITE_URL` in the *pages*
-workflow.
+workflow. To ask Esri's close-up pictures with your own ArcGIS account, set the repository variable
+`VITE_ARCGIS_API_KEY` ([how](docs/ACCOUNTS.md#arcgis-location-platform-for-the-close-up-pictures)); without it the site
+asks Esri without a key, and says so.
 
 ## How it was made
 

@@ -47,7 +47,7 @@ const STEP = 12;
 /** Kept between a picture's edge and another layer's mark; a satellite's name runs to its right. */
 const MARK_PAD = 14;
 const NAME_RUN = 140;
-const BARRED = ["adsb.lol", "tile.openstreetmap.org", "server.arcgisonline.com", "api.panoramax.xyz", "panoramax-storage-public-fast.s3.gra.perf.cloud.ovh.net",
+const BARRED = ["adsb.lol", "tile.openstreetmap.org", "server.arcgisonline.com", "ibasemaps-api.arcgis.com", "api.panoramax.xyz", "panoramax-storage-public-fast.s3.gra.perf.cloud.ovh.net",
   "earth-search.aws.element84.com", "e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com", "weathercam.digitraffic.fi"];
 /** Every switch a row sets, with the state it gets unless the row says otherwise: the five on at landing (names off,
  * since they would cover every picture) and the sky. */

@@ -997,3 +997,21 @@ User-Agent and no personal detail in any request.
 - **Kept.** Nothing: no tile is committed, cached by the site or photographed for the drawer (its picture is a drawing,
   `esri_world_imagery.svg`).
 
+## Addendum, 2026-12-27 (the close-up detail, asked with an ArcGIS key)
+
+- **What changed.** A site built with `VITE_ARCGIS_API_KEY` asks the same World Imagery at Esri's address for accounts,
+  `https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?token=…`, and never
+  at `server.arcgisonline.com`. The registry row's `with_key` holds that address and the caveat that is true of it.
+  **A site built without the variable is as the addendum of 2026-12-25 says: no account, no key, outside Esri's
+  condition**, and its card and About say so. Which one a site is can be read in its About page.
+- **Why this address.** It is the one CesiumJS 1.146 itself uses for World Imagery (`ArcGisMapService.js`), with the key
+  as `token`. Esri's pricing page counts its tiles (<https://location.arcgis.com/pricing/>, read 2026-12-27): 2,000,000
+  basemap tiles a month free, then $0.15 per 1,000 if pay-as-you-go is on.
+- **The key.** Esri: API keys are "typically embedded directly into client applications" and "valid for up to one year"
+  (<https://developers.arcgis.com/documentation/security-and-authentication/api-key-authentication/>, read 2026-12-27);
+  its best practices ask for allowed referrers, few privileges and a short expiry.
+- **When Esri refuses it (checked 2026-12-27 with a wrong token).** HTTP **200** with JSON, `{"error":{"code":498,
+  "message":"Token Invalid."…}}`, and code 499 with no token. The picture cannot be read, so the mosaic stays on view and
+  is what the plate names, and the row says its tiles are failing. The keyless address is not tried instead.
+- **Not checked yet.** Nothing was asked with a real key when this was written: that the zooms, the "Map data not yet
+  available" picture and the credit are the same at this address is expected (one service), not measured.

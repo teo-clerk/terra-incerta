@@ -94,13 +94,9 @@ describe("what the globe is told", () => {
     expect(il.alpha).toBeCloseTo(0.5);
   });
 
-  it("puts Esri's credit on screen, and asks Esri for nothing until a first tile has arrived", () => {
+  it("asks Esri for nothing until a first tile has arrived", () => {
     const fetched = vi.spyOn(Resource.prototype, "fetchImage").mockReturnValue(new Promise(() => {}));
     const provider = made().imageryProvider;
-    const credit = provider.credit;
-    expect(credit.showOnScreen).toBe(true);
-    expect(credit.html).toContain("Powered by Esri");
-    expect(credit.html).toContain("Esri, Vantor, Earthstar Geographics, and the GIS User Community");
     expect(fetched).not.toHaveBeenCalled();
     // The first tile's arrival is what asks whether it is a no-data picture: then the reference one is fetched.
     expect(provider.tileDiscardPolicy.isReady()).toBe(false);
@@ -108,6 +104,23 @@ describe("what the globe is told", () => {
     expect(fetched).toHaveBeenCalledTimes(1);
     expect(provider.tileDiscardPolicy).not.toBeInstanceOf(DiscardMissingTileImagePolicy);
     fetched.mockRestore();
+  });
+
+  it("credits Esri on screen, and tells the page, from the first picture; not for a refusal, which is words with status 200", async () => {
+    const onTile = vi.fn();
+    const provider = imageryLayerFor(row(DETAIL_LAYER), "2026-12-25", onTile)!.imageryProvider;
+    const answer = vi.spyOn(Resource.prototype, "fetchImage");
+    answer.mockReturnValue(Promise.reject(new Error("The source image could not be decoded.")));
+    await expect(provider.requestImage(0, 0, 1)).rejects.toThrow("decoded");
+    expect(onTile).not.toHaveBeenCalled();
+    expect(provider.credit).toBeUndefined();
+    answer.mockReturnValue(Promise.resolve({} as ImageBitmap));
+    await provider.requestImage(0, 0, 1);
+    expect(onTile).toHaveBeenCalledTimes(1);
+    expect(provider.credit.showOnScreen).toBe(true);
+    expect(provider.credit.html).toContain("Powered by Esri");
+    expect(provider.credit.html).toContain("Esri, Vantor, Earthstar Geographics, and the GIS User Community");
+    answer.mockRestore();
   });
 
   it("asks for the no-data picture again when a request for it is lost, a few times only", async () => {

@@ -64,6 +64,11 @@ layers:
       Not open data, and undated: it does not show what a place looks like today. Esri's terms ask for an ArcGIS
       account or Esri software, which this site does not use.
     tiles: {type: xyz, url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", max_zoom: 19}
+    with_key:
+      url: "https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?token={key}"
+      caveat: >-
+        Not open data, and undated: it does not show what a place looks like today. Esri's terms ask for an ArcGIS
+        account or Esri software: this site asks with the key of an ArcGIS account.
     default_on: true
 
   - id: s2_cloudless_2017
