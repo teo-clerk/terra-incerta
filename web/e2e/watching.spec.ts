@@ -27,6 +27,9 @@ test("a point's card says what is watching it only when asked: Galileo overhead 
   await page.waitForTimeout(1500);
   expect(asked, "nothing fetched while the section is closed").toEqual([]);
 
+  // The clock runs a minute each second, and a pass leaves the list as it sets: the first listed is always the next to
+  // go, and on a slow runner it went before it could be pressed. Held still from before the list is made, it keeps it.
+  await page.getByRole("button", { name: "Pause the clock" }).click();
   await opened.getByText("What is watching this place?").click();
   // At once, and from geometry alone: the weather satellites staring at Rome, highest first.
   const staring = opened.getByRole("list", { name: "Geostationary satellites above this place’s horizon" }).getByRole("listitem");
@@ -46,7 +49,6 @@ test("a point's card says what is watching it only when asked: Galileo overhead 
     const word = "(north|east|south|west)(-(north|east|south|west)){0,2}";
     await expect(passes.first()).toContainText(new RegExp(`\\d\\d:\\d\\d to \\d\\d:\\d\\d UTC, from the ${word} to the ${word}, highest \\d+° in the ${word}`));
     const name = (await passes.first().locator(".sat-name").textContent())!;
-    // The list is worked out again as the clock runs, and its order can change: the pass clicked is the one named.
     await passes.filter({ has: page.locator(".sat-name", { hasText: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`) }) }).first().click();
     await expect(page.getByRole("complementary", { name })).toBeVisible();
   }
