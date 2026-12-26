@@ -44,6 +44,7 @@ import { useCatalogue } from "../catalogue/useCatalogue";
 import { inkAt } from "../catalogue/tally";
 import { whereIs } from "../catalogue/where";
 import { cameraHeightKm, HOME, tiltView, zoomStep } from "./cesium";
+import { useContextLoss } from "./contextLoss";
 import { useHolds } from "./useHolds";
 import { useStory } from "./useStory";
 import { Chooser } from "./Chooser";
@@ -125,6 +126,7 @@ export default function GlobeView({ registry, elements }: Props) {
   const credits = useRef<HTMLDivElement>(null);
   useCreditsRoom(credits);
   const viewer = useViewer(container, credits);
+  const contextLost = useContextLoss(viewer);
   // Whatever a render of this view changed in the scene gets drawn: the globe draws on demand (renderGovernor.ts).
   // A child component that changes the scene on its own state, with no input and no render here, must wake it itself.
   useEffect(() => { governorOf(viewer)?.wake(); });
@@ -587,13 +589,15 @@ export default function GlobeView({ registry, elements }: Props) {
   }, [stepDay]);
 
   const failure = registry.status === "error" ? registry.message : elements.status === "error" ? elements.message : null;
-  const landing = !hasCard && !drawer && !failure && !storyOn && !storyLink.pending && !storyLink.gone;
+  const landing = !hasCard && !drawer && !failure && !contextLost && !storyOn && !storyLink.pending && !storyLink.gone;
   const showDrawer = (id: Drawer) => { keepDrawer(); setDrawer(id); setFront("drawer"); };
   // The guided tour of the page: by itself on a first visit, and again from About (useTutorial.ts).
   const tutorial = useTutorial({ landing, selecting: current !== null, taken: hasCard || storyOn, drawer, showDrawer, leaveDrawer, closeDrawer: () => setDrawer(null),
     makeWay: () => { close(); setDrawer(null); setChooser(null); telling.end(); storyLink.dismiss(); },
     endFirstVisit: () => { if (firstVisit) { setStory(null); endFirstVisit(); } }, focusGlobe });
-  const { step: tutorialStep, theirDrawer } = tutorial;
+  const { step: tutorialStep, theirDrawer, lost: endTutorial } = tutorial;
+  // A tour of a stopped globe would ask for what cannot be done: it gives way, and is offered again after the reload.
+  useEffect(() => { if (contextLost) endTutorial(); }, [contextLost, endTutorial]);
   const skipTutorial = useRef(tutorial.skip);
   useEffect(() => { skipTutorial.current = tutorial.skip; });
 
@@ -672,6 +676,15 @@ export default function GlobeView({ registry, elements }: Props) {
         onPointerMove={preloadCards} onPointerDown={preloadCards}
         aria-keyshortcuts={`${consoleOn ? "0 1 2 3 4 5 " : ""}Plus -${storyOn ? " Space ArrowLeft ArrowRight Escape" : ""}`}
         aria-label={`Globe lit by the real sun. Click a satellite, an event or a place to open its card, or use the Layers, Events, Satellites and Places lists. Plus and minus keys zoom.${storyOn ? " While a story plays, Space pauses it, the arrow keys step its chapters and Escape ends it." : ""}${consoleOn ? " Number keys 1 to 4 choose a styled look, 5 the measured thermal view, 0 the plain picture." : ""}`} />
+      {/* Early in the page, so the keyboard reaches its button straight from the globe; drawers and cards lie over it. */}
+      {contextLost && (
+        <div className="error-box lost-globe" role="alert">
+          <p>The globe has stopped: the browser lost the graphics context it was drawn with. This happens when the graphics
+            processor resets or memory runs short, most often on a phone. It cannot be redrawn reliably from here; reload
+            the page to start it afresh.</p>
+          <button type="button" className="plate-button" onClick={() => window.location.reload()}>Reload the page</button>
+        </div>
+      )}
       {tutorialStep !== null && (
         <Suspense fallback={null}>
           <Tutorial step={tutorialStep} speed={playing ? speed : 0} layer={showing?.id ?? null}
@@ -679,10 +692,10 @@ export default function GlobeView({ registry, elements }: Props) {
         </Suspense>
       )}
       <SplitHandle viewer={viewer} view={pair} onLeave={focusGlobe} />
-      {consoleOn && <ErrorBoundary part="The readout" remedy={RELOAD_IT}><Suspense fallback={null}>
+      {consoleOn && !contextLost && <ErrorBoundary part="The readout" remedy={RELOAD_IT}><Suspense fallback={null}>
         <ConsoleHud viewer={viewer} at={clockDate} look={storyOn ? null : look} offered={lookOffered} onLook={setLook} /></Suspense></ErrorBoundary>}
       {/* Shown on a phone only while a sheet hides the display and the plates (narrow.css). */}
-      {lookDef && (
+      {lookDef && !contextLost && (
         <div className="look-pill">
           <span className="look-pill-text"><strong>{lookDef.name}</strong> · {lookKindWords(lookDef)}</span>
           <button type="button" className="tile-button look-pill-off" aria-label="Turn the look off" onClick={() => setLook(null)}>Off</button>
@@ -693,8 +706,8 @@ export default function GlobeView({ registry, elements }: Props) {
       {/* The story's chapter, announced from here, so a player that has just arrived is heard too. */}
       <p className="visually-hidden" role="status">{telling.status}</p>
       <p className="visually-hidden" role="status">{ships.status}</p>
-      {storyLink.gone && <StoryGone text={storyLink.gone} onClose={() => { storyLink.dismiss(); focusGlobe(); }} />}
-      {telling.subject && viewer && layers && (
+      {storyLink.gone && !contextLost && <StoryGone text={storyLink.gone} onClose={() => { storyLink.dismiss(); focusGlobe(); }} />}
+      {telling.subject && viewer && layers && !contextLost && (
         <div className="story-slot">
           <ErrorBoundary part="The story" remedy={endRemedy}>
             <Suspense fallback={<p className="story-wait">Loading the story…</p>}>

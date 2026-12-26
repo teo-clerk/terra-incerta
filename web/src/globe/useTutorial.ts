@@ -43,7 +43,8 @@ export interface TutorialRun {
   skip: () => void;
   /** The open drawer is one the visitor opened, not the tour: it is theirs to close. */
   theirDrawer: boolean;
-  /** Its code did not arrive: it gives way without being remembered, so the next visit tries again. */
+  /** Its code did not arrive, or the globe it is about stopped: it gives way without being remembered, so the next visit
+   * tries again. */
   lost: () => void;
 }
 
