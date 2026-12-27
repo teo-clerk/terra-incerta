@@ -33,6 +33,8 @@ test("the Events drawer fetches the fires once, opens one on no wildfire, and it
   await page.getByRole("button", { name: "Events", exact: true }).click();
   const drawer = page.locator("#drawer");
   await expect(drawer.getByRole("status").filter({ hasText: "2 fires drawn at the clock's time, from 40 detections" })).toBeAttached({ timeout: 30_000 });
+  // The day is said once and the age once, also just after midnight UTC, when the file is yesterday's.
+  await expect(drawer.getByRole("status").filter({ hasText: /in the 24 hours to \d\d:\d\d UTC on \d{1,2} \w{3} \d{4} \((?:just now|\d+ (?:minute|hour|day)s? ago)\);/ })).toBeAttached();
   await expect(drawer.getByRole("status").filter({ hasText: "1 near a wildfire listed above" })).toBeAttached();
   await drawer.getByText("List the 1 strongest with no wildfire above").click();
   await drawer.getByRole("button", { name: /34 detections/ }).click();
