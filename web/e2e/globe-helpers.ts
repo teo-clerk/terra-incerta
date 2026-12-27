@@ -19,6 +19,13 @@ export const HOUR_MS = 3_600_000;
 export const NOW_MS = Date.now();
 /** The storm's last report: four days ago at noon UTC, past every daily layer's publishing lag. */
 export const STORM_LAST = (() => { const d = new Date(NOW_MS - 4 * 24 * HOUR_MS); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 12); })();
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** "26 Dec 2026", in UTC, as the page writes a day. */
+export const utcDay = (ms: number) => { const d = new Date(ms); return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
+export const hhmm = (ms: number) => new Date(ms).toISOString().slice(11, 16);
+/** A moment as the page writes it, for a RegExp: "23:20 UTC", with its own day before it once that is not today's, as
+ * for a while after every midnight UTC. That the day is then given is pinned in src/feeds/state.test.ts. */
+export const utcMoment = (ms: number) => `(?:${utcDay(ms)}, )?${hhmm(ms)} UTC`;
 export const isoSecond = (ms: number) => new Date(ms).toISOString().replace(/\.\d{3}Z$/, "Z");
 
 /** The live feeds, answered from fixtures dated relative to now, so no test depends on what NASA and USGS list today. */

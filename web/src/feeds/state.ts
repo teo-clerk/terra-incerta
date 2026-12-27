@@ -27,8 +27,9 @@ export function feedState(times: FeedTimes | null, now: Date, cadence: FeedCaden
 
 const MINUTE_MS = 60_000;
 
-function agoWords(ms: number): string {
-  const minutes = Math.floor(ms / MINUTE_MS);
+/** "32 minutes ago". A time ahead of now (a skewed clock) is "just now", never a time to come. */
+export function agoWords(at: Date, now: Date): string {
+  const minutes = Math.floor((now.getTime() - at.getTime()) / MINUTE_MS);
   if (minutes < 1) return "just now";
   if (minutes < 60) return `${minutes} minute${minutes === 1 ? "" : "s"} ago`;
   const hours = Math.floor(minutes / 60);
@@ -36,10 +37,10 @@ function agoWords(ms: number): string {
   return `${Math.floor(hours / 24)} days ago`;
 }
 
-/** "as of 14:15 UTC, 32 minutes ago", with the day once it is not today's (UTC). A time ahead of now (a skewed
- * clock) is "just now", never a time to come. */
+export const isSameDay = (a: Date, b: Date): boolean => a.toISOString().slice(0, 10) === b.toISOString().slice(0, 10);
+
+/** "as of 14:15 UTC, 32 minutes ago", with the day once it is not today's (UTC). */
 export function ageSentence(trueAt: Date, now: Date): string {
-  const sameDay = trueAt.toISOString().slice(0, 10) === now.toISOString().slice(0, 10);
-  const when = sameDay ? `${formatTime(trueAt)} UTC` : `${formatDate(trueAt)}, ${formatTime(trueAt)} UTC`;
-  return `as of ${when}, ${agoWords(Math.max(0, now.getTime() - trueAt.getTime()))}`;
+  const when = isSameDay(trueAt, now) ? `${formatTime(trueAt)} UTC` : `${formatDate(trueAt)}, ${formatTime(trueAt)} UTC`;
+  return `as of ${when}, ${agoWords(trueAt, now)}`;
 }

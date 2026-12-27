@@ -72,7 +72,8 @@ test("road cameras ask Digitraffic nothing until a card opens, then one view's p
   const cam = card(page, INKOO.title);
   await expect(cam).toBeVisible();
   await expect(cam.getByRole("img", { name: /^The newest picture from road camera Road 51, Inkoo, view 1 of 3\.$/ })).toBeVisible();
-  await expect(cam.getByText(/^Taken at \d\d:\d\d UTC, [5-9] minutes ago, as Digitraffic's server says\./)).toBeVisible();
+  // In the first minutes after midnight UTC the picture was taken the day before, and the line names that day first.
+  await expect(cam.getByText(/^Taken at (?:\d{1,2} [A-Z][a-z]{2} \d{4}, )?\d\d:\d\d UTC, [5-9] minutes ago, as Digitraffic's server says\./)).toBeVisible();
   expect(new URL(page.url()).hash).toBe(`#/?camera=${INKOO.id}`);
   await expect.poll(async () => (await drawn(page))?.selected).toBe(INKOO.id);
   expect(asked.map((r) => new URL(r.url()).pathname)).toEqual(["/C0150301.jpg"]);

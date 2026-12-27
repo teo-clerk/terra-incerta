@@ -6,7 +6,7 @@
 
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { allowMs, card, isoSecond, NOW_MS, openGlobe, seriousProblems } from "./globe-helpers";
+import { allowMs, card, isoSecond, NOW_MS, openGlobe, seriousProblems, utcMoment } from "./globe-helpers";
 
 type Cell = { id: string; lat: number; lon: number; aircraft: number; degraded: number; level: string };
 const FIXTURE = JSON.parse(readFileSync("e2e/fixtures/gnss-cells.json", "utf8")) as { cells: Cell[]; aircraft: number; degraded: number };
@@ -14,8 +14,6 @@ const FIXTURE = JSON.parse(readFileSync("e2e/fixtures/gnss-cells.json", "utf8"))
 const SCAN_MS = Math.floor((NOW_MS - 30 * 60_000) / 1000) * 1000;
 const HIGH = FIXTURE.cells.find((c) => c.level === "high")!;
 const LOW = FIXTURE.cells.find((c) => c.level === "low" && c.aircraft >= 3)!;
-const pad = (n: number) => String(n).padStart(2, "0");
-const hhmm = (ms: number) => `${pad(new Date(ms).getUTCHours())}:${pad(new Date(ms).getUTCMinutes())}`;
 
 const gnssFile = JSON.stringify({
   feed: "gnss", version: 1, generated: isoSecond(SCAN_MS + 200_000), true_at: isoSecond(SCAN_MS),
@@ -69,7 +67,7 @@ test("the map asks nothing at landing; its switch fetches its file once from thi
   expect(d.cells).toBe(4);
   expect(d.shades).toEqual({ few: 1, low: 1, medium: 1, high: 1 });
   expect(d.alpha).toBe(1);
-  await expect(plate(page).locator(".plate-when")).toHaveText(new RegExp(`^One scan of adsb\\.lol, as of ${hhmm(SCAN_MS)} UTC, 3\\d minutes ago\\.$`));
+  await expect(plate(page).locator(".plate-when")).toHaveText(new RegExp(`^One scan of adsb\\.lol, as of ${utcMoment(SCAN_MS)}, 3\\d minutes ago\\.$`));
   await expect(plate(page).getByText("Under 3 aircraft", { exact: true })).toBeVisible();
   await expect(plate(page).getByText(/12 of 18 circles answered: the rest of Europe was not scanned\./)).toBeVisible();
   expect(seriousProblems()).toEqual([]);

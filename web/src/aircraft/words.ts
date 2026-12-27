@@ -1,7 +1,8 @@
 // An aircraft's words (fusion phase 7, stage 4): what its own report said when the scan heard it, in a reader's
 // units as well as the aviator's, and how far it has flown since: a still picture is where it was, not where it is.
 
-import { formatTime } from "../lib/format";
+import { agoWords, isSameDay } from "../feeds/state";
+import { formatDate, formatTime } from "../lib/format";
 import type { Plane, PlaneSource } from "./file";
 
 const FT_M = 0.3048;
@@ -13,9 +14,13 @@ const grouped = (n: number) => n.toLocaleString("en-GB");
 
 export const planeTitle = (p: Pick<Plane, "callsign" | "id">): string => p.callsign ?? `Aircraft ${p.id.replace("~", "").toUpperCase()}`;
 
-export function planeLead(p: Pick<Plane, "atMs" | "altFt" | "gsKt" | "track">): string {
+/** Where it was heard and how long ago, with the day once it is not today's (UTC). */
+export function planeLead(p: Pick<Plane, "atMs" | "altFt" | "gsKt" | "track">, now: Date): string {
+  const at = new Date(p.atMs);
+  const day = isSameDay(at, now) ? "" : `on ${formatDate(at)} `;
   const moving = [p.gsKt !== null ? `${p.gsKt} knots` : null, p.track !== null ? `heading ${pad3(p.track)}°` : null].filter(Boolean);
-  return `Heard at ${formatTime(new Date(p.atMs))} UTC at ${grouped(p.altFt)} ft${moving.length ? `, ${moving.join(", ")}` : ""}.`;
+  const how = [`${grouped(p.altFt)} ft`, ...moving].join(", ");
+  return `Heard ${day}at ${formatTime(at)} UTC at ${how}. That was ${agoWords(at, now)}.`;
 }
 
 /** Feet as reported, and metres to tens, or to hundreds from 1,000 m (a pressure altitude says no more). */

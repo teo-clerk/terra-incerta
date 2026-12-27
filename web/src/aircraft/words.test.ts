@@ -10,8 +10,15 @@ describe("an aircraft's words", () => {
   });
 
   it("say where it was, when, and how it was moving then", () => {
-    expect(planeLead(plane)).toBe("Heard at 09:00 UTC at 36,000 ft, 451 knots, heading 093°.");
-    expect(planeLead({ ...plane, gsKt: null, track: null })).toBe("Heard at 09:00 UTC at 36,000 ft.");
+    const now = new Date(plane.atMs + 41 * 60_000);
+    expect(planeLead(plane, now)).toBe("Heard at 09:00 UTC at 36,000 ft, 451 knots, heading 093°. That was 41 minutes ago.");
+    expect(planeLead({ ...plane, gsKt: null, track: null }, now)).toBe("Heard at 09:00 UTC at 36,000 ft. That was 41 minutes ago.");
+  });
+
+  it("gives the day once it is not today's (UTC), and the time only once", () => {
+    const late = { ...plane, atMs: Date.parse("2026-12-26T23:20:00Z") };
+    expect(planeLead(late, new Date("2026-12-26T23:59:59Z"))).toBe("Heard at 23:20 UTC at 36,000 ft, 451 knots, heading 093°. That was 39 minutes ago.");
+    expect(planeLead(late, new Date("2026-12-27T00:01:00Z"))).toBe("Heard on 26 Dec 2026 at 23:20 UTC at 36,000 ft, 451 knots, heading 093°. That was 41 minutes ago.");
   });
 
   it("in units a reader knows too", () => {

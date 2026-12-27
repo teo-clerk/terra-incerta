@@ -40,7 +40,7 @@ export function AircraftCard({ id, aircraft, plane, on, now, onTurnOn, onBack, o
   const since = sinceWords(plane.gsKt, now.getTime() - plane.atMs);
   return (
     <Card cardKey={`air-${id}`} kicker={plane.type ? `Aircraft · ${plane.type}` : "Aircraft"} title={planeTitle(plane)} onBack={onBack} onClose={onClose}
-      sub={`${planeLead(plane)} ${ageSentence(new Date(plane.atMs), now).replace(/^as of [^,]+, /, "That was ")}.`}>
+      sub={planeLead(plane, now)}>
       {since && <p className="card-plain">{since} The mark is where it was heard.</p>}
       {!on && <PictureOff onTurnOn={onTurnOn} />}
       <dl className="readout">
