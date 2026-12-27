@@ -1033,15 +1033,16 @@ User-Agent and no personal detail in any request.
 - **What is read (measured 2026-12-27).** The combined file is 5.77 GB and 4.3 million rows; the job never downloads it.
   It asks for the attributes of recent activations by byte range (about 1.6 MB), the list of areas of interest, and
   then each recent activation's own small file for its shapes. While the mirror's `updated` is unchanged a run asks for
-  one 18 kB description and nothing more.
+  one 18 kB description and nothing more, except once a day, when it reads everything again.
 - **Which rows.** `source_layer` `observedEventA`, product type `DEL`, notation "Flooded area" in either case, image
   after the event. `source_layer` matters: modelled and maximum extents carry the same notation in layers of their own.
 - **One extent per area, never added up.** Monitoring products map the same place again, so only the highest
   `monitoring_number` of an area is kept. If that newest delineation maps no flood, the older one is not drawn in its
   place, and the file counts how many areas that is. A later grading (GRA) or first estimate (FEP) is told, not drawn.
 - **Trimmed, and it says so.** At most 40 areas (latest images first), 600 patches and 3,000 vertices an area, 60,000 in
-  all; the largest patches first, outlines simplified (Douglas-Peucker) and rounded to four decimals, about 10 m. Every
-  area carries its mapped and its drawn hectares, and the card gives the share. Six areas on 2026-12-27: 155 kB.
+  all; the largest patches first, outlines simplified (Douglas-Peucker, a tolerance raised until the area fits) and rounded
+  to four decimals. Every area carries its mapped and its drawn hectares and how far an edge may have moved, and the
+  card gives the share and that distance. Six areas on 2026-12-27: 155 kB.
 - **Not a live measurement.** An extent is what one image showed at one moment. The card gives the image's date and its
   age, an image over 7 days old is drawn fainter with "The water may have gone or moved since", nothing is drawn 90 days
   after its image, and nothing at all once the job has not reached the mirror for 7 days.

@@ -8,6 +8,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import httpx
+import numpy as np
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
@@ -115,6 +116,12 @@ def test_an_older_extent_never_stands_in_for_a_newer_map_without_flood():
     assert records["receded"] == 1
 
 
+def test_a_receded_area_is_counted_only_while_its_flood_would_still_be_shown():
+    old = row(dmg_src_date="10/09/2026", activation_time=datetime(2026, 9, 9, tzinfo=UTC))
+    dry = {**old, "product": "DEL_MONIT01", "monitoring_number": 1, "notation": "Not Applicable", "dmg_src_date": "14/09/2026"}
+    assert Mirror([old, dry, row(activation="EMSR940")]).fetch()["receded"] == 0
+
+
 def test_modelled_maximum_and_pre_event_extents_are_not_observed_flood():
     rows = [row(), row(aoi_number=2, source_layer="modelledEventA"), row(aoi_number=3, source_layer="maximumFloodExtentA"),
             row(aoi_number=4, dmg_src_phase="Pre.event"), row(aoi_number=5, notation="Flood trace"),
@@ -124,9 +131,10 @@ def test_modelled_maximum_and_pre_event_extents_are_not_observed_flood():
 
 def test_a_later_grading_is_told_and_not_drawn():
     later = row(product_type="GRA", product="GRA_PRODUCT", dmg_src_date="19/11/2026", geometry=wkb([square(side=1)]))
+    typo = row(product_type="GRA", product="GRA_MONIT01", monitoring_number=1, dmg_src_date="19/11/2029")
     earlier = row(product_type="FEP", product="FEP_PRODUCT", dmg_src_date="15/11/2026")
     only_graded = row(aoi_number=2, product_type="GRA", product="GRA_PRODUCT")
-    [area] = Mirror([row(), later, earlier, only_graded]).fetch()["areas"]
+    [area] = Mirror([row(), later, typo, earlier, only_graded]).fetch()["areas"]
     assert area["later"] == {"type": "GRA", "imaged": "2026-11-19T11:00:00Z"}
     assert area["mapped_ha"] < 200
 
@@ -138,7 +146,14 @@ def test_images_outside_the_window_or_with_an_odd_date_are_left_out_and_counted(
     records = Mirror(rows).fetch()
     assert sorted(a["aoi"] for a in records["areas"]) == [1, 6]
     assert records["undated"] == 3
-    assert floods.build(records, now=NOW)["partial"] == ["3 areas whose image date could not be read"]
+    assert floods.build(records, now=NOW)["partial"] == ["3 areas whose newest delineation has no readable image date or product code"]
+
+
+@pytest.mark.parametrize("odd", [{"product": "PRODUCT"}, {"product": "DEL"}, {"product": "DEL_" + "X" * 37}])
+def test_a_product_code_the_page_would_refuse_never_reaches_the_file(odd):
+    records = Mirror([row(), row(aoi_number=2, **odd), row(aoi_number=3, monitoring_number=-1)]).fetch()
+    assert [a["aoi"] for a in records["areas"]] == [1]
+    assert records["undated"] == 1
 
 
 def test_an_area_mapped_from_several_images_gives_the_first_and_the_last():
@@ -147,6 +162,15 @@ def test_an_area_mapped_from_several_images_gives_the_first_and_the_last():
     assert (area["imaged_from"], area["imaged"]) == ("2026-11-17T09:30:00Z", "2026-11-17T11:00:00Z")
     assert area["sensors"] == ["Sentinel-1", "ICEYE"]
     assert area["patches"] == len(area["polygons"]) == 2
+
+
+def test_an_outline_that_covers_far_more_than_was_mapped_is_not_drawn(monkeypatch):
+    """Half of the field is small dry islands: with room for 20 vertices they would all be drawn as flooded."""
+    monkeypatch.setattr(floods, "MAX_AREA_VERTICES", 20)
+    islands = [square(10.0002 + i * 1.2e-3, 0.0002 + j * 1.2e-3, 9e-4) for i in range(8) for j in range(8)]
+    records = Mirror([row(), row(aoi_number=2, geometry=wkb([square(), *islands]))]).fetch()
+    assert [a["aoi"] for a in records["areas"]] == [1]
+    assert records["undrawn"] == ["EMSR936-2"]
 
 
 def test_the_shapes_come_from_the_activations_own_file_and_never_from_the_combined_one():
@@ -195,16 +219,28 @@ def test_a_season_without_floods_is_an_empty_file_not_a_failure():
 
 
 def test_an_unchanged_mirror_is_asked_once_and_its_old_images_still_expire():
-    mirror = Mirror([row(), row(aoi_number=2, dmg_src_date="28/09/2026")])
+    mirror = Mirror([row(), row(aoi_number=2, dmg_src_date="28/09/2026", dmg_src_time="T20:00:00Z")])
     first = floods.build(mirror.fetch(), now=NOW)
     mirror.asked.clear()
     with httpx.Client(transport=httpx.MockTransport(mirror)) as client:
-        again = floods.fetch(client, now=NOW + timedelta(days=2), previous=first)
+        again = floods.fetch(client, now=NOW + timedelta(hours=20), previous=first)
     assert [a[1] for a in mirror.asked] == [floods.ABOUT]
     assert [a["aoi"] for a in again["areas"]] == [1]
 
 
-@pytest.mark.parametrize("change", [{"mirror_built": "2026-12-25T05:00:00Z"}, {"unread": ["EMSR940"]}, {"areas": None}, {"undrawn": None}])
+def test_an_unchanged_mirror_is_read_again_after_a_day_so_its_counts_do_not_grow_old():
+    mirror = Mirror([row(aoi_number=1, dmg_src_date="29/09/2026"), {**row(aoi_number=1, dmg_src_date="30/09/2026"),
+                     "product": "DEL_MONIT01", "monitoring_number": 1, "notation": "Not Applicable"}, row(aoi_number=2)])
+    first = floods.build(mirror.fetch(), now=NOW)
+    assert first["records"]["receded"] == 1
+    with httpx.Client(transport=httpx.MockTransport(mirror)) as client:
+        soon = floods.fetch(client, now=NOW + timedelta(hours=23), previous=first)
+        later = floods.fetch(client, now=NOW + timedelta(days=3), previous=first)
+    assert (soon["read"], later["read"]) == ("2026-12-27T06:00:00Z", "2026-12-30T06:00:00Z")
+    assert later["receded"] == 0
+
+
+@pytest.mark.parametrize("change", [{"mirror_built": "2026-12-25T05:00:00Z"}, {"unread": ["EMSR940"]}, {"areas": None}, {"undrawn": None}, {"read": None}, {"read": "2026-12-27T06:00:01Z"}])
 def test_a_rebuilt_mirror_or_an_incomplete_last_file_is_read_again(change):
     mirror = Mirror([row()])
     first = floods.build(mirror.fetch(), now=NOW)
@@ -289,6 +325,7 @@ def test_the_committed_sample_is_what_the_page_reads():
         assert sum(map(len, rings)) <= floods.MAX_AREA_VERTICES
         assert all(len(r) >= 4 and r[0] == r[-1] for r in rings)
         assert 0 < a["drawn_ha"] <= a["mapped_ha"] * 1.05
+        assert 20 <= a["within_m"] <= outlines.within_m(outlines.LAST_TOLERANCE)
         west, south, east, north = a["bbox"]
         assert west <= a["centre"][0] <= east and south <= a["centre"][1] <= north
     assert SAMPLE.stat().st_size < 1_000_000
@@ -312,6 +349,11 @@ def test_a_shape_that_is_not_an_area_on_earth_is_refused(data, why):
         outlines.from_wkb(data)
 
 
+def test_an_empty_hole_is_passed_over():
+    [patch] = outlines.from_wkb(wkb([square(), []]))
+    assert len(patch) == 1
+
+
 def test_an_area_is_measured_without_its_holes():
     [whole] = outlines.from_wkb(wkb([square(side=0.1)]))
     [holed] = outlines.from_wkb(wkb([square(side=0.1), square(lon=10.02, lat=0.02, side=0.05)]))
@@ -323,10 +365,32 @@ def test_a_detailed_flood_is_made_to_fit_and_the_smallest_patches_go_first():
     saw = [(10 + i * 1e-4, 0.002 * (i % 2) * 0.01) for i in range(3000)]
     detailed = [*saw, (10.3, 0.2), (10.0, 0.2), saw[0]]
     patches = outlines.from_wkb(wkb([detailed], *[[square(lon=11 + n / 10, side=2e-4)] for n in range(50)]))
-    drawn = outlines.trimmed(patches, max_vertices=100, max_patches=30)
+    drawn, _ = outlines.trimmed(patches, max_vertices=100, max_patches=30)
     assert sum(len(r) for p in drawn for r in p) <= 100
     assert outlines.hectares(drawn[0]) == pytest.approx(outlines.hectares(patches[0]), rel=0.01)
     assert len(drawn) <= 30
+
+
+@pytest.mark.parametrize("max_vertices", [2000, 400, 60])
+def test_no_outline_moves_farther_than_the_file_says(max_vertices):
+    turn = np.linspace(0, 2 * np.pi, 4001)
+    shore = 0.05 + 0.004 * np.sin(37 * turn) + 0.001 * np.sin(311 * turn)
+    ring = np.column_stack([10 + shore * np.cos(turn), 45 + shore * np.sin(turn)])
+    ring[-1] = ring[0]
+    [[drawn]], within = outlines.trimmed([[ring]], max_vertices=max_vertices, max_patches=1)
+    scale = np.array([np.cos(np.radians(45)), 1]) * 111_195
+    line = np.asarray(drawn) * scale
+    a, d = line[:-1], np.diff(line, axis=0)
+    p = (ring * scale)[:, None, :]
+    t = np.clip(((p - a) * d).sum(-1) / (d * d).sum(-1), 0, 1)
+    moved = np.linalg.norm(p - (a + t[..., None] * d), axis=-1).min(axis=1).max()
+    assert len(drawn) <= max_vertices
+    assert moved <= within <= 6 * moved + 20 and within % 10 == 0
+
+
+def test_the_file_says_how_far_an_outline_may_have_moved():
+    [area] = Mirror([row()]).fetch()["areas"]
+    assert area["within_m"] == 20
 
 
 def test_a_mark_falls_inside_a_bent_outline_and_outside_its_hole():

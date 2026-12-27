@@ -43,7 +43,7 @@ jobs:
   fetch:
     if: github.event.repository.visibility == 'public'
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 70
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -110,7 +110,7 @@ jobs:
       # byte range and one file per recent activation when it has.
       - name: Flood extents (Copernicus EMS Rapid Mapping, through its Portolan mirror)
         continue-on-error: true
-        timeout-minutes: 12
+        timeout-minutes: 8
         run: uv run --no-sync python -m eoatlas.feeds.cli floods --out out/data/feeds
       - name: Cyclones from GDACS (its daily run only, a minute between requests)
         if: github.event.schedule == '7 4 * * *'
@@ -263,9 +263,10 @@ jobs:
                   total = 0
                   for a in areas:
                       assert re.fullmatch(r"EMSR\d{3,4}", a["activation"]) and type(a["aoi"]) is int and a["id"] == f"{a['activation']}-{a['aoi']}", "an odd id"
-                      assert re.fullmatch(r"DEL_[A-Z0-9_]{1,36}", a["product"]) and type(a["monitoring"]) is int, f"{a['id']} is not a delineation"
+                      assert re.fullmatch(r"DEL_[A-Z0-9_]{1,36}", a["product"]) and type(a["monitoring"]) is int and a["monitoring"] >= 0, f"{a['id']} is not a delineation"
                       assert second.match(a["imaged"]) and a["imaged"] <= e["true_at"] and (a["imaged_from"] is None or (second.match(a["imaged_from"]) and a["imaged_from"] < a["imaged"])), f"{a['id']}: an odd image time"
-                      assert num(a["mapped_ha"]) and num(a["drawn_ha"]) and 0 <= a["drawn_ha"] <= 1.05 * a["mapped_ha"] + 0.1, f"{a['id']}: more drawn than mapped"
+                      assert num(a["mapped_ha"]) and num(a["drawn_ha"]) and 0 <= a["drawn_ha"] <= 1.5 * a["mapped_ha"] + 0.11, f"{a['id']}: more drawn than mapped"
+                      assert type(a["within_m"]) is int and 0 < a["within_m"] <= 10_000, f"{a['id']} does not say how far its outlines moved"
                       rings = [r for poly in a["polygons"] for r in poly]
                       size = sum(len(r) for r in rings)
                       total += size

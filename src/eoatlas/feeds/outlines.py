@@ -36,7 +36,7 @@ def from_wkb(data: bytes) -> list[Patch]:
     for ring in (r for p in patches for r in p):
         if not np.isfinite(ring).all() or np.abs(ring[:, 0]).max(initial=0) > 180 or np.abs(ring[:, 1]).max(initial=0) > 90:
             raise ValueError("a shape is not on Earth")
-    return [p for p in patches if p and len(p[0]) >= 4]
+    return [[p[0], *(hole for hole in p[1:] if len(hole) >= 4)] for p in patches if p and len(p[0]) >= 4]
 
 
 def _read(data: bytes, at: int, out: list[Patch]) -> int:
@@ -114,18 +114,28 @@ def _outline(patch: Patch) -> list[Ring] | None:
     return rings
 
 
-def trimmed(patches: list[Patch], *, max_vertices: int, max_patches: int) -> list[list[Ring]]:
-    """The largest patches, largest first, simplified with one tolerance raised until they fit ``max_vertices``. Each
-    pass works on the last one's outlines: from two million vertices, starting again each time would take minutes."""
-    largest = [[_closed(r) for r in p] for p in sorted(patches, key=hectares, reverse=True)[:max_patches]]
-    tolerance = FIRST_TOLERANCE
+def within_m(tolerance: float) -> int:
+    """How far a mapped edge can be from its drawn outline, in metres: the tolerance and the rounding, up to the next ten."""
+    metre = np.pi / 180 * EARTH_RADIUS_M
+    return int(np.ceil((tolerance * metre + np.hypot(1, 1) * 10**-PLACES / 2 * metre) / 10)) * 10
+
+
+def trimmed(patches: list[Patch], *, max_vertices: int, max_patches: int) -> tuple[list[list[Ring]], int]:
+    """The largest patches, largest first, simplified with one tolerance raised until they fit ``max_vertices``, and how
+    far an edge may have moved (``within_m``). The tolerance is looked for on outlines simplified again and again, since
+    two million vertices would take minutes; what is drawn comes from the mapped outline in one pass, so its bound holds."""
+    def fitted(simplified: list[Patch]) -> list[list[Ring]] | None:
+        out = [o for p in simplified if (o := _outline(p))]
+        return out if sum(len(r) for p in out for r in p) <= max_vertices else None
+
+    mapped = [[_closed(r) for r in p] for p in sorted(patches, key=hectares, reverse=True)[:max_patches]]
+    rough, tolerance = mapped, FIRST_TOLERANCE
     while tolerance <= LAST_TOLERANCE:
-        largest = [[_simplified(r, tolerance) for r in p] for p in largest]
-        out = [o for p in largest if (o := _outline(p))]
-        if sum(len(r) for p in out for r in p) <= max_vertices:
-            return out
+        rough = [[_simplified(r, tolerance) for r in p] for p in rough]
+        if fitted(rough) is not None and (out := fitted([[_simplified(r, tolerance) for r in p] for p in mapped])) is not None:
+            return out, within_m(tolerance)
         tolerance *= 1.25
-    return []
+    return [], 0
 
 
 def bounds(polygons: list[list[Ring]]) -> tuple[float, float, float, float]:

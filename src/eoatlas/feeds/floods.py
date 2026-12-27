@@ -39,6 +39,12 @@ MAX_VERTICES = 60_000
 """All the areas together; each gets an equal share, at most MAX_AREA_VERTICES."""
 MAX_AREA_VERTICES = 3_000
 MAX_AREA_PATCHES = 600
+MOST_DRAWN = 1.5
+DRAWN_SLACK_HA = 0.1
+"""Simplified outlines can cover more than was mapped (a small dry island vanishes); the card says so, and past this
+many times the mapped area the drawing is not that flood any more and is left out."""
+READ_AGAIN = timedelta(days=1)
+"""An unchanged mirror is still read anew this often: the counts of what is not shown change as areas leave the window."""
 MAX_ABOUT_BYTES = 1_000_000
 MAX_ATTRIBUTE_BYTES = 80_000_000
 MAX_SHAPE_BYTES = 400_000_000
@@ -49,7 +55,8 @@ TYPES = ("FEP", "DEL", "GRA")
 YEARLY = frozenset({"Flood", "Storm", "Wildfire"})
 """Categories whose activations the mirror files by year."""
 _ACTIVATION = re.compile(r"^EMSR\d{3,4}\Z")
-_PRODUCT = re.compile(r"^[A-Z0-9_]{1,40}\Z")
+_PRODUCT = re.compile(r"^DEL_[A-Z0-9_]{1,36}\Z")
+"""As the page's guard has it (web/src/floods/flood.ts): one odd code would have it refuse the whole file."""
 _DATE = re.compile(r"^(\d\d)/(\d\d)/(\d{4})\Z")
 _TIME = re.compile(r"^T?(\d\d):(\d\d)(?::(\d\d))?Z\Z")
 COLUMNS = ["activation", "activation_name", "category", "countries", "activation_time", "aoi_number", "aoi_name",
@@ -107,7 +114,7 @@ def newest_delineations(rows: Iterable[dict[str, Any]]) -> dict[Key, int]:
     newest: dict[Key, int] = {}
     for row in rows:
         key, n = _key(row), row.get("monitoring_number")
-        if key and row.get("product_type") == "DEL" and isinstance(n, int):
+        if key and row.get("product_type") == "DEL" and isinstance(n, int) and n >= 0:
             newest[key] = max(n, newest.get(key, 0))
     return newest
 
@@ -117,38 +124,40 @@ def _texts(rows: list[dict[str, Any]], column: str) -> tuple[str, ...]:
     return tuple(found)[:6]
 
 
-def _extent(key: Key, newest: int, groups: dict[tuple[str, int, str], list[dict[str, Any]]]) -> Extent | None:
-    """The area's newest delineation from its rows by (type, monitoring number, product); None if an image is undated."""
+def _extent(key: Key, newest: int, groups: dict[tuple[str, int, str], list[dict[str, Any]]], now: datetime) -> Extent | None:
+    """The area's newest delineation from its rows by (type, monitoring number, product); None if an image's date or the
+    product's code is not one."""
     kind = next(k for k in groups if k[0] == "DEL" and k[1] == newest)
     rows = groups[kind]
     times = [imaged(r.get("dmg_src_date"), r.get("dmg_src_time")) for r in rows]
-    if not all(times) or not _PRODUCT.match(kind[2]):
+    if not all(times) or not _PRODUCT.match(kind[2]) or (last := max(times)) > now:
         return None
-    last = max(times)
     others = [(k[0], t) for k, group in groups.items() if k[0] != "DEL"
-              for r in group if (t := imaged(r.get("dmg_src_date"), r.get("dmg_src_time"))) and t > last]
+              for r in group if (t := imaged(r.get("dmg_src_date"), r.get("dmg_src_time"))) and last < t <= now]
     return Extent(key, kind[2], newest, rows[0], min(times), last, _texts(rows, "dmg_src_name"),
                   _texts(rows, "dmg_src_resolution"), max(others, key=lambda o: o[1]) if others else None)
 
 
 def choose(rows: Iterable[dict[str, Any]], newest: dict[Key, int], *, now: datetime) -> tuple[list[Extent], int, int]:
     """Each area's newest delineation of flood imaged inside the window, the latest image first; how many areas have
-    one only in an older delineation (their newest maps no flood, so none is given); how many had an odd image date."""
+    one only in an older delineation (their newest maps no flood, so none is given); how many had an odd date or code."""
     areas: dict[Key, dict[tuple[str, int, str], list[dict[str, Any]]]] = {}
     for row in rows:
         key, n = _key(row), row.get("monitoring_number")
-        if key and row.get("product_type") in TYPES and isinstance(n, int) and isinstance(row.get("product"), str):
+        if key and row.get("product_type") in TYPES and isinstance(n, int) and n >= 0 and isinstance(row.get("product"), str):
             areas.setdefault(key, {}).setdefault((row["product_type"], n, row["product"]), []).append(row)
     extents, receded, undated = [], 0, 0
     for key, groups in areas.items():
         mapped = [k[1] for k in groups if k[0] == "DEL"]
         if not mapped:
             continue
-        if newest.get(key, max(mapped)) > max(mapped):
-            receded += 1
-        elif (e := _extent(key, max(mapped), groups)) is None or e.last > now:
+        if (e := _extent(key, max(mapped), groups, now)) is None:
             undated += 1
-        elif now - e.last <= WINDOW:
+        elif now - e.last > WINDOW:
+            continue
+        elif newest.get(key, 0) > max(mapped):
+            receded += 1
+        else:
             extents.append(e)
     return sorted(extents, key=lambda e: (e.last, e.key), reverse=True), receded, undated
 
@@ -163,8 +172,9 @@ def shapes_url(extent: Extent) -> str:
 
 def record(extent: Extent, patches: list[outlines.Patch], max_vertices: int) -> dict[str, Any] | None:
     """What the page reads of one area; None if its shapes leave nothing to draw."""
-    drawn = outlines.trimmed(patches, max_vertices=max_vertices, max_patches=MAX_AREA_PATCHES)
-    if not drawn:
+    drawn, within = outlines.trimmed(patches, max_vertices=max_vertices, max_patches=MAX_AREA_PATCHES)
+    mapped_ha, drawn_ha = (sum(map(outlines.hectares, shapes)) for shapes in (patches, drawn))
+    if not drawn or drawn_ha > MOST_DRAWN * mapped_ha + DRAWN_SLACK_HA:
         return None
     (activation, aoi), row = extent.key, extent.row
     west, south, east, north = outlines.bounds(drawn)
@@ -183,9 +193,10 @@ def record(extent: Extent, patches: list[outlines.Patch], max_vertices: int) -> 
         "sensors": list(extent.sensors),
         "resolutions": list(extent.resolutions),
         "later": {"type": extent.later[0], "imaged": instant(extent.later[1])} if extent.later else None,
-        "mapped_ha": round(sum(map(outlines.hectares, patches)), 2),
-        "drawn_ha": round(sum(map(outlines.hectares, drawn)), 2),
+        "mapped_ha": round(mapped_ha, 2),
+        "drawn_ha": round(drawn_ha, 2),
         "patches": len(patches),
+        "within_m": within,
         "centre": outlines.inside(drawn[0]),
         "bbox": [west, south, east, north],
         "polygons": drawn,
@@ -226,10 +237,13 @@ def mirror_built(body: bytes, *, now: datetime) -> datetime:
     return built
 
 
-def still_newest(previous: object, built: datetime) -> bool:
-    """Whether the last file was made from this same build of the mirror, with every activation read."""
+def still_newest(previous: object, built: datetime, *, now: datetime) -> bool:
+    """Whether the last file was made from this same build of the mirror, within a day, with every activation read."""
     records = previous.get("records") if isinstance(previous, dict) and previous.get("version") == 1 else None
-    return isinstance(records, dict) and records.get("mirror_built") == instant(built) and records.get("unread") == [] \
+    read = od.iso_instant(records.get("read"), now=now) if isinstance(records, dict) else None
+    if read is None or not timedelta(0) <= now - read < READ_AGAIN:
+        return False
+    return records.get("mirror_built") == instant(built) and records.get("unread") == [] \
         and all(isinstance(records.get(k), list) for k in ("areas", "undrawn")) \
         and all(isinstance(records.get(k), int) for k in ("receded", "undated", "beyond"))
 
@@ -258,7 +272,7 @@ def _read_areas(client: httpx.Client, extents: list[Extent]) -> tuple[list[dict[
 def fetch(client: httpx.Client, *, now: datetime, previous: object = None) -> dict[str, Any]:
     """The records of the feed: the last file's own while the mirror has not been built again, read anew otherwise."""
     built = mirror_built(od.fetch_capped(client, ABOUT, max_bytes=MAX_ABOUT_BYTES), now=now)
-    if still_newest(previous, built):
+    if still_newest(previous, built, now=now):
         records = previous["records"]
         oldest = instant(now - WINDOW)
         return {**records, "areas": [a for a in records["areas"] if a["imaged"] >= oldest]}
@@ -266,7 +280,7 @@ def fetch(client: httpx.Client, *, now: datetime, previous: object = None) -> di
     areas, unread, undrawn = _read_areas(client, extents[:MAX_AREAS])
     if extents and not areas:
         raise ValueError("no activation's shapes could be read")
-    return {"mirror_built": instant(built), "window_days": WINDOW.days, "receded": receded, "undated": undated,
+    return {"mirror_built": instant(built), "read": instant(now), "window_days": WINDOW.days, "receded": receded, "undated": undated,
             "beyond": max(0, len(extents) - MAX_AREAS), "unread": unread, "undrawn": undrawn, "areas": areas}
 
 
@@ -275,7 +289,7 @@ def build(records: dict[str, Any], *, now: datetime) -> dict[str, Any]:
     if records["undrawn"]:
         notes.append(f"{', '.join(records['undrawn'])}: mapped, but with no shape that can be drawn")
     if records["undated"]:
-        notes.append(f"{records['undated']} areas whose image date could not be read")
+        notes.append(f"{records['undated']} areas whose newest delineation has no readable image date or product code")
     if records["beyond"]:
         notes.append(f"the {records['beyond']} oldest areas (the {MAX_AREAS} with the latest images are kept)")
     return envelope(
