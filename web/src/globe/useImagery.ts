@@ -239,12 +239,13 @@ export function useImagery(viewer: CesiumWidget | null, layers: Layer[] | null, 
     const watches = errorWatch.current;
     const ctx: SwapContext = { viewer, look, clockMs: clockRef, errorWatch: watches, setShown, setLoading, setFailing };
     const nowMs = Date.now();
+    let current = true;
     const initial: Record<string, Shown> = {};
     for (const layer of layers) {
       const frames = layer.tiles.temporal === "subdaily";
       const day = frames ? shownAt(layer, dayRef.current, clockRef.current, nowMs) : dayShown(layer, dayRef.current, new Date(nowMs));
       const blank = frames && (day.frame?.ms ?? null) === null;
-      const il = imageryLayerFor(layer, blank ? NO_FRAME : day.day, layer.id === DETAIL_LAYER ? () => setDetailArrived(true) : undefined);
+      const il = imageryLayerFor(layer, blank ? NO_FRAME : day.day, layer.id === DETAIL_LAYER ? () => { if (current) setDetailArrived(true); } : undefined);
       if (!il) continue;
       // The close-up starts hidden, so nothing of it is asked for before the camera is close.
       il.show = layer.default_on && !blank && layer.id !== DETAIL_LAYER;
@@ -259,8 +260,10 @@ export function useImagery(viewer: CesiumWidget | null, layers: Layer[] | null, 
     setShown(initial);
     setLoading({});
     setFailing({});
+    setDetailArrived(false);
     setEnabled(Object.fromEntries(layers.map((l) => [l.id, l.default_on])));
     return () => {
+      current = false;
       for (const stop of watches.values()) stop();
       watches.clear();
       for (const entry of map.values()) {

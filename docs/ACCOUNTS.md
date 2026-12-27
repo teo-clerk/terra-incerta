@@ -72,10 +72,11 @@ Esri's address for accounts instead, and says that.
 5. Run the *pages* workflow (`gh workflow run pages.yml`), or wait for the next *feeds* run to do it. Come close over a
    city: the *Close-up detail* row must not say that its tiles are failing.
 
-It is a **variable, not a secret**: the browser sends the key, so anyone can read it in the page. What protects it is
-what it may do (basemaps only) and where from (the referrer, which a determined copier can forge). When it expires, or
-the month's tiles run out, Esri refuses it: the mosaic stays on view under its own name and the row says its tiles are
-failing. Put a new key in the variable, or delete the variable to go back to asking without one.
+It is a **variable, not a secret**: the browser sends the key, so anyone can read it in the page, and in the log of
+the run that built it. Put nothing else in that variable. What protects the key is what it may do (basemaps only) and
+where from (the referrer, which a determined copier can forge). When it expires, or the month's tiles run out, Esri
+refuses it: the mosaic stays on view under its own name and the row says its tiles are failing. Put a new key in the
+variable, or delete the variable to go back to asking without one.
 
 ## Deliberately not needed
 

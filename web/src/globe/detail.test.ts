@@ -106,7 +106,7 @@ describe("what the globe is told", () => {
     fetched.mockRestore();
   });
 
-  it("credits Esri on screen, and tells the page, from the first picture; not for a refusal, which is words with status 200", async () => {
+  it("credits Esri on screen, and tells the page, from the first picture kept; not for a refusal, which is words with status 200, nor for a picture of no data", async () => {
     const onTile = vi.fn();
     const provider = imageryLayerFor(row(DETAIL_LAYER), "2026-12-25", onTile)!.imageryProvider;
     const answer = vi.spyOn(Resource.prototype, "fetchImage");
@@ -115,7 +115,16 @@ describe("what the globe is told", () => {
     expect(onTile).not.toHaveBeenCalled();
     expect(provider.credit).toBeUndefined();
     answer.mockReturnValue(Promise.resolve({} as ImageBitmap));
-    await provider.requestImage(0, 0, 1);
+    const image = (await provider.requestImage(0, 0, 1)) as HTMLImageElement;
+    provider.tileDiscardPolicy.isReady();
+    // It has come, but may be Esri's "no data" picture, which is dropped: Cesium asks before it draws a tile.
+    const drop = vi.spyOn(DiscardMissingTileImagePolicy.prototype, "shouldDiscardImage").mockReturnValue(true);
+    expect(provider.tileDiscardPolicy.shouldDiscardImage(image)).toBe(true);
+    expect(onTile).not.toHaveBeenCalled();
+    expect(provider.credit).toBeUndefined();
+    drop.mockReturnValue(false);
+    expect(provider.tileDiscardPolicy.shouldDiscardImage(image)).toBe(false);
+    drop.mockRestore();
     expect(onTile).toHaveBeenCalledTimes(1);
     expect(provider.credit.showOnScreen).toBe(true);
     expect(provider.credit.html).toContain("Powered by Esri");

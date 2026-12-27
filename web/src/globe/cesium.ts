@@ -192,7 +192,7 @@ export function zoomStep(viewer: CesiumWidget, direction: 1 | -1): void {
 
 /** One imagery layer per registry entry and day (a daily layer's {date}), credited with the registry's attribution.
  * A ``wms`` source uses the same template provider: Cesium fills the tile's projected box into its URL. */
-/** Providers at least one of whose tiles has arrived. */
+/** Providers at least one of whose tiles has arrived (of the close-up's: has been kept to draw). */
 const arrived = new WeakSet<ImageryProvider>();
 
 /** Whether any tile of this layer has arrived: a frame none of whose tiles ever came is missing, while one that drew
@@ -207,11 +207,11 @@ function askFirst(provider: UrlTemplateImageryProvider, layer: Layer): void {
 }
 
 /** Note each tile that arrives, without changing what the provider returns to Cesium. */
-function noteArrivals(provider: UrlTemplateImageryProvider, onTile: () => void = () => {}): void {
+function noteArrivals(provider: UrlTemplateImageryProvider): void {
   const request = provider.requestImage.bind(provider);
   provider.requestImage = (x, y, level, req) => {
     const image = request(x, y, level, req);
-    image?.then(() => { arrived.add(provider); onTile(); }, () => { /* Cesium reports failures through errorEvent */ });
+    image?.then((tile) => { if (tile) arrived.add(provider); }, () => { /* Cesium reports failures through errorEvent */ });
     return image;
   };
 }
@@ -232,8 +232,9 @@ const NO_DATA_RETRY_MS = 2000;
 /** Where Esri has no picture it answers not with an error but with a grey "Map data not yet available" tile, which
  * would cover the mosaic: such a tile is dropped, and the level above drawn in its place. The reference picture (the
  * empty north-west corner at the deepest level) is asked for when the first tile arrives, never before, so until the
- * camera comes close the page asks Esri for nothing. */
-function noDataDiscard(url: string, deepest: number): TileDiscardPolicy {
+ * camera comes close the page asks Esri for nothing. ``onKept`` is told of each tile that is not dropped, just before
+ * it is drawn. */
+function noDataDiscard(url: string, deepest: number, onKept: () => void): TileDiscardPolicy {
   let policy: DiscardMissingTileImagePolicy | null = null;
   const reference = url.replace("{z}", String(deepest)).replace("{y}", "0").replace("{x}", "0");
   // Cesium gives up on the check for good when this one picture fails, so a lost request is asked again.
@@ -247,12 +248,16 @@ function noDataDiscard(url: string, deepest: number): TileDiscardPolicy {
   });
   return {
     isReady: () => (policy ??= create()).isReady(),
-    shouldDiscardImage: (image) => policy?.shouldDiscardImage(image) ?? false,
+    shouldDiscardImage: (image) => {
+      const drop = policy?.shouldDiscardImage(image) ?? false;
+      if (!drop) onKept();
+      return drop;
+    },
   };
 }
 
-/** ``onTile`` is told of each of the layer's tiles that arrives. */
-export function imageryLayerFor(layer: Layer, day: string, onTile?: () => void): ImageryLayer | null {
+/** ``onTile`` is told of each of the close-up's tiles that is drawn. */
+export function imageryLayerFor(layer: Layer, day: string, onTile: () => void = () => {}): ImageryLayer | null {
   const closeUp = layer.id === DETAIL_LAYER;
   // The close-up's credit is on screen while it is drawn (Esri asks for it); the others are one press away.
   const credit = new Credit(escapeHtml(withYear(layer.attribution, day)), closeUp);
@@ -271,17 +276,17 @@ export function imageryLayerFor(layer: Layer, day: string, onTile?: () => void):
   }
   const url = tileUrlFor(layer, day);
   if ((tiles.type === "xyz" || tiles.type === "wmts-kvp" || tiles.type === "wms") && url) {
-    const provider = new UrlTemplateImageryProvider({
+    const provider: UrlTemplateImageryProvider = new UrlTemplateImageryProvider({
       url,
       maximumLevel: tiles.max_zoom,
       minimumLevel: tiles.min_zoom,
       tileWidth: tiles.tile_size,
       tileHeight: tiles.tile_size,
       credit,
-      ...(closeUp ? { tileDiscardPolicy: noDataDiscard(url, tiles.max_zoom) } : {}),
+      ...(closeUp ? { tileDiscardPolicy: noDataDiscard(url, tiles.max_zoom, () => { arrived.add(provider); onTile(); }) } : {}),
     });
     if (layer.ask_first) askFirst(provider, layer);
-    if (tiles.temporal === "subdaily" || closeUp) noteArrivals(provider, onTile);
+    if (tiles.temporal === "subdaily") noteArrivals(provider);
     if (closeUp) creditFromFirstTile(provider, credit);
     // A server whose tiles start at a deeper zoom (WorldCover: 6) is not asked for the coarse tiles above it, and the
     // layer is applied only to terrain tiles that fine (geographic level L matches Web Mercator zoom L + 1); otherwise
