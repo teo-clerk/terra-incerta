@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { openGlobe, seriousProblems } from "./globe-helpers";
+import { allowMs, openGlobe, seriousProblems } from "./globe-helpers";
 
 // The uncertainty band (fusion phase 3, stage 4): a curated satellite's measured error, drawn along its path ahead of
 // and behind the dot, as long as the card says.
@@ -7,7 +7,7 @@ import { openGlobe, seriousProblems } from "./globe-helpers";
 const band = (page: import("@playwright/test").Page, norad: number) => page.evaluate((n) => window.__eoatlas!.band(n), norad);
 
 test("an open satellite's band reaches as far ahead and behind as the error its card states, and goes with the card", async ({ page }) => {
-  test.setTimeout(120_000);
+  allowMs(120_000);
   await openGlobe(page, "/#/?sat=60989");
   const opened = page.getByRole("complementary");
   await expect(opened).toBeVisible({ timeout: 60_000 });

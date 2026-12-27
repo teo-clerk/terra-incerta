@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openGlobe, seriousProblems } from "./globe-helpers";
+import { allowMs, openGlobe, seriousProblems } from "./globe-helpers";
 
 // Console mode and its sensor looks (phase 2 of the fusion): a header switch shows a heads-up display, and the looks
 // are full-screen styles over the globe's picture, on the number keys and in the display. Each says it is a styled
@@ -85,7 +85,7 @@ async function stillGlobe(page: Page) {
 }
 
 test("a number key turns a look on, its plate says it is a styled picture, and 0 turns it off", async ({ page }) => {
-  test.setTimeout(150_000 + STILL_WAIT_MS);
+  allowMs(150_000 + STILL_WAIT_MS);
   await openGlobe(page);
   await consoleOn(page);
   await stillGlobe(page);
@@ -115,7 +115,7 @@ test("a number key turns a look on, its plate says it is a styled picture, and 0
 
 test("under reduced motion a look stands still; with motion allowed its grain moves", async ({ page }) => {
   // Each check renders several frames in a software renderer and holds the page's thread while it does.
-  test.setTimeout((process.env.CI ? 360_000 : 180_000) + STILL_WAIT_MS);
+  allowMs((process.env.CI ? 360_000 : 180_000) + STILL_WAIT_MS);
   await openGlobe(page);
   await stillGlobe(page);
   await consoleOn(page);

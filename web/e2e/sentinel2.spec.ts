@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { stretch } from "../src/sentinel2/bands";
 import { NDVI_RAMP, rampColour } from "../src/sentinel2/palette";
 import { SEVERITY } from "../src/sentinel2/severity";
-import { card, CORS, isoSecond, NOW_MS, openGlobe, searchFor, seriousProblems } from "./globe-helpers";
+import { allowMs, card, CORS, isoSecond, NOW_MS, openGlobe, searchFor, seriousProblems } from "./globe-helpers";
 
 /** How long a streamed picture may take to be drawn. A hosted runner draws in software on two shared cores: there it
  * takes minutes, and every check still has to hold. */
@@ -454,7 +454,7 @@ test("a wildfire's story asks before its 10 m chapters, in the card's words; una
 });
 
 test("agreed, the story's 10 m chapters show the pair at the card's box, then the burnt square as high, with the area by class", async ({ page }) => {
-  test.setTimeout(process.env.CI ? 400_000 : 150_000);
+  allowMs(process.env.CI ? 400_000 : 150_000);
   const served = await serveSentinel2(page, undefined, [[SMOKY, "cloudy"], [AFTER, "after"], [BEFORE, "clear"]]);
   const panel = await playFireStory(page);
   await page.evaluate(() => window.__eoatlas!.storyAct({ type: "chapter", index: 2 }));
@@ -498,7 +498,7 @@ test("agreed, the story's 10 m chapters show the pair at the card's box, then th
 });
 
 test("Stop sending places in the story withdraws the yes: the pictures go and the chapter asks again", async ({ page }) => {
-  test.setTimeout(process.env.CI ? 400_000 : 120_000);
+  allowMs(process.env.CI ? 400_000 : 120_000);
   const served = await serveSentinel2(page, undefined, [[SMOKY, "cloudy"], [AFTER, "after"], [BEFORE, "clear"]]);
   const panel = await playFireStory(page);
   await page.evaluate(() => window.__eoatlas!.storyAct({ type: "chapter", index: 2 }));

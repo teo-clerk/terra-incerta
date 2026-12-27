@@ -1,7 +1,7 @@
 // Shared by the globe's end-to-end specs: the live feeds answered from fixtures dated relative to now, opening the
 // globe as a visitor would, and the console problems every spec checks at the end.
 
-import { expect, type Page } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 
 export type Problem = { text: string; url: string };
@@ -10,6 +10,10 @@ export const problems: Problem[] = [];
 export const LAYER_COUNT = (JSON.parse(readFileSync("public/data/layers.json", "utf8")) as { layers: { part_of?: string | null }[] }).layers
   .filter((l) => !l.part_of).length;
 export const FLEET_COUNT = (JSON.parse(readFileSync("public/data/elements.json", "utf8")) as { satellites: unknown[] }).satellites.length;
+
+/** More time for a long test than the usual 90 s of a computer with a graphics card. Never less than the config gives:
+ * a hosted runner has 300 s (playwright.config.ts), which a limit written for a computer would cut. */
+export const allowMs = (ms: number) => test.setTimeout(Math.max(ms, test.info().timeout));
 
 export const HOUR_MS = 3_600_000;
 export const NOW_MS = Date.now();

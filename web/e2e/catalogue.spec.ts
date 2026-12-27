@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { card, HOUR_MS, isoSecond, NOW_MS, openGlobe, seriousProblems } from "./globe-helpers";
+import { allowMs, card, HOUR_MS, isoSecond, NOW_MS, openGlobe, seriousProblems } from "./globe-helpers";
 
 // The satellite catalogue (phase 3, stage 2): off at landing with nothing fetched, a class switched on fetches its file
 // and draws its points. Starlink failed the frame gate and is not offered; its file is never fetched (nor published).
@@ -42,7 +42,7 @@ async function openSatellites(page: Page) {
 }
 
 test("the landing page and the Satellites tab fetch no feed and no catalogue code; a class fetches only the catalogue", async ({ page }) => {
-  test.setTimeout(120_000);
+  allowMs(120_000);
   const asked = await serveCatalogue(page);
   await openGlobe(page);
   await openSatellites(page);
@@ -65,7 +65,7 @@ test("the landing page and the Satellites tab fetch no feed and no catalogue cod
 });
 
 test("with the clock paused, a file arriving late still draws its points (the governor is woken)", async ({ page }) => {
-  test.setTimeout(120_000);
+  allowMs(120_000);
   // Later than the click's own wake (a tail of at least a second): only the layer's own wake can draw it.
   await serveCatalogue(page, { delayMs: 4000 });
   await openGlobe(page);
@@ -80,7 +80,7 @@ test("with the clock paused, a file arriving late still draws its points (the go
 });
 
 test("a drawn catalogue object opens its card from a click, with its age, its error not measured, and a link", async ({ page }) => {
-  test.setTimeout(120_000);
+  allowMs(120_000);
   await serveCatalogue(page);
   await openGlobe(page);
   await page.getByRole("button", { name: "Pause the clock" }).click();
@@ -108,7 +108,7 @@ test("a drawn catalogue object opens its card from a click, with its age, its er
 });
 
 test("a link to an object opens its card from its own file only; one the file does not hold opens nothing", async ({ page }) => {
-  test.setTimeout(120_000);
+  allowMs(120_000);
   const asked = await serveCatalogue(page);
   await openGlobe(page, "/#/?object=25544");
   await expect(card(page, "ISS (ZARYA)")).toBeVisible({ timeout: 60_000 });
@@ -128,7 +128,7 @@ test("a link to an object opens its card from its own file only; one the file do
 });
 
 test("far from the elements' epochs the clock hides them, and the tab says how many and why", async ({ page }) => {
-  test.setTimeout(120_000);
+  allowMs(120_000);
   await serveCatalogue(page);
   await openGlobe(page);
   await page.getByRole("button", { name: "Pause the clock" }).click();
@@ -142,7 +142,7 @@ test("far from the elements' epochs the clock hides them, and the tab says how m
 });
 
 test("with the clock running, faded objects are given their ink once, not again each frame", async ({ page }) => {
-  test.setTimeout(120_000);
+  allowMs(120_000);
   await serveCatalogue(page);
   await openGlobe(page);
   await openSatellites(page);
@@ -162,7 +162,7 @@ test("with the clock running, faded objects are given their ink once, not again 
 });
 
 test("the keyboard finds a catalogue object by name and opens its card, focus on its title", async ({ page }) => {
-  test.setTimeout(120_000);
+  allowMs(120_000);
   await serveCatalogue(page);
   await openGlobe(page);
   await openSatellites(page);
@@ -186,7 +186,7 @@ test("the keyboard finds a catalogue object by name and opens its card, focus on
 });
 
 test("with the clock paused, a selected object's orbit ring is drawn, and goes when the card closes", async ({ page }) => {
-  test.setTimeout(120_000);
+  allowMs(120_000);
   await serveCatalogue(page);
   await openGlobe(page, "/#/?object=25544");
   await expect(card(page, "ISS (ZARYA)")).toBeVisible({ timeout: 60_000 });
@@ -200,7 +200,7 @@ test("with the clock paused, a selected object's orbit ring is drawn, and goes w
 });
 
 test("navigation's and the geostationary belt's rings are drawn from far, not near, and only for shown classes", async ({ page }) => {
-  test.setTimeout(120_000);
+  allowMs(120_000);
   await serveCatalogue(page);
   await openGlobe(page);
   await page.getByRole("button", { name: "Pause the clock" }).click();

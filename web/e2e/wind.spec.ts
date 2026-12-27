@@ -5,7 +5,7 @@
 // west.
 
 import { expect, test, type Page } from "@playwright/test";
-import { HOUR_MS, isoSecond, openGlobe, seriousProblems } from "./globe-helpers";
+import { allowMs, HOUR_MS, isoSecond, openGlobe, seriousProblems } from "./globe-helpers";
 
 const N = 360 * 181;
 const SIX_H = 6 * HOUR_MS;
@@ -61,7 +61,7 @@ async function quiet(page: Page, timeout: number): Promise<boolean> {
 }
 
 test("the switch fetches the wind once, draws moving trails on the near side, holds frames and names the forecast", async ({ page }) => {
-  test.setTimeout(120_000);
+  allowMs(120_000);
   const asked = await serveWind(page);
   await openGlobe(page);
   // openGlobe asks for reduced motion (as every globe test does); the trails need motion allowed.
@@ -112,7 +112,7 @@ test("the switch fetches the wind once, draws moving trails on the near side, ho
 });
 
 test("with reduced motion the wind is still lines, and a paused globe stops drawing", async ({ page }) => {
-  test.setTimeout(120_000);
+  allowMs(120_000);
   // openGlobe asks for reduced motion.
   await serveWind(page);
   await openGlobe(page);
@@ -125,7 +125,7 @@ test("with reduced motion the wind is still lines, and a paused globe stops draw
 });
 
 test("a file that fails says so on the plate with the drawer closed, and Try again keeps focus", async ({ page }) => {
-  test.setTimeout(120_000);
+  allowMs(120_000);
   let fail = true;
   await page.route("**/data/feeds/wind.json", (route) => (fail ? route.fulfill({ status: 503, body: "" })
     : route.fulfill({ status: 200, contentType: "application/json", body: windFile })));
@@ -145,7 +145,7 @@ test("a file that fails says so on the plate with the drawer closed, and Try aga
 });
 
 test("a time outside the forecast draws nothing and says what the forecast covers", async ({ page }) => {
-  test.setTimeout(120_000);
+  allowMs(120_000);
   await serveWind(page);
   await openGlobe(page);
   await page.emulateMedia({ reducedMotion: "no-preference" });

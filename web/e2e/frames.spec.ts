@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { CORS, openGlobe, seriousProblems } from "./globe-helpers";
+import { allowMs, CORS, openGlobe, seriousProblems } from "./globe-helpers";
 
 // Frame layers (fusion phase 5, stage 1): clouds every ten minutes from three geostationary discs under one switch,
 // stepping with the clock's time. The newest frame shown is never newer than the source can have published; a frame
@@ -55,7 +55,7 @@ async function cloudsOn(page: Page) {
 }
 
 test("the clouds step with the clock: the newest published frame now, the frame a day back after a day's step", async ({ page }) => {
-  test.setTimeout(90_000);
+  allowMs(90_000);
   const asked = await serveDiscs(page);
   await clearOfFrameBoundary(page);
   await openGlobe(page);
@@ -80,7 +80,7 @@ test("the clouds step with the clock: the newest published frame now, the frame 
 });
 
 test("a frame that fails keeps the one before it, and the key names both", async ({ page }) => {
-  test.setTimeout(90_000);
+  allowMs(90_000);
   const asked = await serveDiscs(page, { failFirst: true });
   await clearOfFrameBoundary(page);
   await openGlobe(page);
@@ -97,7 +97,7 @@ test("a frame that fails keeps the one before it, and the key names both", async
 });
 
 test("the value under the cursor is read from the disc drawn there, for the frame on screen", async ({ page }) => {
-  test.setTimeout(90_000);
+  allowMs(90_000);
   await serveDiscs(page);
   await clearOfFrameBoundary(page);
   await openGlobe(page);
@@ -118,7 +118,7 @@ test("the value under the cursor is read from the disc drawn there, for the fram
 });
 
 test("a day ahead, past the newest frame and its age limit, the clock's popover says until when the clouds have frames", async ({ page }) => {
-  test.setTimeout(90_000);
+  allowMs(90_000);
   await serveDiscs(page);
   await openGlobe(page);
   await cloudsOn(page);
@@ -134,7 +134,7 @@ test("a day ahead, past the newest frame and its age limit, the clock's popover 
 });
 
 test("a frame layer that is off makes nothing as the clock moves, yet its row names the frame it would show, and turned on it shows that one", async ({ page }) => {
-  test.setTimeout(90_000);
+  allowMs(90_000);
   const asked = await serveDiscs(page);
   await clearOfFrameBoundary(page);
   await openGlobe(page);

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { CORS, openGlobe, seriousProblems } from "./globe-helpers";
+import { allowMs, CORS, openGlobe, seriousProblems } from "./globe-helpers";
 
 // Meteosat (fusion phase 5, stage 4): two rows from EUMETSAT's view service, a host the page contacts for nothing
 // else. Each row names the host before it is pressed, and nothing reaches the host until a row is turned on. The
@@ -45,7 +45,7 @@ function expectFrames(asked: URL[], path: string, style: string, stepMinutes: nu
 }
 
 test("Meteosat's row names EUMETSAT's host, asks it nothing until turned on, then keys and reads its grey in °C", async ({ page }) => {
-  test.setTimeout(90_000);
+  allowMs(90_000);
   const asked = await serveEumetview(page);
   await openGlobe(page);
   await page.getByRole("button", { name: "Pause the clock" }).click();
@@ -87,7 +87,7 @@ test("Meteosat's row names EUMETSAT's host, asks it nothing until turned on, the
 });
 
 test("the Indian Ocean's row asks for its own frames every fifteen minutes and reads no temperature", async ({ page }) => {
-  test.setTimeout(90_000);
+  allowMs(90_000);
   const asked = await serveEumetview(page);
   await openGlobe(page);
   await page.getByRole("button", { name: "Pause the clock" }).click();

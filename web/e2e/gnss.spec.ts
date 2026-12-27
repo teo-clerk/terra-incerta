@@ -6,7 +6,7 @@
 
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { card, isoSecond, NOW_MS, openGlobe, seriousProblems } from "./globe-helpers";
+import { allowMs, card, isoSecond, NOW_MS, openGlobe, seriousProblems } from "./globe-helpers";
 
 type Cell = { id: string; lat: number; lon: number; aircraft: number; degraded: number; level: string };
 const FIXTURE = JSON.parse(readFileSync("e2e/fixtures/gnss-cells.json", "utf8")) as { cells: Cell[]; aircraft: number; degraded: number };
@@ -76,7 +76,7 @@ test("the map asks nothing at landing; its switch fetches its file once from thi
 });
 
 test("a click in a red cell opens its counts first; its place is one press away and names the cell under Galileo", async ({ page }) => {
-  test.setTimeout(120_000);
+  allowMs(120_000);
   await serveGnss(page);
   await openGlobe(page);
   await mapOn(page);

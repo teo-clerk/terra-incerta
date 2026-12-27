@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { HOUR_MS, isoSecond, NOW_MS, openGlobe, seriousProblems } from "./globe-helpers";
+import { allowMs, HOUR_MS, isoSecond, NOW_MS, openGlobe, seriousProblems } from "./globe-helpers";
 
 // "What is watching this place?" (fusion phase 3, stage 5): closed, the point card fetches no catalogue; opened, it
 // fetches the catalogue from this site only, says how many Galileo satellites are overhead with a sky plot, and lists
@@ -19,7 +19,7 @@ async function serve(page: Page): Promise<string[]> {
 }
 
 test("a point's card says what is watching it only when asked: Galileo overhead with a sky plot, and tonight's passes", async ({ page }) => {
-  test.setTimeout(150_000);
+  allowMs(150_000);
   const asked = await serve(page);
   await openGlobe(page, "/#/?lat=41.9&lon=12.5&name=Rome");
   const opened = page.getByRole("complementary");

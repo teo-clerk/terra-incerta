@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openGlobe, seriousProblems } from "./globe-helpers";
+import { allowMs, openGlobe, seriousProblems } from "./globe-helpers";
 
 // The globe draws only when something changes (renderGovernor.ts, phase 2 of the fusion). A running clock draws every
 // frame, so these tests pause it: then an untouched globe stops drawing, and each kind of change draws it again with
@@ -27,7 +27,7 @@ async function drawsAfter(page: Page, what: string, act: () => Promise<void>) {
 }
 
 test("a paused, untouched globe stops drawing, and each change draws it again", async ({ page }) => {
-  test.setTimeout(240_000);
+  allowMs(240_000);
   await openGlobe(page);
   await page.getByRole("button", { name: "Pause the clock" }).click();
   await quiet(page);
@@ -56,7 +56,7 @@ test("a paused, untouched globe stops drawing, and each change draws it again", 
 });
 
 test("a look whose grain moves keeps the globe drawing, untouched, until it is turned off", async ({ page }) => {
-  test.setTimeout(180_000);
+  allowMs(180_000);
   await openGlobe(page);
   await page.getByRole("button", { name: "Pause the clock" }).click();
   await page.getByRole("button", { name: "Console", exact: true }).click();

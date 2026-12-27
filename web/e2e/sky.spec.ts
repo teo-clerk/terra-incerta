@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openGlobe, seriousProblems } from "./globe-helpers";
+import { allowMs, openGlobe, seriousProblems } from "./globe-helpers";
 
 // The real star sky (phase 2 of the fusion): the Yale Bright Star Catalogue over the ESO Milky Way, composed in the
 // browser into Cesium's sky box. Its files come from this site only when it is switched on; Sirius must shine at its
@@ -29,7 +29,7 @@ async function openLayers(page: Page) {
 }
 
 test("the sky is fetched only when switched on, and Sirius shines at its place for the clock's date", async ({ page }) => {
-  test.setTimeout(150_000);
+  allowMs(150_000);
   const requests: string[] = [];
   page.on("request", (r) => requests.push(r.url()));
   await openGlobe(page);
@@ -79,7 +79,7 @@ test("the sky is fetched only when switched on, and Sirius shines at its place f
 });
 
 test("console mode turns the sky on, and leaving it gives back the visitor's own choice", async ({ page }) => {
-  test.setTimeout(150_000);
+  allowMs(150_000);
   await openGlobe(page);
   await page.getByRole("button", { name: "Console", exact: true }).click();
   await expect.poll(() => skyDrawn(page), { timeout: 60_000 }).toBe(true);

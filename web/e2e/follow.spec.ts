@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { card, HOUR_MS, isoSecond, NOW_MS, openGlobe, seriousProblems } from "./globe-helpers";
+import { allowMs, card, HOUR_MS, isoSecond, NOW_MS, openGlobe, seriousProblems } from "./globe-helpers";
 
 // Following a station with its model (fusion phase 3, stage 6): no model is fetched at landing or when the stations
 // class is switched on; "Follow it" on the ISS's card fetches the ISS's model once from this site (Draco geometry and
@@ -27,7 +27,7 @@ async function serve(page: Page): Promise<string[]> {
 const tracked = (page: Page) => page.evaluate(() => window.__eoatlas!.tracked());
 
 test("the ISS's card follows it with its model, fetched only then, and lets go when the card closes", async ({ page }) => {
-  test.setTimeout(180_000);
+  allowMs(180_000);
   const models = await serve(page);
   await openGlobe(page);
   await page.getByRole("button", { name: "Satellites", exact: true }).click();

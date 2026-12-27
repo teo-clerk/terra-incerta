@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { card, FLEET_COUNT, HOUR_MS, isoSecond, LAYER_COUNT, NOW_MS, openGlobe, problems, searchFor, seriousProblems, serveFeeds, STORM_LAST } from "./globe-helpers";
+import { allowMs, card, FLEET_COUNT, HOUR_MS, isoSecond, LAYER_COUNT, NOW_MS, openGlobe, problems, searchFor, seriousProblems, serveFeeds, STORM_LAST } from "./globe-helpers";
 
 // The globe as a field guide: everything on it opens a card, every card says how sure it is, and the honesty
 // rules (doc 00) hold on screen. Satellite positions depend on the clock, so tests that click a satellite find
@@ -162,7 +162,7 @@ test("past the orbit-data age limit, a satellite is withdrawn and its passes can
 
 test("every layer shows its origin and day, and one tap deeper its producer, licence and date (R1)", async ({ page }) => {
   // One card after another, each opened and checked: in a full run, under its load, longer than one test's usual time.
-  test.setTimeout(180_000);
+  allowMs(180_000);
   await openGlobe(page);
   await openDrawer(page, "Layers");
   const cards = drawer(page).locator(".layer-card");

@@ -1,12 +1,12 @@
 import { expect, test } from "@playwright/test";
-import { card, openGlobe, seriousProblems } from "./globe-helpers";
+import { allowMs, card, openGlobe, seriousProblems } from "./globe-helpers";
 
 // Riding an observation satellite (fusion phase 3, stage 6): the camera rides behind and above a Sentinel-2, and "See
 // the newest picture here" opens the point card at the ground beneath with its own consent press; nothing reaches
 // Element 84's catalogue or Amazon's archive before that press.
 
 test("riding a Sentinel-2 frames it from behind and above, and opens the ground beneath without sending anything", async ({ page }) => {
-  test.setTimeout(150_000);
+  allowMs(150_000);
   const sent: string[] = [];
   page.on("request", (r) => { if (/element84\.com|e84-earth-search/.test(r.url())) sent.push(r.url()); });
   await openGlobe(page, "/#/?sat=60989");
@@ -36,7 +36,7 @@ test("riding a Sentinel-2 frames it from behind and above, and opens the ground 
 });
 
 test("satellites other than Sentinel-2 ride along without offering a picture beneath", async ({ page }) => {
-  test.setTimeout(120_000);
+  allowMs(120_000);
   await openGlobe(page, "/#/?sat=49260");
   const sat = card(page, /Landsat 9/);
   await expect(sat).toBeVisible({ timeout: 60_000 });
