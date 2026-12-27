@@ -11,6 +11,7 @@ a file with some of its sources missing says so in its own warning above the row
     launches, perimeters, fires, nhc, wind
     air         adsb.lol, 18 of its 500 keyless requests a day; ``--skip air`` spares them
     cameras     Finland's road camera list; no picture is fetched
+    floods      the Copernicus EMS mirror; one small request while it has not been built again
     gdacs       only between 04:00 and 06:45 UTC; skipped at any other hour, which is not a failure
 """
 
@@ -30,7 +31,7 @@ from eoatlas.orbits import elements
 State = Literal["ok", "partial", "failed", "skipped"]
 STATES: tuple[State, ...] = ("ok", "partial", "failed", "skipped")
 STEPS = ("celestrak", "catalogue", "elements", "launches", "perimeters", "fires", "nhc", "wind", "air", "cameras",
-         "gdacs")
+         "floods", "gdacs")
 ELEMENTS = Path("web/public/data/elements.json")
 NOT_REFRESHED = "not refreshed; its last file is kept (the warning above says why)"
 log = logging.getLogger("eoatlas.feeds")

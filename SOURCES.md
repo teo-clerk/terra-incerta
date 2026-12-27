@@ -1015,3 +1015,35 @@ User-Agent and no personal detail in any request.
   is what the plate names, and the row says its tiles are failing. The keyless address is not tried instead.
 - **Not checked yet.** Nothing was asked with a real key when this was written: that the zooms, the "Map data not yet
   available" picture and the credit are the same at this address is expected (one service), not measured.
+
+## Addendum, 2026-12-27 (observed flood extents: Copernicus EMS Rapid Mapping)
+
+- **What.** `floods.json`: the areas Copernicus EMS mapped as flooded, one extent per area of interest, from images of
+  the last 90 days. Made by the scheduled job (`src/eoatlas/feeds/floods.py`), served from the site; a visitor's browser
+  contacts neither EMS nor the mirror (the card's link to the activation is followed only when pressed).
+- **Source.** EMS's own vector packages, read through the Portolan mirror on Source Cooperative
+  (<https://source.coop/portolan-mirrors/copernicus-ems-rapid-mapping>), which joins them into one GeoParquet file and
+  says it follows EMS daily. The page gives the day the mirror was last built beside the time the job last checked it.
+- **Coverage: recent activations, not an archive.** The mirror begins at EMSR656 (March 2023) and names packages it
+  lacks. EMS itself maps only where an authorised user asked for it, so a flood absent here is not a flood that did not
+  happen.
+- **Terms.** Free, full and open access, with the source named (Regulation (EU) No 377/2014, Delegated Regulation (EU)
+  No 1159/2013). Credit on the site: "Copernicus Emergency Management Service (© European Union)" with the activation's
+  id, in the drawer, on the card and in About; the card also gives EMS's own long form.
+- **What is read (measured 2026-12-27).** The combined file is 5.77 GB and 4.3 million rows; the job never downloads it.
+  It asks for the attributes of recent activations by byte range (about 1.6 MB), the list of areas of interest, and
+  then each recent activation's own small file for its shapes. While the mirror's `updated` is unchanged a run asks for
+  one 18 kB description and nothing more.
+- **Which rows.** `source_layer` `observedEventA`, product type `DEL`, notation "Flooded area" in either case, image
+  after the event. `source_layer` matters: modelled and maximum extents carry the same notation in layers of their own.
+- **One extent per area, never added up.** Monitoring products map the same place again, so only the highest
+  `monitoring_number` of an area is kept. If that newest delineation maps no flood, the older one is not drawn in its
+  place, and the file counts how many areas that is. A later grading (GRA) or first estimate (FEP) is told, not drawn.
+- **Trimmed, and it says so.** At most 40 areas (latest images first), 600 patches and 3,000 vertices an area, 60,000 in
+  all; the largest patches first, outlines simplified (Douglas-Peucker) and rounded to four decimals, about 10 m. Every
+  area carries its mapped and its drawn hectares, and the card gives the share. Six areas on 2026-12-27: 155 kB.
+- **Not a live measurement.** An extent is what one image showed at one moment. The card gives the image's date and its
+  age, an image over 7 days old is drawn fainter with "The water may have gone or moved since", nothing is drawn 90 days
+  after its image, and nothing at all once the job has not reached the mirror for 7 days.
+- **Not checked yet.** The mirror had not made a scheduled run of its own when this was written (built 2026-12-26,
+  05:06 UTC): that it follows EMS daily is what it says, not something measured here.

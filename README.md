@@ -88,7 +88,7 @@ If the browser tests complain about the clock, the sample orbits are over four w
 ```mermaid
 graph LR
   subgraph jobs["Scheduled jobs (GitHub Actions, Python)"]
-    F["feeds: CelesTrak, NASA FIRMS, NOAA,<br/>GDACS, adsb.lol, launches"] --> V["checked, size-bounded<br/>JSON files"]
+    F["feeds: CelesTrak, NASA FIRMS, NOAA,<br/>GDACS, Copernicus EMS, adsb.lol, launches"] --> V["checked, size-bounded<br/>JSON files"]
   end
   subgraph offline["Offline (Python)"]
     O["SGP4 vs precise orbits"] --> E["error model"]

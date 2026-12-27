@@ -13,6 +13,8 @@
                 --keep saves the answers in a folder, --saved reads them back
     cameras     ask Digitraffic for its road weather camera list (one request) and write cameras.json; --saved reads
                 weathercam-stations.json from a folder instead
+    floods      ask the Copernicus EMS mirror whether it was built again, and if so read its newest flood extents by
+                byte range and write floods.json
 
 Each outside feed runs alone: a failure keeps its last file. ``python -m eoatlas.feeds.refresh`` runs them all.
 """
@@ -25,7 +27,19 @@ import logging
 from datetime import UTC, datetime
 from pathlib import Path
 
-from eoatlas.feeds import adsblol, cameras, catalogue, celestrak, firms, gdacs, gfs, launches, nhc, perimeters
+from eoatlas.feeds import (
+    adsblol,
+    cameras,
+    catalogue,
+    celestrak,
+    firms,
+    floods,
+    gdacs,
+    gfs,
+    launches,
+    nhc,
+    perimeters,
+)
 from eoatlas.feeds import outside as od
 from eoatlas.naturalearth import write_json_atomic
 from eoatlas.orbits.elements import GP_URLS, write_fleet_cache
@@ -54,7 +68,7 @@ def ask_celestrak(cache: Path) -> celestrak.Fetched:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=("celestrak", "catalogue", "pack", "unpack", "launches", "perimeters", "fires", "gdacs", "nhc", "wind", "air", "cameras"))
+    parser.add_argument("command", choices=("celestrak", "catalogue", "pack", "unpack", "launches", "perimeters", "fires", "gdacs", "nhc", "wind", "air", "cameras", "floods"))
     parser.add_argument("--cache", type=Path, default=CACHE)
     parser.add_argument("--out", type=Path, default=OUT, help="catalogue: the folder for the feed files")
     parser.add_argument("--packed", type=Path, default=Path("feeds-state/gp_groups.json.gz"))
@@ -93,6 +107,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if _air(args.saved, args.at, args.keep, args.out) else 1
     if args.command == "cameras":
         return 0 if od.run_feed("cameras", lambda: _cameras(args.saved, args.at), args.out) else 1
+    if args.command == "floods":
+        return 0 if od.run_feed("floods", lambda: _floods(args.out), args.out) else 1
     for feed, data in catalogue.build(celestrak.load(args.cache, all_urls()), generated=datetime.now(UTC)).items():
         if feed not in catalogue.PUBLISHED:
             continue
@@ -119,6 +135,15 @@ def _cameras(saved: Path | None, at: datetime | None) -> dict:
     with od.make_client() as client:
         body = cameras.fetch(client)
     return cameras.build(body, now=datetime.now(UTC))
+
+
+def _floods(out: Path) -> dict:
+    # A hundred small ranges of one file: a line for each would bury the run's own.
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    now = datetime.now(UTC)
+    with od.make_client() as client:
+        records = floods.fetch(client, now=now, previous=_last_file(out / "floods.json"))
+    return floods.build(records, now=now)
 
 
 def _perimeters(saved: Path | None, at: datetime | None) -> dict:

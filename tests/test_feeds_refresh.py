@@ -119,7 +119,7 @@ def test_the_steps_are_in_order_and_each_feed_is_written_into_the_chosen_folders
     assert {o.state for o in outcomes} == {"ok"}
     assert ["catalogue", "--cache", str(cache), "--out", str(out)] in calls
     assert ["elements", "publish", "--cache", str(tmp_path / "gp_cache.json"), "--out", str(elements_out)] in calls
-    for feed in ("launches", "perimeters", "fires", "nhc", "wind", "air", "cameras", "gdacs"):
+    for feed in ("launches", "perimeters", "fires", "nhc", "wind", "air", "cameras", "floods", "gdacs"):
         assert [feed, "--out", str(out)] in calls
 
 

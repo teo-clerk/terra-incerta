@@ -64,7 +64,7 @@ jobs:
           if [ "$found" -eq 0 ]; then
             git fetch --depth 1 origin feeds
             git show FETCH_HEAD:state/gp_groups.json.gz > feeds-state/gp_groups.json.gz || true
-            for f in launches perimeters fires cyclones-gdacs cyclones-nhc wind gnss aircraft cameras; do
+            for f in launches perimeters fires cyclones-gdacs cyclones-nhc wind gnss aircraft cameras floods; do
               git show "FETCH_HEAD:data/feeds/$f.json" > "$RUNNER_TEMP/$f.json" 2>/dev/null && mv "$RUNNER_TEMP/$f.json" "out/data/feeds/$f.json" || true
             done
           elif [ "$found" -ne 2 ]; then
@@ -106,6 +106,12 @@ jobs:
         continue-on-error: true
         timeout-minutes: 3
         run: uv run --no-sync python -m eoatlas.feeds.cli cameras --out out/data/feeds
+      # One small request while the mirror has not been built again (it is, at most daily); about 2 MB of attributes by
+      # byte range and one file per recent activation when it has.
+      - name: Flood extents (Copernicus EMS Rapid Mapping, through its Portolan mirror)
+        continue-on-error: true
+        timeout-minutes: 12
+        run: uv run --no-sync python -m eoatlas.feeds.cli floods --out out/data/feeds
       - name: Cyclones from GDACS (its daily run only, a minute between requests)
         if: github.event.schedule == '7 4 * * *'
         continue-on-error: true
@@ -153,7 +159,7 @@ jobs:
           assert all(isinstance(s["norad"], int) and isinstance(s["name"], str) and len(s["name"]) <= 64 for s in d["satellites"]), "odd satellite fields"
           feeds = sorted((root / "data" / "feeds").iterdir())
           names = {p.name for p in feeds}
-          known = {f"{n}.json" for n in ("catalogue", "launches", "perimeters", "fires", "cyclones-gdacs", "cyclones-nhc", "wind", "gnss", "aircraft", "cameras")}
+          known = {f"{n}.json" for n in ("catalogue", "launches", "perimeters", "fires", "cyclones-gdacs", "cyclones-nhc", "wind", "gnss", "aircraft", "cameras", "floods")}
           assert "catalogue.json" in names and names <= known, sorted(names)
           instant = re.compile(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z$")
           for p in feeds:
@@ -244,6 +250,29 @@ jobs:
                       assert datetime.fromisoformat(s["valid"].replace("Z", "+00:00")) == issued + timedelta(hours=3 * i), "a step at the wrong time"
                       for c in ("u", "v"):
                           assert len(s[c]) == 360 * 181 and all(type(x) is int and abs(x) <= 1500 for x in s[c]), f"odd {c} values"
+              elif p.name == "floods.json":
+                  # As the page reads it (web/src/floods/flood.ts): one extent per area, dated, of a real activation.
+                  assert p.stat().st_size <= 2 * 1024 * 1024, "floods.json is over 2 MB"
+                  num = lambda x: type(x) in (int, float) and math.isfinite(x)
+                  second = re.compile(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
+                  areas = rec["areas"]
+                  assert second.match(rec["mirror_built"]) and rec["window_days"] == 90 and all(type(rec[k]) is int and rec[k] >= 0 for k in ("receded", "undated", "beyond")), "an odd head"
+                  assert isinstance(rec["unread"], list) and all(isinstance(a, str) and re.fullmatch(r"EMSR\d{3,4}", a) for a in rec["unread"]), "an odd activation"
+                  assert isinstance(rec["undrawn"], list) and len(rec["undrawn"]) <= 40 and all(isinstance(a, str) and re.fullmatch(r"EMSR\d{3,4}-\d{1,3}", a) for a in rec["undrawn"]), "an odd area left out"
+                  assert isinstance(areas, list) and len(areas) <= 40 and len({a["id"] for a in areas}) == len(areas), "too many areas, or one repeated"
+                  total = 0
+                  for a in areas:
+                      assert re.fullmatch(r"EMSR\d{3,4}", a["activation"]) and type(a["aoi"]) is int and a["id"] == f"{a['activation']}-{a['aoi']}", "an odd id"
+                      assert re.fullmatch(r"DEL_[A-Z0-9_]{1,36}", a["product"]) and type(a["monitoring"]) is int, f"{a['id']} is not a delineation"
+                      assert second.match(a["imaged"]) and a["imaged"] <= e["true_at"] and (a["imaged_from"] is None or (second.match(a["imaged_from"]) and a["imaged_from"] < a["imaged"])), f"{a['id']}: an odd image time"
+                      assert num(a["mapped_ha"]) and num(a["drawn_ha"]) and 0 <= a["drawn_ha"] <= 1.05 * a["mapped_ha"] + 0.1, f"{a['id']}: more drawn than mapped"
+                      rings = [r for poly in a["polygons"] for r in poly]
+                      size = sum(len(r) for r in rings)
+                      total += size
+                      assert 1 <= len(a["polygons"]) <= 600 and all(a["polygons"]) and size <= 3000, f"{a['id']} is too detailed"
+                      assert all(len(r) >= 4 and r[0] == r[-1] for r in rings), f"{a['id']}: an open ring"
+                      assert all(len(q) == 2 and num(q[0]) and num(q[1]) and abs(q[0]) <= 180 and abs(q[1]) <= 90 for r in [*rings, [a["centre"]]] for q in r), f"{a['id']} is not on Earth"
+                  assert total <= 60_000, "too many vertices"
               else:
                   assert isinstance(rec, list), p.name
           assert (root / "state" / "gp_groups.json.gz").stat().st_size > 0
