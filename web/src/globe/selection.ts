@@ -13,8 +13,8 @@ import { parseStoryLink } from "./storyLink";
 export const sightPlace = (s: Sight): Place => ({ lat: s.lat, lon: s.lon, name: s.name, sight: s.id });
 
 /** The phase 4 families with records of their own: each is the name of its link's parameter (#/?launch=…). */
-export type FamilyName = "launch" | "perimeter" | "fire" | "cyclone";
-export const FAMILY_NAMES: readonly FamilyName[] = ["launch", "perimeter", "fire", "cyclone"];
+export type FamilyName = "launch" | "perimeter" | "flood" | "fire" | "cyclone";
+export const FAMILY_NAMES: readonly FamilyName[] = ["launch", "perimeter", "flood", "fire", "cyclone"];
 const FAMILY_ID = /^[A-Za-z0-9_.:-]{1,64}$/;
 
 export type Selection =

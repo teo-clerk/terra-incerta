@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clusters, hitTest, tandemLabel, type ScreenPoint } from "./picking";
+import { clusters, hitTest, marksFirst, tandemLabel, type ScreenPoint } from "./picking";
 
 const p = (id: string, x: number, y: number, label = id): ScreenPoint => ({ id, kind: "satellite", label, x, y });
 
@@ -15,6 +15,15 @@ describe("what a click or a tap lands on", () => {
   it("a finger reaches further than a mouse pointer", () => {
     expect(hitTest(points, 300, 318, 12)).toEqual([]);
     expect(hitTest(points, 300, 318, 22).map((h) => h.id)).toEqual(["c"]);
+  });
+});
+
+describe("an area under the pointer", () => {
+  it("answers only where no mark does", () => {
+    const mark = { id: "m", beneath: false }, area = { id: "a", beneath: true };
+    expect(marksFirst([area, mark])).toEqual([mark]);
+    expect(marksFirst([area, { ...area, id: "b" }])).toHaveLength(2);
+    expect(marksFirst([])).toEqual([]);
   });
 });
 

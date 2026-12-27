@@ -13,7 +13,7 @@ import { dataUrl, fetchJson } from "../lib/data";
 import type { PlaceIndex } from "../place/search";
 import { isBasemap, type Box } from "./basemap";
 import { addMapLayer, type MapLayer } from "./mapLayer";
-import { HIT_RADIUS_PX, hitTest, type Nearable, type ScreenPoint } from "./picking";
+import { HIT_RADIUS_PX, hitTest, marksFirst, type Nearable, type ScreenPoint } from "./picking";
 
 const DAY_MS = 86_400_000;
 const CLOCK_DAYS_AFTER_EPOCH = 30;
@@ -70,7 +70,7 @@ export interface PickHandlers {
   onGround: (lat: number, lon: number) => void;
 }
 
-function groundAt(viewer: CesiumWidget, position: { x: number; y: number }): { lat: number; lon: number } | null {
+export function groundAt(viewer: CesiumWidget, position: { x: number; y: number }): { lat: number; lon: number } | null {
   const { scene, camera } = viewer;
   const ray = camera.getPickRay(position as never);
   const hit = (ray && scene.globe.pick(ray, scene)) || camera.pickEllipsoid(position as never, scene.globe.ellipsoid);
@@ -107,8 +107,9 @@ export function usePicking(viewer: CesiumWidget | null, satellites: SatelliteLay
     const markers = (): ScreenPoint[] => [...(satellites?.screenPoints() ?? []), ...(events?.screenPoints() ?? [])];
     const under = (x: number, y: number, radius: number): ScreenPoint[] => {
       const own = hitTest(markers(), x, y, radius).map((p) => ({ p, d: Math.hypot(p.x - x, p.y - y) }));
-      const near = objects.flatMap((l) => l.near(x, y, radius)).map((h) => ({ p: { id: h.id, kind: h.kind, label: h.label, x: h.x, y: h.y }, d: h.d }));
-      return [...own, ...near].sort((a, b) => a.d - b.d || a.p.label.localeCompare(b.p.label)).slice(0, MAX_CHOICES).map(({ p }) => p);
+      const near = objects.flatMap((l) => l.near(x, y, radius))
+        .map((h) => ({ p: { id: h.id, kind: h.kind, label: h.label, x: h.x, y: h.y }, d: h.d, beneath: h.beneath }));
+      return marksFirst<{ p: ScreenPoint; d: number; beneath?: boolean }>([...own, ...near]).sort((a, b) => a.d - b.d || a.p.label.localeCompare(b.p.label)).slice(0, MAX_CHOICES).map(({ p }) => p);
     };
     let touch = false;
     let frame = 0;

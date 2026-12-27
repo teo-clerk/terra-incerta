@@ -1,6 +1,7 @@
 import { Cartesian3, JulianDate, Matrix3 } from "@cesium/core";
 import type { AircraftDrawn } from "../aircraft/layer";
 import type { CamerasDrawn } from "../cameras/layer";
+import type { FloodsDrawn } from "../floods/floodLayer";
 import type { GnssDrawn } from "../gnss/layer";
 import type { ShipsDrawn } from "../ships/layer";
 import { PerspectiveFrustum, SceneTransforms, Transforms, type CesiumWidget } from "@cesium/engine";
@@ -35,6 +36,8 @@ declare global {
       gnssDrawn: () => GnssDrawn | null;
       aircraftDrawn: () => AircraftDrawn | null;
       camerasDrawn: () => CamerasDrawn | null;
+      /** What the flood extents' layer draws now (floods/floodLayer.ts), or null while it is off. */
+      floodsDrawn: () => FloodsDrawn | null;
       /** What the cyclone layer draws now (cyclones/cycloneLayer.ts), or null before it is added. */
       cyclonesDrawn: () => { marks: number; tracks: number; forecasts: number; cones: number } | null;
       jumpDays: (d: number) => void;
@@ -105,6 +108,7 @@ type Layers = {
   drawn: Readonly<Record<string, boolean>>;
   /** The families' layers (fires, cyclones and the rest), for what the cyclone layer draws. */
   families: readonly Nearable[];
+  floods: () => FloodsDrawn | null;
   ships: () => ShipsDrawn | null;
   gnss: () => GnssDrawn | null;
   aircraft: () => AircraftDrawn | null;
@@ -152,6 +156,7 @@ export function useTestHook(viewer: CesiumWidget | null, layers: Layers, refresh
       frameStats: frames.stats,
       tilesLoaded: () => viewer.scene.globe.tilesLoaded,
       trackedId: () => viewer.trackedEntity?.id ?? null,
+      floodsDrawn: () => layersRef.current.floods(),
       shipsDrawn: () => layersRef.current.ships(),
       gnssDrawn: () => layersRef.current.gnss(),
       aircraftDrawn: () => layersRef.current.aircraft(),

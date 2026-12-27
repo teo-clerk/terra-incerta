@@ -2,9 +2,10 @@ import { describe, expect, it } from "vitest";
 import { emptyAt, emptySentence } from "../feeds/spans";
 import { cycloneShownAt, decodeCyclones } from "../cyclones/cyclone";
 import { fireShownAt } from "../fires/fire";
+import { floodShownAt } from "../floods/flood";
 import { perimeterShownAt } from "../fires/perimeter";
 import { launchShownAt } from "../launches/launch";
-import { cycloneSpan, fireSpan, launchSpan, perimeterSpan } from "./familySpans";
+import { cycloneSpan, fireSpan, floodSpan, launchSpan, perimeterSpan } from "./familySpans";
 
 const H = 3_600_000;
 const D = 24 * H;
@@ -22,6 +23,17 @@ describe("the span of time each family has data for", () => {
     const s = perimeterSpan(T);
     expect([s.fromMs, s.toMs]).toEqual([T - 2 * D, T + 2 * D]);
     expect(s.covers).toBe("the perimeters of 22 Nov 2026");
+  });
+
+  it("observed flood extents: from the first image to 90 days after the last, or 7 past the file's time", () => {
+    const s = floodSpan([{ imagedMs: T - 30 * D }, { imagedMs: T - D }], T)!;
+    expect([s.fromMs, s.toMs]).toEqual([T - 30 * D, T + 7 * D]);
+    expect(s.label).toBe("observed flood extents");
+    expect(s.covers).toBe("the areas imaged from 23 Oct 2026 to 21 Nov 2026");
+    const old = floodSpan([{ imagedMs: T - 89 * D }], T)!;
+    expect([old.fromMs, old.toMs]).toEqual([T - 89 * D, T + D]);
+    expect(old.covers).toMatch(/^the areas imaged on /);
+    expect(floodSpan([], T)).toBeNull();
   });
 
   it("fire detections: from the first detection to a day after the last", () => {
@@ -49,6 +61,9 @@ describe("the span of time each family has data for", () => {
     const p = { discoveredMs: null } as Parameters<typeof perimeterShownAt>[0];
     const ps = perimeterSpan(T);
     expect(edges(ps.fromMs, ps.toMs).map((ms) => perimeterShownAt(p, T, ms))).toEqual([false, true, true, false]);
+    const flood = { imagedMs: T - D };
+    const fl = floodSpan([flood], T)!;
+    expect(edges(fl.fromMs, fl.toMs).map((ms) => floodShownAt(flood, T, ms))).toEqual([false, true, true, false]);
     const f = { firstMs: T - 20 * H, lastMs: T - H } as Parameters<typeof fireShownAt>[0];
     const fs = fireSpan([f], T)!;
     expect(edges(fs.fromMs, fs.toMs).map((ms) => fireShownAt(f, ms))).toEqual([false, true, true, false]);

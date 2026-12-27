@@ -6,11 +6,11 @@ import { openGlobe } from "./globe-helpers";
 
 // What the landing page costs (fusion phase 4, stage 0): phase 3 grew it through static imports without a test noticing,
 // so every family that phase 4 adds must be a lazy chunk. The landing page fetches no feed file and no family's code
-// (the catalogue, launches, fires, cyclones), and its own JavaScript stays within a budget a little above the 4,323 kB
+// (the catalogue, launches, fires, floods, cyclones), and its own JavaScript stays within a budget a little above the 4,323 kB
 // measured at 9655863 (Cesium's workers and assets, fetched from /cesium/, are not counted).
 
 const APP_JS_BUDGET_BYTES = 4_350 * 1024;
-const FAMILY_CHUNK = /\/assets\/(loadCatalogue|launches|fires|perimeters|cyclones)[\w-]*\.js$/;
+const FAMILY_CHUNK = /\/assets\/(loadCatalogue|launches|fires|floods|perimeters|cyclones)[\w-]*\.js$/;
 
 test("the landing page fetches no feed and no family's code, and its JavaScript stays within its budget", async ({ page }) => {
   const own: { path: string; bytes: number }[] = [];

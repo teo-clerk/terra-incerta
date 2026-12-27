@@ -5,7 +5,7 @@
 import type { FamilySpan } from "../feeds/spans";
 import { formatDate } from "../lib/format";
 import {
-  CYCLONE_TRACKLESS_WITHIN_MS as TRACKLESS_WITHIN_MS, FIRE_SHOWN_AFTER_LAST_MS as SHOWN_AFTER_LAST_MS,
+  CYCLONE_TRACKLESS_WITHIN_MS as TRACKLESS_WITHIN_MS, FIRE_SHOWN_AFTER_LAST_MS as SHOWN_AFTER_LAST_MS, FLOOD_FILE_TRUSTED_MS, FLOOD_SHOWN_FOR_MS,
   LAUNCH_SHOWN_AFTER_MS as LAUNCH_SEEN_AHEAD_MS, LAUNCH_SHOWN_BEFORE_MS as LAUNCH_KEPT_AFTER_MS, PERIMETER_SHOWN_WITHIN_MS as SHOWN_WITHIN_MS,
 } from "./clockRules";
 
@@ -25,6 +25,21 @@ export const perimeterSpan = (trueAtMs: number): FamilySpan => ({
   label: "mapped perimeters", fromMs: trueAtMs - SHOWN_WITHIN_MS, toMs: trueAtMs + SHOWN_WITHIN_MS,
   covers: `the perimeters of ${formatDate(new Date(trueAtMs))}`,
 });
+
+/** "on 18 Nov 2026", or "from 18 Nov 2026 to 11 Dec 2026": the days some images span. */
+export function imagedWords(images: readonly number[]): string {
+  const first = formatDate(new Date(Math.min(...images))), last = formatDate(new Date(Math.max(...images)));
+  return first === last ? `on ${first}` : `from ${first} to ${last}`;
+}
+
+/** A flood extent is drawn from its image's time for 90 days, and none once the file is a week old. */
+export function floodSpan(floods: readonly { imagedMs: number }[], trueAtMs: number): FamilySpan | null {
+  if (floods.length === 0) return null;
+  const images = floods.map((f) => f.imagedMs);
+  return { label: "observed flood extents", fromMs: Math.min(...images),
+    toMs: Math.min(Math.max(...images) + FLOOD_SHOWN_FOR_MS, trueAtMs + FLOOD_FILE_TRUSTED_MS),
+    covers: `the areas imaged ${imagedWords(images)}` };
+}
 
 /** A fire is drawn from its first detection to a day after its last. */
 export function fireSpan(fires: readonly { firstMs: number; lastMs: number }[], trueAtMs: number): FamilySpan | null {

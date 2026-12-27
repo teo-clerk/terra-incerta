@@ -33,6 +33,8 @@ export const FAMILY_INK = {
   launch: "#b8f36b",
   /** A mapped fire perimeter's outline, and the hollow flame of one no EONET wildfire matches. */
   perimeter: "#ffc46b",
+  /** A flood extent's filled shape, and its mark, a drop over a wave (Copernicus EMS): a water blue, on land. */
+  flood: "#55b4ff",
   /** FIRMS's fires: hot dots, sized by strength (the EONET wildfire keeps its flame). */
   detection: "#ff6a4d",
   /** A cyclone's mark (a two-armed spiral), its track and its forecast; its cone is a pale wash of the same ink. */

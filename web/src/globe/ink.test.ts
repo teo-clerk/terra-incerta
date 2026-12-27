@@ -32,6 +32,12 @@ describe("the globe's inks", () => {
     expect(() => channels("tomato")).toThrow();
   });
 
+  it("give the flood extents a blue no other mark wears", () => {
+    const others = Object.entries({ ...INK, ...EVENT_INK, ...FAMILY_INK, ...CATALOGUE_INK }).filter(([key]) => key !== "flood").map(([, c]) => c.toLowerCase());
+    expect(FAMILY_INK.flood).toMatch(/^#[0-9a-f]{6}$/);
+    expect(others).not.toContain(FAMILY_INK.flood);
+  });
+
   it("give every catalogue class its own ink, none of them the fleet's or an event's", () => {
     const inks = CATALOGUE_KEYS.map((k) => CATALOGUE_INK[k].toLowerCase());
     expect(new Set(inks).size).toBe(CATALOGUE_KEYS.length);

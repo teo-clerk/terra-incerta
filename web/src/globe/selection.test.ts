@@ -112,6 +112,13 @@ describe("a phase 4 family's record has a link of its own", () => {
     expect(parseDeepLink(deepLink(sel))).toEqual(sel);
   });
 
+  it("round-trips a flood extent by its activation and area", () => {
+    const sel = { kind: "family", family: "flood", id: "EMSR936-1" } as const;
+    expect(deepLink(sel)).toBe("#/?flood=EMSR936-1");
+    expect(parseDeepLink(deepLink(sel))).toEqual(sel);
+    expect(parseDeepLink("#/?flood=../x")).toBeNull();
+  });
+
   it("tells two families' records apart even with the same id", () => {
     const a = { kind: "family", family: "launch", id: "x1" } as const;
     expect(sameSelection(a, { ...a })).toBe(true);

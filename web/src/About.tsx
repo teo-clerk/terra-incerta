@@ -98,6 +98,14 @@ export default function About({ registry, elements }: Props) {
           without warranty.
         </li>
         <li>
+          <strong>Observed flood extents</strong>: the delineation maps of the Copernicus Emergency Management Service&rsquo;s Rapid
+          Mapping, read from the Portolan mirror on Source Cooperative (data.source.coop), not from EMS itself. Free, full and
+          open access, with the source named. Credit: Copernicus Emergency Management Service (© European Union), with each
+          extent&rsquo;s activation id, for example EMSR936. Recent activations only, not a complete archive: the source begins at
+          EMSR656 (March 2023) and some packages are missing. Operational reference extents, not a live measurement. Changed
+          here: each area&rsquo;s newest delineation only, from the last 90 days, its largest patches, outlines simplified.
+        </li>
+        <li>
           <strong>Fire detections</strong>: Active fire data: NASA FIRMS (LANCE, ESDIS), from VIIRS on NOAA-20 and NOAA-21 and
           MODIS on Terra and Aqua. NASA supports full and open sharing of its data.
         </li>
@@ -148,7 +156,7 @@ export default function About({ registry, elements }: Props) {
         </li>
       </ul>
       <p className="small faint">
-        Launches, perimeters, fire detections, cyclones and the wind are fetched by the site&rsquo;s scheduled jobs and served from this
+        Launches, perimeters, flood extents, fire detections, cyclones and the wind are fetched by the site&rsquo;s scheduled jobs and served from this
         site, each file with the time it is true for; your browser never contacts those sources. GDACS is asked once a day,
         in the hours its robots.txt asks for.
       </p>

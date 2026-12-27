@@ -70,7 +70,7 @@ import { useLayerKey } from "./useLayerKey";
 import { useTutorial } from "./useTutorial";
 import { useRideAlong } from "./useRideAlong";
 import { useFollow } from "../catalogue/useFollow";
-import { useFamilies } from "../families/useFamilies";
+import { useFamilies, type FamilyPlace } from "../families/useFamilies";
 import { emptyAt, emptySentence } from "../feeds/spans";
 import { burnedKm2 } from "../sentinel2/severity";
 import { reveal, type Drawer } from "./reveal";
@@ -360,10 +360,10 @@ export default function GlobeView({ registry, elements }: Props) {
 
   // The phase 4 families (families/useFamilies.ts): each one's code and file fetched the first time the Events drawer
   // opens, a card that wants it opens, or a link names one of its records.
-  const openFamily = useCallback((family: FamilyName, id: string, at: { lat: number; lon: number }) => {
+  const openFamily = useCallback((family: FamilyName, id: string, at: FamilyPlace) => {
     cardToFront();
     openSelection({ kind: "family", family, id });
-    fly(at.lon, at.lat, FLY_HEIGHT_M);
+    fly(at.lon, at.lat, at.heightM ?? FLY_HEIGHT_M);
   }, [cardToFront, openSelection, fly]);
   const nameOf = useCallback((lat: number, lon: number) => describePoint(places.index, lat, lon).title, [places.index]);
   const openGround = useCallback((lat: number, lon: number) => {
@@ -390,7 +390,7 @@ export default function GlobeView({ registry, elements }: Props) {
   const nearLayers = useMemo(() => [...catalogue.layers, ...families.layers, ...ships.layers, ...jobs.layers],
     [catalogue.layers, families.layers, ships.layers, jobs.layers]);
   useTestHook(viewer, { satellites: satLayer, events: eventLayer, objects: catalogue.layers, names: names.layer, sign: !!sign, drawn: imagery.enabled,
-    families: families.layers, ships: ships.drawn, gnss: gnss.drawn, aircraft: jobs.aircraft.drawn, cameras: jobs.cameras.drawn }, refreshClock, (current?.kind === "event" && fireTarget) || telling.pairTarget ? pair : scene, telling.handle);
+    families: families.layers, floods: families.floodsDrawn, ships: ships.drawn, gnss: gnss.drawn, aircraft: jobs.aircraft.drawn, cameras: jobs.cameras.drawn }, refreshClock, (current?.kind === "event" && fireTarget) || telling.pairTarget ? pair : scene, telling.handle);
 
   const pickEvent = useCallback((e: EarthEvent) => openEvent(e, true), [openEvent]);
   const toggleKind = useCallback((kind: EventKind, on: boolean) => setEventKinds((prev) => ({ ...prev, [kind]: on })), []);
@@ -449,7 +449,7 @@ export default function GlobeView({ registry, elements }: Props) {
     else if (link.kind === "satellite") showSatellite(link.norad);
     else if (link.kind === "object" && objectRecord) flyToObject(objectRecord);
     else if (linkedEvent) { const r = latestReport(linkedEvent); fly(r.lon, r.lat, FLY_HEIGHT_M); }
-    else if (linkedRecord) fly(linkedRecord.lon, linkedRecord.lat, FLY_HEIGHT_M);
+    else if (linkedRecord) fly(linkedRecord.lon, linkedRecord.lat, linkedRecord.heightM ?? FLY_HEIGHT_M);
     else if (linkedJob) fly(linkedJob.lon, linkedJob.lat, linkedJob.heightM);  // a cell, an aircraft where it was heard, a camera
   }, [viewer, link, current, satLayer, objectRecord, linkedEvent, linkedRecord, linkedJob, feedsReady, fly, showSatellite, flyToObject, flyWhenSeen]);
 

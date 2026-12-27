@@ -70,6 +70,12 @@ test("About lists every source with its licence, the code's licence, and what th
   await expect(page.getByText(/Launch data: The Space Devs, Launch Library 2/)).toBeVisible();
   await expect(page.getByText(/NIFC \/ WFIGS/)).toBeVisible();
   await expect(page.getByText(/Active fire data: NASA FIRMS \(LANCE, ESDIS\)/)).toBeVisible();
+  const floods = page.getByRole("listitem").filter({ hasText: "Observed flood extents" });
+  for (const words of ["read from the Portolan mirror on Source Cooperative", "Free, full and open access, with the source named",
+    "Credit: Copernicus Emergency Management Service (© European Union), with each extent’s activation id, for example EMSR936",
+    "not a complete archive: the source begins at EMSR656 (March 2023)", "not a live measurement"]) {
+    await expect(floods).toContainText(words);
+  }
   await expect(page.getByText(/so not official material/)).toBeVisible();
   await expect(page.getByText(/GDACS \(UN OCHA\/UNOSAT, EC JRC\/ECHO\), made automatically and not reviewed by human experts/)).toBeVisible();
   await expect(page.getByText(/your browser never contacts those sources/)).toBeVisible();

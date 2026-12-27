@@ -2,12 +2,19 @@
 // whole Earth and would win every GPU pick, and an 18 px marker is too small to hit exactly. Every marker the globe
 // shows is projected to the window (with the Earth's occlusion) and the click is matched within a radius.
 
-export type PickKind = "satellite" | "event" | "object" | "launch" | "perimeter" | "fire" | "cyclone" | "ship" | "aircraft" | "camera";
+export type PickKind = "satellite" | "event" | "object" | "launch" | "perimeter" | "flood" | "fire" | "cyclone" | "ship" | "aircraft" | "camera";
 
 /** A layer that answers for its own marks under the pointer (the catalogue, the phase 4 families), so a pointer move
  * never projects thousands of points. */
 export interface Nearable {
-  near: (x: number, y: number, radius: number) => (ScreenPoint & { d: number })[];
+  /** ``beneath``: a filled area under the pointer (a flood's), not a mark. */
+  near: (x: number, y: number, radius: number) => (ScreenPoint & { d: number; beneath?: boolean })[];
+}
+
+/** An area under the pointer answers only where no mark does: a mark on top always wins. */
+export function marksFirst<T extends { beneath?: boolean }>(hits: readonly T[]): T[] {
+  const marks = hits.filter((h) => !h.beneath);
+  return marks.length > 0 ? marks : [...hits];
 }
 
 export interface ScreenPoint {
